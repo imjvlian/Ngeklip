@@ -1,3 +1,4 @@
+import { cameraSchema } from "./camera.ts";
 import { pipFields } from "./pip-style.ts";
 import { gradeSchema } from "./color-grade.ts";
 import { audioSchema } from "./audio.ts";
@@ -104,6 +105,7 @@ const transform = pose.extend({
     .optional(),
 });
 const motion = {
+  camera: cameraSchema.optional(),
   grade: gradeSchema.optional(),
   speed: z.union([rate, z.tuple([rate, rate, rate])]).optional(),
   transform: transform.optional(),

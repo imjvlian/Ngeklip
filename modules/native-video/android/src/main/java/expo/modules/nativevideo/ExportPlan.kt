@@ -60,6 +60,14 @@ private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<Cli
   val speed = SpeedMap(ranges.sumOf { it.duration }, json.rows("rates").map {
     Rate(it.getLong("start"), it.getDouble("rate"))
   }.ifEmpty { listOf(Rate(0, 1.0)) })
+  val camera = json.optJSONObject("cameraPlan")?.let { plan ->
+    val points = plan.getJSONArray("points")
+    CameraPath(plan.getDouble("zoom").toFloat(), List(points.length()) { i ->
+      val p = points.getJSONArray(i)
+      Shift(p.getLong(0),p.getDouble(1).toFloat(),p.getDouble(2).toFloat())
+    })
+  }
+  val clock = SegmentClock(ranges,speed)
   val duration = speed.duration
 
   init {
@@ -132,6 +140,16 @@ internal class ExportPlan(json: JSONObject) {
         val rate = RangeSpeed(part.speed.rates, sourceOffset, range.duration)
         sourceOffset += range.duration
         val effects = framing(part.fit, part.motion)
+        part.camera?.let { path ->
+          val matrix = Matrix()
+          // Apply before manual crop, rotation and keyframes.
+          effects.add(1, MatrixTransformation { timeUs ->
+            val shift = path.at(part.clock.sourceMs(timeUs/1000 - part.offset))
+            matrix.setScale(path.zoom,path.zoom)
+            matrix.postTranslate(2f * shift.x,-2f * shift.y)
+            matrix
+          })
+        }
         part.color?.let { effects.add(0, it) }
 
         if (part.motion.from != Keyframe() || part.motion.to != null || part.motion.points.isNotEmpty()) {

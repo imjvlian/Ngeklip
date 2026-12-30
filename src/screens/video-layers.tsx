@@ -8,6 +8,8 @@ import {
   type PipStyle,
 } from "../pip-style";
 import { engine } from "../export-video";
+import { MotionControls } from "./motion-controls";
+import { cameraAt, cameraPlan, activeCamera, type Camera } from "../camera";
 import { ColorVideo } from "./color-video";
 import { speedMap, type Speed } from "../speed";
 import { useEvent, useEventListener } from "expo";
@@ -60,6 +62,8 @@ type ClockCallbacks = {
   onError?: (message: string) => void;
 };
 type TransformProps = {
+  camera?: Camera;
+  sourceMs?: number;
   pip?: PipStyle;
   transform?: Transform;
   transition?: Transition;
@@ -69,6 +73,8 @@ type TransformProps = {
 };
 
 export function PrimaryTransform({
+  camera,
+  sourceMs = 0,
   pip,
   transform = centered,
   transition,
@@ -78,6 +84,8 @@ export function PrimaryTransform({
 }: TransformProps) {
   const pose = poseAt(transform, time, duration);
   const box = maskBox(pip ?? {});
+  const plan = useMemo(() => cameraPlan(camera), [camera]);
+  const shift = cameraAt(plan, sourceMs);
   const zoom = 1 / (1 - transform.crop * 2);
   return (
     <View
@@ -118,7 +126,13 @@ export function PrimaryTransform({
             height: `${100 / box.height}%`,
             left: `${50 * (1 - 1 / box.width)}%`,
             top: `${50 * (1 - 1 / box.height)}%`,
-            transform: [{ scale: zoom }],
+            transform: plan
+              ? [
+                  { translateX: `${100 * shift.x * zoom}%` },
+                  { translateY: `${100 * shift.y * zoom}%` },
+                  { scale: zoom * shift.zoom },
+                ]
+              : [{ scale: zoom }],
           }}
         >
           {children}
@@ -171,6 +185,10 @@ function AuxiliaryVideo({
     };
     p.timeUpdateEventInterval = muted ? 0 : 0.1;
   });
+  const analyzed = "fit" in clip && !!activeCamera(clip);
+  useEffect(() => {
+    player.timeUpdateEventInterval = muted ? 0 : analyzed ? 1 / 30 : 0.1;
+  }, [player, muted, analyzed]);
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
@@ -277,6 +295,8 @@ export function AppendedPreview({
       style={[StyleSheet.absoluteFill, { backgroundColor: "black" }]}
     >
       <PrimaryTransform
+        camera={activeCamera(clip)}
+        sourceMs={sourceMs}
         transform={clip.transform}
         transition={clip.transition}
         time={time - offset}
@@ -650,7 +670,10 @@ export function VideoLayers({
   }
 
   function editVideo(
-    patch: Pick<Partial<ExtraClip>, "fit" | "transition" | "transform">,
+    patch: Pick<
+      Partial<ExtraClip>,
+      "camera" | "fit" | "transition" | "transform"
+    >,
   ) {
     if (clip)
       change({
@@ -888,6 +911,14 @@ export function VideoLayers({
           />
           <Button label="Hapus" icon="trash-outline" onPress={remove} />
         </View>
+      )}
+      {!overlay && (
+        <MotionControls
+          key={group + index + (clip ?? doc).uri}
+          source={clip ?? doc}
+          pause={() => onSeek?.(offset)}
+          apply={(camera) => editVideo({ camera })}
+        />
       )}
       {clip && (
         <>

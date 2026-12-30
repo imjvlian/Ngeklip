@@ -1,3 +1,4 @@
+import { cameraPlan, activeCamera } from "./camera";
 import { hasPipEffect } from "./pip-style";
 import { colorValues } from "./color-grade";
 import { speedMap } from "./speed";
@@ -23,6 +24,9 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  analyzeMotion?: (
+    request: string,
+  ) => Promise<{ preview?: string; points?: number[][]; lost?: number }>;
   supportsCutout?: boolean;
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
@@ -44,6 +48,10 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (!engine.analyzeMotion && [doc, ...(doc.clips ?? [])].some(activeCamera))
+    throw new Error(
+      "Perbarui APK Ngeklip untuk mengekspor pelacakan atau stabilisasi.",
+    );
   if (!engine.supportsCutout && doc.pip?.some((clip) => clip.cutout))
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor PiP dengan latar yang dihapus.",
@@ -120,6 +128,8 @@ export async function startExport(
     (doc.clips ?? []).map(async (clip) => ({
       ...clip,
       colorValues: colorValues(clip.grade),
+      camera: undefined,
+      cameraPlan: cameraPlan(activeCamera(clip)),
       rates: speedMap(clip.end - clip.start, clip.speed).steps,
       uri: await resolve(clip.uri),
     })),
@@ -137,6 +147,7 @@ export async function startExport(
       start: doc.start,
       end: doc.end,
       duration: doc.duration,
+      cameraPlan: cameraPlan(activeCamera(doc)),
       rates: speedMap(clipDuration(doc), doc.speed).steps,
       colorValues: colorValues(doc.grade),
       fit: doc.fit,

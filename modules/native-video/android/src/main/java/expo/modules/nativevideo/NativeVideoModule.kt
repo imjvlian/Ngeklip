@@ -38,6 +38,10 @@ class NativeVideoModule : Module() {
     AsyncFunction("interrupted") { ExportJob.interrupted(requireNotNull(appContext.reactContext)) }.runOnQueue(Queues.MAIN)
     AsyncFunction("retryExport") { ExportJob.retry(requireNotNull(appContext.reactContext).applicationContext) }.runOnQueue(Queues.MAIN)
     AsyncFunction("discardExport") { ExportJob.discard(requireNotNull(appContext.reactContext)) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("analyzeMotion") Coroutine { request: String ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.Default) { analyzeMotion(context, org.json.JSONObject(request)) }
+    }
     AsyncFunction("inspectAudio") Coroutine { uri: String, extract: Boolean ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { inspectAudio(context, uri, extract) }

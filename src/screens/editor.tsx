@@ -1,6 +1,7 @@
 import { ColorPanel } from "./color-panel";
 import { ColorVideo } from "./color-video";
 import { speedMap } from "../speed";
+import { activeCamera } from "../camera";
 import { usePosition } from "./use-position";
 import { OutputTracks, type TrackActions } from "./output-tracks";
 import { PicturePanel, Pictures } from "./pictures";
@@ -219,6 +220,10 @@ export default function Editor({
       p.audioMixingMode = "mixWithOthers";
     },
   );
+  const analyzed = !!activeCamera(doc);
+  useEffect(() => {
+    player.timeUpdateEventInterval = analyzed ? 1 / 30 : 0.1;
+  }, [player, analyzed]);
   const length = clipDuration(doc);
   const rates = useMemo(() => speedMap(length, doc.speed), [length, doc.speed]);
   const syncRate = useCallback(
@@ -933,6 +938,8 @@ function PreviewVideo({
   return (
     <>
       <PrimaryTransform
+        camera={activeCamera(doc)}
+        sourceMs={now}
         transform={doc.transform}
         transition={doc.transition}
         time={time}

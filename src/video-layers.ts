@@ -1,3 +1,4 @@
+import { activeCamera, type Camera } from "./camera.ts";
 import type { PipStyle } from "./pip-style";
 import type { Grade } from "./color-grade";
 import { speedMap, type Speed } from "./speed.ts";
@@ -18,6 +19,7 @@ export type Transform = Pose & {
 };
 export type Transition = "none" | "fade";
 type VideoStyle = {
+  camera?: Camera;
   grade?: Grade;
   speed?: Speed;
   transform?: Transform;
@@ -52,6 +54,7 @@ export const inset: Transform = { ...centered, x: 0.74, y: 0.25, scale: 0.38 };
 // Text has its own clock. A static primary video can play entirely on the native surface.
 export function needsPreviewClock(doc: ProjectDocument) {
   return Boolean(
+    activeCamera(doc) ||
     doc.transform?.end ||
     doc.transform?.points?.length ||
     doc.transition === "fade" ||

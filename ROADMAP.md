@@ -217,8 +217,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tahap 18D — pemisahan orang dari latar PiP menggunakan model ML Kit lokal pada pratinjau dan ekspor.
 - [x] Uji gabungan di OPPO CPH2387 setelah kedua fitur terpasang. Periksa pratinjau dan sampel frame dari dua MP4 Senja 720p 24 fps, masing-masing tiga detik. Gunakan objek bergerak dengan layar hijau untuk 18C dan potret statis untuk 18D.
 - [ ] Uji subjek bergerak, detail rambut, dua PiP sekaligus, pratinjau Android 12 ke bawah dan ekspor panjang 1080p.
-- [ ] Tahap 18E — pelacakan gerak.
-- [ ] Tahap 18F — stabilisasi video.
+- [x] Tahap 18E — pelacakan gerak untuk mempertahankan posisi titik pilihan pada pratinjau dan ekspor.
+- [x] Tahap 18F — stabilisasi gerakan horizontal dan vertikal pada pratinjau dan ekspor.
+- [x] Uji gabungan di OPPO CPH2387 dengan dua video sintetis Senja, masing-masing 3 detik pada 720p 24 fps. Pada 72 frame per video yang diukur di 288 × 512, simpangan RMS penanda terhadap posisi rata-ratanya turun dari 22,76 ke 0,75 px untuk pelacakan dan dari 7,16 ke 2,23 px untuk stabilisasi.
+- [ ] Uji rekaman nyata dengan pan, rotasi, target terhalang dan ekspor 1080p. Evaluasi perluasan batas analisis 30 detik.
 
 ### Optimasi setelah fitur editor lebih lengkap
 
