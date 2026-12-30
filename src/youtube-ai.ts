@@ -1,0 +1,238 @@
+import { describeModel, type Model, type Task } from "./ai-models.ts";
+import { initialStyle, projectSchema, type ProjectDocument } from "./clip.ts";
+import type { ModelChoice } from "./model-preferences";
+import {
+  momentDestination,
+  momentBatches,
+  decodeMoments,
+  rankMoments,
+  type Moment,
+} from "./moments.ts";
+import {
+  speechPlan,
+  timedCues,
+  transcriptSchema,
+  phrases,
+  destination,
+  type Cue,
+  type Transcript,
+} from "./transcript.ts";
+import { buildSubtitles } from "./subtitles.ts";
+import { downloadClips, type Result } from "./youtube-clips.ts";
+import type { VODReference } from "./vod";
+export type AnalysisPlan = {
+  ref: VODReference;
+  transcription: ModelChoice;
+  analysis: ModelChoice;
+  target: number;
+  limit: number;
+};
+type Reply = { status: string; rows?: unknown; timing?: "word" | "segment" };
+type Client = {
+  statuses: () => Promise<Record<string, string>>;
+  customStatus: (id: string) => Promise<string>;
+  models: (
+    id: string,
+    task: Task,
+  ) => Promise<{ status: string; models: Model[] }>;
+  transcribe: (spec: string) => Promise<Reply>;
+  analyzeMoments: (spec: string) => Promise<Reply>;
+};
+export class FlowError extends Error {}
+export async function analyzeLink(
+  plan: AnalysisPlan,
+  authorized: boolean,
+  client: Client,
+  job: {
+    id: string;
+    active: () => boolean;
+    progress: (message: string) => void;
+    audio: () => Promise<Result>;
+    removeAudio: (uri: string) => void;
+  },
+) {
+  const check = () => {
+    if (!authorized || !job.active()) throw new FlowError("cancelled");
+  };
+  check();
+  const { transcription, analysis } = plan;
+  const speechUrl = destination(transcription.provider),
+    textUrl = momentDestination(analysis);
+  if (!textUrl) throw new FlowError("missing");
+  async function verify(task: Task) {
+    check();
+    const { provider, model } = plan[task];
+    const status = provider.startsWith("custom:")
+      ? await client.customStatus(provider)
+      : (await client.statuses())[provider];
+    check();
+    if (status !== "saved") throw new FlowError("locked");
+    const result = await client.models(provider, task);
+    check();
+    if (result.status !== "ok") throw new FlowError(result.status);
+    const entry = result.models.find((m) => m.id === model);
+    if (!entry || !describeModel(provider, entry, task).supported)
+      throw new FlowError("missing");
+    return entry;
+  }
+  job.progress("Memeriksa kedua model…");
+  const speech = await verify("transcription");
+  await verify("analysis");
+  check();
+  job.progress("Mengambil audio YouTube…");
+  const file = await job.audio();
+  if (
+    file.status !== "ok" ||
+    !file.uri ||
+    !/^speech:yt-[a-f0-9-]{36}\.mp4$/.test(file.uri)
+  )
+    throw new FlowError("yt-" + file.status);
+  const cues: Cue[] = [];
+  const duration = file.duration ?? 0;
+  const kinds = new Set<Reply["timing"]>();
+  try {
+    check();
+    if (!Number.isSafeInteger(duration) || duration <= 0 || duration > 3600000)
+      throw new FlowError("audio");
+    const { parts } = speechPlan({
+      ...initialStyle,
+      uri: file.uri,
+      start: 0,
+      end: duration,
+      duration,
+    });
+    const timing =
+      speech.methods?.includes("segment") && !speech.methods.includes("word")
+        ? "segment"
+        : "word";
+    let size = 0;
+    for (const [i, p] of parts.entries()) {
+      check();
+      job.progress("Transkripsi audio " + (i + 1) + "/" + parts.length);
+      const result = await client.transcribe(
+        JSON.stringify({
+          ...transcription,
+          id: job.id,
+          destination: speechUrl,
+          timing,
+          uri: file.uri,
+          start: p.start,
+          end: p.end,
+        }),
+      );
+      check();
+      if (result.status === "silent") continue;
+      if (result.status !== "ok") throw new FlowError(result.status);
+      const batch = timedCues(p, result.rows);
+      size += JSON.stringify(batch).length;
+      if (size > 550000 || batch.length + cues.length > 40000)
+        throw new FlowError("large");
+      if (batch.length) kinds.add(result.timing);
+      cues.push(...batch);
+    }
+  } finally {
+    job.removeAudio(file.uri);
+  }
+  if (!cues.length) throw new FlowError("silent");
+  const transcript = transcriptSchema.parse({
+    ...transcription,
+    timeline: plan.ref.canonicalUrl,
+    duration,
+    cues,
+    timing: kinds.size > 1 ? "mixed" : [...kinds][0],
+  });
+  const batches = momentBatches(phrases(cues), plan.target, plan.limit);
+  const candidates: Moment[] = [];
+  for (const [i, batch] of batches.entries()) {
+    check();
+    job.progress("Analisis momen " + (i + 1) + "/" + batches.length);
+    const result = await client.analyzeMoments(
+      JSON.stringify({
+        ...analysis,
+        id: job.id,
+        destination: textUrl,
+        prompt: batch.prompt,
+      }),
+    );
+    check();
+    if (result.status !== "ok") throw new FlowError(result.status);
+    candidates.push(...decodeMoments(batch, result.rows, duration));
+  }
+  const items = rankMoments(
+    candidates.filter((m) => m.end - m.start <= 300000),
+    plan.limit,
+  );
+  if (!items.length) throw new FlowError("empty");
+  return { plan, transcript, items };
+}
+export type LinkResult = Awaited<ReturnType<typeof analyzeLink>>;
+export async function importMoments(
+  result: LinkResult,
+  indices: number[],
+  ops: {
+    get: (moment: Moment, index: number) => Promise<Result>;
+    remove: (uri: string) => void;
+    stopped: () => boolean;
+    save: (sql: string, params: (number | string)[]) => Promise<void>;
+  },
+) {
+  const { plan, transcript, items } = result;
+  if (
+    !indices.length ||
+    new Set(indices).size !== indices.length ||
+    indices.some((i) => !items[i])
+  )
+    throw new FlowError("empty");
+  const params: (string | number)[] = [];
+  const files: string[] = [];
+  const now = Date.now();
+  try {
+    for (const [index, i] of indices.entries()) {
+      const m = items[i];
+      const doc = await downloadClips(
+        { ref: plan.ref, ranges: [{ startMs: m.start, endMs: m.end }] },
+        m.hook,
+        () => ops.get(m, index),
+        ops.remove,
+        ops.stopped,
+      );
+      files.push(doc.uri);
+      const clip = captionedProject(doc, transcript, m, plan.analysis);
+      params.push(m.hook, JSON.stringify({ ...clip, outputMs: clip.end }), now);
+    }
+    if (ops.stopped()) throw new FlowError("cancelled");
+    await ops.save(
+      "INSERT INTO projects(title,document,updated_at) VALUES " +
+        indices.map(() => "(?,?,?)").join(","),
+      params,
+    );
+  } catch (e) {
+    for (const uri of files) ops.remove(uri);
+    throw e;
+  }
+}
+function captionedProject(
+  doc: ProjectDocument,
+  original: Transcript,
+  m: Moment,
+  model: ModelChoice,
+) {
+  const { duration, timeline } = speechPlan(doc);
+  const cues = original.cues.flatMap(([a, b, text]) => {
+    const start = Math.max(0, a - m.start),
+      end = Math.min(duration, b - m.start);
+    return end > start ? [[start, end, text] as Cue] : [];
+  });
+  const transcript = transcriptSchema.parse({
+    ...original,
+    duration,
+    timeline,
+    cues,
+  });
+  return projectSchema.parse({
+    ...doc,
+    transcript,
+    subtitles: buildSubtitles(transcript),
+    aiOrigin: { ...model, ...m },
+  });
+}

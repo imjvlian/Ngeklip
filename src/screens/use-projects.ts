@@ -1,12 +1,16 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { projectSchema } from "../clip";
 import type { Project } from "../editor-session";
 import { listProjects, type SortKey } from "../database/projects";
 
 type Row = { id: number; name: string; document: string; updated_at: number };
 
+const subscribers = new Set<() => void>();
+export function projectsChanged() {
+  for (const refresh of subscribers) refresh();
+}
 export function useProjects(
   limit: number,
   search = "",
@@ -16,8 +20,15 @@ export function useProjects(
   const [projects, setProjects] = useState<Project[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [revision, refresh] = useState(0);
+  const [revision, setRevision] = useState(0);
 
+  useEffect(() => {
+    const refresh = () => setRevision((n) => n + 1);
+    subscribers.add(refresh);
+    return () => {
+      subscribers.delete(refresh);
+    };
+  }, []);
   useFocusEffect(
     useCallback(() => {
       if (!limit) return;
@@ -51,6 +62,6 @@ export function useProjects(
     hasMore: projects.length > limit,
     loaded,
     error,
-    refresh: () => refresh((n) => n + 1),
+    refresh: () => setRevision((n) => n + 1),
   };
 }

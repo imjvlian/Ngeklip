@@ -100,6 +100,7 @@ export default function SourceSheet({
           {screen === "youtube" ? (
             <>
               <YouTubeSource
+                done={close}
                 initialUrl={url}
                 busy={busy}
                 openDownload={openDownload}

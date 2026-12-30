@@ -24,6 +24,10 @@ class NativeVideoModule : Module() {
     OnDestroy { voice.pause(); vod.cancel() }
     Constant("supportsYtDlp") { vod.enabled }
     AsyncFunction("cancelYoutube") { id: String -> vod.cancel(id) }
+    AsyncFunction("youtubeAudio") Coroutine { id: String, video: String ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.IO) { vod.fetch(context, id, video, 0L, 1L, audio = true) }
+    }
     AsyncFunction("fetchYoutube") Coroutine { id: String, video: String, start: Double, end: Double ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { vod.fetch(context, id, video, start.toLong(), end.toLong()) }

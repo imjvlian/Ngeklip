@@ -23,7 +23,7 @@ internal class YoutubeRanges {
     return true
   }
 
-  fun fetch(context: Context, id: String, video: String, start: Long, end: Long): Map<String, Any> {
+  fun fetch(context: Context, id: String, video: String, start: Long, end: Long, audio: Boolean = false): Map<String, Any> {
     val job = Job(id)
     fun fail(reason: String) = mapOf("status" to reason)
     if (!id.matches(Regex("[a-zA-Z0-9_-]{1,80}")) || !validYoutubeRange(video,start,end)) return fail("invalid")
@@ -47,25 +47,26 @@ internal class YoutubeRanges {
       prefs.edit().putLong("installed", version).apply()
       FFmpeg.init(context)
       job.stopped?.let { return fail(it) }
-      val file = File(work, "segment.mp4")
+      val file = File(work, if (audio) "speech.m4a" else "segment.mp4")
       val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$video")
-      request.addCommands(youtubeArguments(start,end,file.absolutePath))
+      request.addCommands(if (audio) youtubeAudioArguments(file.absolutePath) else youtubeArguments(start,end,file.absolutePath))
       YoutubeDL.execute(request, id)
       job.stopped?.let { return fail(it) }
-      if (!file.isFile || file.length() <= 16) return fail("format")
+      if (!file.isFile || file.length() <= 16) return fail(if (audio) "audio" else "format")
       val reader = MediaMetadataRetriever()
       val duration = try {
         reader.setDataSource(file.path)
-        if (reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return fail("format")
+        if (reader.extractMetadata(if (audio) MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO else MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return fail("format")
         reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return fail("format")
       } finally { reader.release() }
-      if (duration <= 0 || kotlin.math.abs(duration - (end-start)) > 250) return fail("duration")
+      if (duration <= 0 || (if (audio) duration > 3600000 else kotlin.math.abs(duration - (end-start)) > 250)) return fail("duration")
       job.stopped?.let { return fail(it) }
-      val folder = File(context.filesDir,"ngeklip-imports")
+      val folder = if (audio) File(context.cacheDir,"ngeklip-speech") else File(context.filesDir,"ngeklip-imports")
       folder.mkdirs()
+      if (audio) folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }?.forEach { it.delete() }
       val dest = File(folder,"yt-${UUID.randomUUID()}.mp4")
       if (!file.renameTo(dest)) return fail("space")
-      return mapOf("status" to "ok", "uri" to "local:${dest.name}", "duration" to duration.toDouble())
+      return mapOf("status" to "ok", "uri" to (if (audio) "speech:${dest.name}" else "local:${dest.name}"), "duration" to duration.toDouble())
     } catch(e: Exception) {
       return fail(job.stopped ?: youtubeFailure(e.message.orEmpty()))
     } finally {

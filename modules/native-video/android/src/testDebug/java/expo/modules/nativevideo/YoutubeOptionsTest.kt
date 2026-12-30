@@ -20,6 +20,13 @@ class YoutubeOptionsTest {
     assertEquals("private/segment.mp4", args.last())
   }
 
+  @Test fun analysisOnlyUsesAudio() {
+    val args = youtubeAudioArguments("speech.m4a")
+    assertEquals("ba[ext=m4a]", args[args.indexOf("-f")+1])
+    assertTrue("--no-playlist" in args && "--max-filesize" in args)
+    assertTrue(args.any { it.contains("duration <= 3600") })
+  }
+
   @Test fun publicErrorsExcludeProviderDetails() {
     assertEquals("denied", youtubeFailure("HTTP Error 403: x"))
     assertEquals("login", youtubeFailure("Sign in to continue"))

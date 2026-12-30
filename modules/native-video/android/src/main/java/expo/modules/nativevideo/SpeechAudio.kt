@@ -13,10 +13,11 @@ internal class SpeechFailure(val code: String) : Exception()
 // Only the selected interval of a private MP4 is decoded. Samples outside it never enter the WAV.
 internal fun speechAudio(context: Context, source: String, start: Long, end: Long,
   checkActive: () -> Unit): ByteArray? {
-  require(source.matches(Regex("local:[a-zA-Z0-9_-]{1,128}[.]mp4")))
+  val temporary = source.matches(Regex("speech:yt-[a-f0-9-]{36}[.]mp4"))
+  require(temporary || source.matches(Regex("local:[a-zA-Z0-9_-]{1,128}[.]mp4")))
   require(start >= 0 && end > start && end - start <= 60000 && end <= Long.MAX_VALUE / 1000)
-  val root = File(context.filesDir, "ngeklip-imports").canonicalFile
-  val file = File(root, source.removePrefix("local:")).canonicalFile
+  val root = (if (temporary) File(context.cacheDir, "ngeklip-speech") else File(context.filesDir, "ngeklip-imports")).canonicalFile
+  val file = File(root, source.substringAfter(":")).canonicalFile
   require(file.parentFile == root && file.isFile)
   val reader = MediaExtractor()
   try {

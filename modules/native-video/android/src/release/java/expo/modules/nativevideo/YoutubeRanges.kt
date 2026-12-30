@@ -6,5 +6,5 @@ import android.content.Context
 internal class YoutubeRanges {
   val enabled = false
   fun cancel(id: String? = null) = false
-  fun fetch(context: Context, id: String, video: String, start: Long, end: Long) = mapOf("status" to "disabled")
+  fun fetch(context: Context, id: String, video: String, start: Long, end: Long, audio: Boolean = false) = mapOf("status" to "disabled")
 }

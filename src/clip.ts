@@ -140,6 +140,18 @@ export const projectSchema = z
     images: z.array(picture).max(6).optional(),
     audio: audioSchema.optional(),
     vod: vodReference.optional(),
+    aiOrigin: z
+      .object({
+        provider: z.string().max(270),
+        model: z.string().max(192),
+        start: z.int().nonnegative(),
+        end: z.int().positive(),
+        hook: z.string().max(240),
+        reason: z.string().max(240),
+        score: z.int().min(0).max(100),
+      })
+      .refine((m) => m.end > m.start)
+      .optional(),
     transcript: transcriptSchema.optional(),
     subtitles: z
       .object({

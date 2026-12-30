@@ -27,3 +27,10 @@ internal fun youtubeFailure(reason: String): String {
     else -> "failed"
   }
 }
+
+internal fun youtubeAudioArguments(output: String) = listOf(
+  "--ignore-config", "--no-playlist", "--no-cache-dir", "--no-progress",
+  "--socket-timeout", "20", "--retries", "1", "--fragment-retries", "1",
+  "--match-filter", "!is_live & availability = public & duration <= 3600",
+  "--max-filesize", "128M", "-f", "ba[ext=m4a]", "-o", output
+)

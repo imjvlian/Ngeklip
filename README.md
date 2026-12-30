@@ -182,6 +182,15 @@ Buka **Beranda → YouTube** atau **Proyek Baru → Tautan YouTube VOD**. Tempel
 
 Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya `00:12.500`. Tambahkan hingga 64 rentang berurutan tanpa tumpang tindih. Pilih **Terapkan rentang ke MP4 galeri** jika memiliki salinan lengkap yang boleh diedit dengan acuan waktu yang sama. Pastikan file cocok dengan tautan. Aplikasi memeriksa durasi file dan menggabungkan rentang di editor. Referensi YouTube disimpan bersama proyek lokal. Impor biasa dari galeri tetap tersedia saat metadata tidak dapat dimuat.
 
+### Dari tautan YouTube ke proyek AI di APK debug
+
+1. Di **Pengaturan → Penyedia AI**, simpan kunci dan pilih model transkripsi serta analisis momen.
+2. Buka **Beranda → YouTube**, tempel tautan video publik, lalu ketuk **Analisis dengan AI**.
+3. Tinjau alamat penyedia dan kemungkinan biaya. Nyatakan bahwa kamu memiliki hak atau izin membuat klip dan mengirim data tersebut, lalu ketuk **Setuju dan analisis**.
+4. Tetap buka aplikasi. Tinjau waktu, skor dan alasan untuk maksimal tiga momen dengan target sekitar 30 detik. Pilih hasil yang diinginkan dan ketuk **Impor jadi proyek**. Setiap pilihan menjadi proyek terpisah dengan subtitle yang bisa diedit.
+
+Analisis menggunakan **audio lengkap** sementara dari YouTube (maksimal 1 jam dan 128 MB). HP mengirim audio per bagian ke penyedia transkripsi, menghapus salinan sementara setelah transkripsi, lalu mengirim teks bertanda waktu ke penyedia analisis. Video diambil untuk rentang terpilih saat impor. Pembatalan menghentikan proses berikutnya. Penyedia mungkin tetap menagih permintaan yang sudah masuk.
+
 ### Pengambilan rentang dengan yt-dlp di APK debug
 
 Buka **YouTube → Periksa tautan**, isi rentang waktu, lalu pilih **Ambil dan buka di editor**. Setelah konfirmasi, HP menghubungi YouTube langsung tanpa server Ngeklip, login atau cookie pengguna. Gunakan hanya untuk sumber yang diizinkan. Dukungan video publik bergantung pada akses yang diberikan YouTube. Jika akses ditolak, gunakan jalur MP4 galeri.
@@ -213,7 +222,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
-| YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan integrasi yt-dlp khusus debug | Otorisasi server dan pengambilan selektif sesuai syarat rilis §21 |
+| YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan impor momen AI dengan yt-dlp khusus debug | Otorisasi server dan pengambilan selektif sesuai syarat rilis §21 |
 
 ## Pengembangan
 

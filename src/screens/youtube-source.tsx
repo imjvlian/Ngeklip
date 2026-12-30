@@ -1,3 +1,4 @@
+import { YoutubeAiPanel } from "./youtube-ai-panel";
 import { requireOptionalNativeModule } from "expo";
 import type { ProjectDocument } from "../clip";
 import { localFile } from "../gallery";
@@ -6,6 +7,7 @@ import { fetch } from "expo/fetch";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Image, Keyboard, Text, TextInput, View } from "react-native";
 import {
+  resolveYouTube,
   checkCapability,
   type AuthorizedMediaCapability,
   parseTimestamp,
@@ -31,12 +33,14 @@ const engine = requireOptionalNativeModule<{
 }>("NativeVideo");
 const provider = youtubeProvider(fetch);
 export function YouTubeSource({
+  done,
   openDownload,
   pick,
   gallery,
   busy,
   initialUrl,
 }: {
+  done: () => void;
   openDownload: (doc: ProjectDocument) => void;
   pick: (s: LocalSelection) => void;
   gallery: () => void;
@@ -44,6 +48,7 @@ export function YouTubeSource({
   initialUrl: string;
 }) {
   const { s, colors } = useAppearance();
+  const [analysisVideo, analyze] = useState<VODReference>();
   const [url, setUrl] = useState(initialUrl);
   const [ref, setRef] = useState<VODReference>();
   const [metadata, setMetadata] = useState<VODMetadata>();
@@ -117,10 +122,13 @@ export function YouTubeSource({
     Alert.alert(
       "Ambil klip dengan yt-dlp?",
       title +
-        "\n\nGunakan hanya video yang boleh kamu ambil dan edit. HP akan menghubungi YouTube tanpa login. Potongan disimpan sebagai media proyek dan dapat memakai kuota tambahan untuk dekode.",
+        "\n\nDengan memilih ‘Saya punya izin’, saya menyatakan memiliki hak atau izin untuk mengambil dan membuat klip video ini. HP akan menghubungi YouTube tanpa login. Potongan disimpan sebagai media proyek dan dapat memakai kuota tambahan untuk dekode.",
       [
         { text: "Batal", style: "cancel" },
-        { text: "Ambil klip", onPress: () => void download(snapshot, title) },
+        {
+          text: "Saya punya izin",
+          onPress: () => void download(snapshot, title),
+        },
       ],
     );
   }
@@ -200,6 +208,14 @@ export function YouTubeSource({
       if (e instanceof VodError) accessMessage = e.message;
     }
   }
+  if (analysisVideo)
+    return (
+      <YoutubeAiPanel
+        video={analysisVideo}
+        back={() => analyze(undefined)}
+        done={done}
+      />
+    );
   if (progress)
     return (
       <>
@@ -228,6 +244,23 @@ export function YouTubeSource({
         maxLength={2048}
         onSubmitEditing={() => void inspect()}
       />
+      {engine?.supportsYtDlp && (
+        <Button
+          active
+          icon="sparkles"
+          label="Analisis dengan AI"
+          disabled={!url.trim() || busy || loading}
+          onPress={() => {
+            Keyboard.dismiss();
+            try {
+              analyze(resolveYouTube(url));
+              setError("");
+            } catch {
+              setError(vodErrors.url);
+            }
+          }}
+        />
+      )}
       <Text style={s.hint}>
         Saat diperiksa, hanya tautan video tanpa parameter pelacakan yang
         dikirim ke YouTube untuk membaca metadata.
@@ -236,7 +269,7 @@ export function YouTubeSource({
         label={
           loading ? "Memeriksa…" : error ? "Periksa lagi" : "Periksa tautan"
         }
-        active={!ref}
+        active={!ref && !engine?.supportsYtDlp}
         disabled={busy || loading || !url.trim()}
         onPress={() => void inspect()}
       />
