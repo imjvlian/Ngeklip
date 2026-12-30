@@ -1,3 +1,5 @@
+import { ColorPanel } from "./color-panel";
+import { ColorVideo } from "./color-video";
 import { speedMap } from "../speed";
 import { usePosition } from "./use-position";
 import { OutputTracks, type TrackActions } from "./output-tracks";
@@ -16,6 +18,8 @@ import {
   primaryDuration,
   primaryToOutput,
   primaryElapsed,
+  appendedAt,
+  pipAt,
   outputToPrimary,
   needsPreviewClock,
 } from "../video-layers";
@@ -504,7 +508,7 @@ export default function Editor({
                       selected:
                         tab === "Gambar"
                           ? "images" + imageIndex
-                          : tab === "Bingkai"
+                          : tab === "Bingkai" || tab === "Warna"
                             ? videoTarget.group + videoTarget.index
                             : tab === "Teks"
                               ? "text" + layers.indexOf(active)
@@ -520,7 +524,7 @@ export default function Editor({
                           choose("Audio", reveal);
                         else {
                           setVideoTarget({ group, index });
-                          choose("Bingkai", reveal);
+                          choose(tab === "Warna" ? "Warna" : "Bingkai", reveal);
                         }
                       },
                     }}
@@ -564,6 +568,15 @@ export default function Editor({
                           change={change}
                           pause={pause}
                           onImport={(uri) => assets.add(uri)}
+                          seek={seekOutput}
+                        />
+                      )}
+                      {tab === "Warna" && (
+                        <ColorPanel
+                          doc={doc}
+                          target={videoTarget}
+                          select={setVideoTarget}
+                          change={change}
                           seek={seekOutput}
                         />
                       )}
@@ -617,7 +630,32 @@ export default function Editor({
                           : "Simpan otomatis aktif"}
                   </Text>
                 </ScrollView>
-                <ToolTabs tab={tab} choose={choose} />
+                <ToolTabs
+                  tab={tab}
+                  choose={(name) => {
+                    if (name === "Warna") {
+                      const now = appended
+                        ? extra!
+                        : primaryToOutput(
+                            doc,
+                            Math.round(player.currentTime * 1000),
+                          );
+                      const pip =
+                        videoTarget.group === "pip"
+                          ? doc.pip?.[videoTarget.index]
+                          : undefined;
+                      if (!pip || pipAt(pip, now) === null) {
+                        const clip = appendedAt(doc, now);
+                        setVideoTarget(
+                          clip
+                            ? { group: "clips", index: clip.index }
+                            : { group: "primary", index: 0 },
+                        );
+                      }
+                    }
+                    choose(name);
+                  }}
+                />
               </>
             )}
           </>
@@ -900,7 +938,9 @@ function PreviewVideo({
         time={time}
         duration={primaryDuration(doc)}
       >
-        <SourceVideo player={player} fit={doc.fit} />
+        <ColorVideo grade={doc.grade}>
+          <SourceVideo player={player} fit={doc.fit} />
+        </ColorVideo>
       </PrimaryTransform>
       {extra !== null && (
         <AppendedPreview

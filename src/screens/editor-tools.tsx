@@ -58,6 +58,7 @@ export const tabs = [
   ["Potong", "cut-outline"],
   ["Teks", "text-outline"],
   ["Bingkai", "scan-outline"],
+  ["Warna", "color-palette-outline"],
   ["Gambar", "image-outline"],
   ["Audio", "musical-notes-outline"],
 ] as const;

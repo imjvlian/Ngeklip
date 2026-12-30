@@ -1,3 +1,4 @@
+import { ColorVideo } from "./color-video";
 import { speedMap, type Speed } from "../speed";
 import { useEvent, useEventListener } from "expo";
 import {
@@ -201,13 +202,15 @@ function AuxiliaryVideo({
     );
   return (
     <>
-      <VideoView
-        player={player}
-        contentFit={"fit" in clip ? clip.fit : "cover"}
-        style={StyleSheet.absoluteFill}
-        surfaceType="textureView"
-        nativeControls={false}
-      />
+      <ColorVideo grade={clip.grade}>
+        <VideoView
+          player={player}
+          contentFit={"fit" in clip ? clip.fit : "cover"}
+          style={StyleSheet.absoluteFill}
+          surfaceType="textureView"
+          nativeControls={false}
+        />
+      </ColorVideo>
       {status === "loading" && (
         <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
       )}

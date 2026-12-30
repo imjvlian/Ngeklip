@@ -1,3 +1,4 @@
+import { colorValues } from "./color-grade";
 import { speedMap } from "./speed";
 import { imageFile } from "./image-files";
 import { exportAudio } from "./audio-files";
@@ -21,6 +22,7 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
   supportsImages?: boolean;
   supportsOutputTiming?: boolean;
@@ -39,6 +41,14 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (
+    !engine.supportsColor &&
+    [doc, ...(doc.clips ?? []), ...(doc.pip ?? [])].some((c) =>
+      colorValues(c.grade),
+    )
+  ) {
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor filter warna.");
+  }
   if (
     !engine.supportsMotionSpeed &&
     ([doc, ...(doc.clips ?? [])].some((c) => c.speed !== undefined) ||
@@ -98,6 +108,7 @@ export async function startExport(
   const clips = await Promise.all(
     (doc.clips ?? []).map(async (clip) => ({
       ...clip,
+      colorValues: colorValues(clip.grade),
       rates: speedMap(clip.end - clip.start, clip.speed).steps,
       uri: await resolve(clip.uri),
     })),
@@ -105,6 +116,7 @@ export async function startExport(
   const pip = await Promise.all(
     (doc.pip ?? []).map(async (clip) => ({
       ...clip,
+      colorValues: colorValues(clip.grade),
       uri: await resolve(clip.uri),
     })),
   );
@@ -115,6 +127,7 @@ export async function startExport(
       end: doc.end,
       duration: doc.duration,
       rates: speedMap(clipDuration(doc), doc.speed).steps,
+      colorValues: colorValues(doc.grade),
       fit: doc.fit,
       audio: exportAudio(doc.audio),
       clips,

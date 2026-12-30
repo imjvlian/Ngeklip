@@ -1,3 +1,4 @@
+import type { Grade } from "./color-grade";
 import { speedMap, type Speed } from "./speed.ts";
 import type { ProjectDocument } from "./clip";
 import { clipDuration, sections } from "./timeline.ts";
@@ -16,6 +17,7 @@ export type Transform = Pose & {
 };
 export type Transition = "none" | "fade";
 type VideoStyle = {
+  grade?: Grade;
   speed?: Speed;
   transform?: Transform;
   transition?: Transition;
@@ -28,6 +30,7 @@ export type ExtraClip = VideoStyle & {
   fit: "cover" | "contain";
 };
 export type Pip = {
+  grade?: Grade;
   uri: string;
   start: number;
   end: number;

@@ -8,6 +8,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.DefaultVideoFrameProcessor
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -36,7 +37,8 @@ private fun JSONObject.sourceUri(): Uri {
   return uri
 }
 
-internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion)
+@UnstableApi
+internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?)
 
 private class RangeSpeed(private val rates: List<Rate>, private val offset: Long, private val length: Long) : SpeedProvider {
   override fun getSpeed(timeUs: Long): Float =
@@ -48,9 +50,11 @@ private class RangeSpeed(private val rates: List<Rate>, private val offset: Long
   }
 }
 
+@UnstableApi
 private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<ClipRange>) {
   val uri = json.sourceUri()
   val fit = json.getString("fit")
+  val color = json.colorEffect()
   val fade = json.optString("transition") == "fade"
   val motion = VideoMotion(json.optJSONObject("transform"))
   val speed = SpeedMap(ranges.sumOf { it.duration }, json.rows("rates").map {
@@ -94,7 +98,7 @@ internal class ExportPlan(json: JSONObject) {
   // Media3 draws video inputs back to front, first input on top.
   private val overlays = json.rows("pip").asReversed().mapNotNull {
     val span = OverlaySpan(it.getLong("offset"), it.range()).clipped(duration) ?: return@mapNotNull null
-    PictureInPicture(it.sourceUri(), span, VideoMotion(it.optJSONObject("transform")))
+    PictureInPicture(it.sourceUri(), span, VideoMotion(it.optJSONObject("transform")), it.colorEffect())
   }
 
   init {
@@ -128,6 +132,7 @@ internal class ExportPlan(json: JSONObject) {
         val rate = RangeSpeed(part.speed.rates, sourceOffset, range.duration)
         sourceOffset += range.duration
         val effects = framing(part.fit, part.motion)
+        part.color?.let { effects.add(0, it) }
 
         if (part.motion.from != Keyframe() || part.motion.to != null || part.motion.points.isNotEmpty()) {
           effects.add(FrameMotion(part.motion, part.duration, part.offset))
@@ -148,7 +153,7 @@ internal class ExportPlan(json: JSONObject) {
     sequence.addItem(
       EditedMediaItem.Builder(media(pip.uri, pip.span.source))
         .setRemoveAudio(true)
-        .setEffects(Effects(emptyList(), framing("cover", pip.motion)))
+        .setEffects(Effects(emptyList(), framing("cover", pip.motion).apply { pip.color?.let { add(0, it) } }))
         .build()
     )
     val remaining = duration - pip.span.offset - pip.span.source.duration
@@ -178,6 +183,13 @@ internal class ExportPlan(json: JSONObject) {
       )
     }
     return Transformer.Builder(context)
+      .apply {
+        if (parts.any { it.color != null } || overlays.any { it.color != null }) {
+          setVideoFrameProcessorFactory(DefaultVideoFrameProcessor.Factory.Builder()
+            .setSdrWorkingColorSpace(DefaultVideoFrameProcessor.WORKING_COLOR_SPACE_ORIGINAL)
+            .build())
+        }
+      }
       // End the last sample at the cut, even when the decoder stops between frame timestamps.
       .setMuxerFactory(DefaultMuxer.Factory().setVideoDurationUs(videoEndUs(duration)))
       .setVideoMimeType(MimeTypes.VIDEO_H264)

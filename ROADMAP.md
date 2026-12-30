@@ -201,7 +201,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Tahap 17 · Filter dan koreksi warna
 
-- [ ] Tambahkan preset filter dan kontrol koreksi warna dengan pratinjau langsung dan hasil ekspor yang sesuai.
+- [x] Terapkan lima preset dan mode Asli, intensitas 0–100% serta delapan kontrol warna pada video utama, klip tambahan dan PiP. Simpan pilihan per video dengan dukungan undo/redo.
+- [x] Uji pratinjau dan ekspor pada OPPO CPH2387. Bandingkan frame awal Senja dengan preset Mono 100% serta Hangat 80% bersama delapan koreksi manual. Kedua MP4 720p berdurasi 3.000 ms. Sampel menunjukkan sedikit perbedaan warna antara layar dan MP4.
+- [ ] Uji pendekatan linear pada Android 12 atau lebih lama, video HDR dan kombinasi beberapa klip dengan PiP pada perangkat lain.
 
 ### Tahap 18 · Penyuntingan lanjutan sesuai §6.1.2
 - [ ] Tahap 2 — masking, blend mode dan sinkronisasi ketukan.

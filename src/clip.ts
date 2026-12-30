@@ -1,3 +1,4 @@
+import { gradeSchema } from "./color-grade.ts";
 import { audioSchema } from "./audio.ts";
 import { z } from "zod";
 
@@ -102,6 +103,7 @@ const transform = pose.extend({
     .optional(),
 });
 const motion = {
+  grade: gradeSchema.optional(),
   speed: z.union([rate, z.tuple([rate, rate, rate])]).optional(),
   transform: transform.optional(),
   transition: z.enum(["fade", "none"]).optional(),
@@ -135,6 +137,7 @@ export const projectSchema = z
         z
           .object({
             ...part,
+            grade: gradeSchema.optional(),
             offset: z.int().nonnegative(),
             transform,
             duration: z.int().positive().optional(),
