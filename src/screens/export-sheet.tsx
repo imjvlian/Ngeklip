@@ -9,7 +9,7 @@ import {
   type ExportStatus,
 } from "../export-video";
 import { usePreferences } from "../preferences-store";
-import { clipDuration } from "../timeline";
+import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
 
 export function ExportSheet({
@@ -118,7 +118,7 @@ export function ExportSheet({
         <ScrollView contentContainerStyle={s.body}>
           <Text style={s.title}>Ekspor video</Text>
           <Text style={s.hint}>
-            9:16 · {clock(clipDuration(doc))} · MP4 · H.264 / AAC
+            9:16 · {clock(outputDuration(doc))} · MP4 · H.264 / AAC
           </Text>
           {!done && (
             <>
@@ -184,7 +184,7 @@ export function ExportSheet({
             <View style={s.card}>
               <Text style={s.label}>Video tersimpan di galeri</Text>
               <Text style={s.hint}>
-                {options.resolution} · {clock(clipDuration(doc))}
+                {options.resolution} · {clock(outputDuration(doc))}
               </Text>
             </View>
           )}

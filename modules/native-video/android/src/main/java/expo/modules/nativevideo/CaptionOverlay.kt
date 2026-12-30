@@ -102,7 +102,8 @@ internal class CaptionOverlay(
 
   // Reuse the same bitmap and GL texture until the set of visible captions changes.
   override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
-    val time = clock.sourceMs(presentationTimeUs / 1000)
+    val outputMs = presentationTimeUs / 1000
+    val time = if (outputMs < clock.durationMs) clock.sourceMs(outputMs) else -1L
     var changed = previousCanvas !== canvas
     layers.forEachIndexed { index, layer ->
       val show = time >= layer.start && time < layer.end

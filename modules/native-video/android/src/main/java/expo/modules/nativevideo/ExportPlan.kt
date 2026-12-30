@@ -2,6 +2,7 @@ package expo.modules.nativevideo
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -9,6 +10,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.MatrixTransformation
+import android.graphics.Matrix
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -18,10 +21,36 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import org.json.JSONObject
 
+private fun JSONObject.rows(key: String): List<JSONObject> {
+  val rows = optJSONArray(key) ?: return emptyList()
+  return List(rows.length()) { rows.getJSONObject(it) }
+}
+
+private fun JSONObject.range() = ClipRange(getLong("start"), getLong("end"))
+
+private fun JSONObject.sourceUri(): Uri {
+  val uri = Uri.parse(getString("uri"))
+  require(uri.scheme in setOf("content", "file", "https"))
+  return uri
+}
+
+internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion)
+
+private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<ClipRange>) {
+  val uri = json.sourceUri()
+  val fit = json.getString("fit")
+  val fade = json.optString("transition") == "fade"
+  val motion = VideoMotion(json.optJSONObject("transform"))
+  val duration = ranges.sumOf { it.duration }
+
+  init {
+    require(fit == "contain" || fit == "cover")
+    require(ranges.all { it.end <= json.getLong("duration") })
+  }
+}
+
 @UnstableApi
 internal class ExportPlan(json: JSONObject) {
-  private val uri = Uri.parse(json.getString("uri"))
-  private val duration = json.getLong("duration")
   private val bitrate = json.getInt("bitrate")
   private val fps = json.getInt("fps")
   private val width = when (json.getString("resolution")) {
@@ -29,48 +58,91 @@ internal class ExportPlan(json: JSONObject) {
     "1080p" -> 1080
     else -> error("Resolusi tidak didukung.")
   }
-  private val fit = when (json.getString("fit")) {
-    "cover" -> Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
-    "contain" -> Presentation.LAYOUT_SCALE_TO_FIT
-    else -> error("Mode bingkai tidak dikenal.")
-  }
-  private val segments = json.optJSONArray("segments")?.let { rows ->
-    List(rows.length()) {
-      val row = rows.getJSONObject(it)
-      ClipRange(row.getLong("start"), row.getLong("end"))
+  private val segments = joinAdjacent(json.rows("segments").map { it.range() }
+    .ifEmpty { listOf(json.range()) })
+  private val parts = buildList {
+    var offset = 0L
+    fun append(source: JSONObject, ranges: List<ClipRange>) {
+      val part = VideoPart(source, offset, ranges)
+      add(part)
+      offset += part.duration
     }
-  }.orEmpty().ifEmpty { listOf(ClipRange(json.getLong("start"), json.getLong("end"))) }.let(::joinAdjacent)
-  private val captions = json.getJSONArray("layers").let { rows ->
-    List(rows.length()) { rows.getJSONObject(it) }
-      .filter { it.getString("caption").isNotBlank() }
-      .map { Caption(it) }
+    append(json, segments)
+    json.rows("clips").forEach { append(it, listOf(it.range())) }
   }
+  private val duration = parts.sumOf { it.duration }
+  private val captions = json.rows("layers")
+    .filter { it.getString("caption").isNotBlank() }
+    .map { Caption(it) }
+  // Media3 draws video inputs back to front, first input on top.
+  private val overlays = json.rows("pip").asReversed().mapNotNull {
+    val span = OverlaySpan(it.getLong("offset"), it.range()).clipped(duration) ?: return@mapNotNull null
+    PictureInPicture(it.sourceUri(), span, VideoMotion(it.optJSONObject("transform")))
+  }
+
   init {
-    require(uri.scheme in setOf("content", "file", "https"))
-    require(segments.all { it.end <= duration })
     require(fps in setOf(24, 30, 60) && bitrate >= 0)
   }
 
-  fun composition(): Composition {
-    val items = segments.map { range ->
-      val clip = MediaItem.ClippingConfiguration.Builder()
-        .setStartPositionMs(range.start)
-        .setEndPositionMs(range.end)
-        .build()
-      val media = MediaItem.Builder().setUri(uri).setClippingConfiguration(clip).build()
-      // Keep frame dropping local to each input so a cut resets its time base.
-      val limit = FrameDropEffect.createDefaultFrameDropEffect(fps.toFloat())
-      EditedMediaItem.Builder(media)
-        .setEffects(Effects(emptyList(), listOf(limit)))
-        .build()
+  private fun media(uri: Uri, range: ClipRange): MediaItem {
+    val clip = MediaItem.ClippingConfiguration.Builder()
+      .setStartPositionMs(range.start)
+      .setEndPositionMs(range.end)
+      .build()
+    return MediaItem.Builder().setUri(uri).setClippingConfiguration(clip).build()
+  }
+
+  private fun framing(fit: String, motion: VideoMotion): MutableList<Effect> {
+    val mode = if (fit == "cover") Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
+    val effects = mutableListOf<Effect>(Presentation.createForWidthAndHeight(width, width * 16 / 9, mode))
+    if (motion.crop > 0) {
+      val zoom = 1f / (1f - 2f * motion.crop)
+      val crop = Matrix().apply { setScale(zoom, zoom) }
+      effects.add(MatrixTransformation { crop })
     }
-    val effects = mutableListOf<Effect>(
-      Presentation.createForWidthAndHeight(width, width * 16 / 9, fit)
+    return effects
+  }
+
+  private fun mainSequence(): EditedMediaItemSequence {
+    val items = parts.flatMap { part ->
+      part.ranges.map { range ->
+        val effects = framing(part.fit, part.motion)
+        effects.add(0, FrameDropEffect.createDefaultFrameDropEffect(fps.toFloat()))
+        if (part.motion.from != Keyframe() || part.motion.to != null) {
+          effects.add(FrameMotion(part.motion, part.duration, part.offset))
+        }
+        if (part.fade) effects.add(FadeToBlack(part.offset, part.duration))
+        EditedMediaItem.Builder(media(part.uri, range))
+          .setEffects(Effects(emptyList(), effects))
+          .build()
+      }
+    }
+    return EditedMediaItemSequence.withAudioAndVideoFrom(items)
+  }
+
+  private fun overlaySequence(pip: PictureInPicture): EditedMediaItemSequence {
+    val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
+    if (pip.span.offset > 0) sequence.addGap(pip.span.offset * 1000)
+    sequence.addItem(
+      EditedMediaItem.Builder(media(pip.uri, pip.span.source))
+        .setRemoveAudio(true)
+        .setEffects(Effects(emptyList(), framing("cover", pip.motion)))
+        .build()
     )
+    val remaining = duration - pip.span.offset - pip.span.source.duration
+    if (remaining > 0) sequence.addGap(remaining * 1000)
+    return sequence.build()
+  }
+
+  fun composition(): Composition {
+    val effects = mutableListOf<Effect>()
     if (captions.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments)))))
     }
-    return Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
+    val sequences = overlays.map(::overlaySequence) + mainSequence()
+    val builder = Composition.Builder(sequences)
+    if (overlays.isNotEmpty()) builder.setVideoCompositorSettings(PipCompositor(width, overlays))
+    return builder
       .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
       .setEffects(Effects(emptyList(), effects))
       .build()

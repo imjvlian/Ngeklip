@@ -66,9 +66,51 @@ const layerSchema = z.object({
 });
 export type TextLayer = z.infer<typeof layerSchema>;
 
+const videoUri = z.union([z.literal(demo), localSource, source]);
+const pose = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  rotation: z.number().min(-180).max(180),
+  scale: z.number().min(0.1).max(4),
+});
+const transform = pose.extend({
+  crop: z.number().min(0).max(0.4),
+  end: pose.optional(),
+});
+const motion = {
+  transform: transform.optional(),
+  transition: z.enum(["fade", "none"]).optional(),
+};
+const part = {
+  uri: videoUri,
+  start: z.int().nonnegative(),
+  end: z.int().positive(),
+};
 export const projectSchema = z
   .object({
-    uri: z.union([z.literal(demo), localSource, source]),
+    uri: videoUri,
+    ...motion,
+    clips: z
+      .array(
+        z
+          .object({
+            ...part,
+            ...motion,
+            fit: z.enum(["contain", "cover"]),
+            duration: z.int().positive(),
+          })
+          .refine((c) => c.start < c.end && c.end <= c.duration),
+      )
+      .max(12)
+      .optional(),
+    pip: z
+      .array(
+        z
+          .object({ ...part, offset: z.int().nonnegative(), transform })
+          .refine((c) => c.start < c.end),
+      )
+      .max(2)
+      .optional(),
     version: z.literal(1).optional(),
     segments: z
       .array(

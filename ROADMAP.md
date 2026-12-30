@@ -148,8 +148,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 - [x] Gunakan dokumen editor berversi dengan validasi Zod, simpan otomatis dan riwayat urungkan/ulangi hingga 40 perubahan.
 - [x] Perbesar timeline hingga 8×, belah klip, hapus bagian dan lewati celah saat pratinjau. Hitung durasi dari bagian yang tersisa.
-- [ ] Buat timeline multi-track dengan beberapa sumber video dan pengaturan urutan layer.
-- [ ] Duplikasi layer video dengan referensi aset yang sama, transformasi independen dan audio duplikat dibisukan secara default.
+- [x] Tambah dan susun hingga 12 klip sesudah video utama. Atur rentang, transisi pudar, crop simetris, posisi, skala dan rotasi dengan keyframe awal dan akhir di Bingkai.
+- [ ] Perluas timeline untuk penyuntingan bebas beberapa sumber dan lapisan.
+- [x] Duplikasi video sebagai PiP dengan sumber bersama, transformasi independen dan audio dibisukan. Batasi pratinjau hingga dua PiP pada tahap ini.
+- [ ] Uji ketepatan waktu PiP, gerak dan transisi pada perangkat dengan decoder terbatas.
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
 - [ ] Tambahkan track audio, pengaturan volume dan gambar.
 - [ ] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.

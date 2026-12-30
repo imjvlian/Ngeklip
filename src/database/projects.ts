@@ -6,7 +6,7 @@ export const sortLabels = {
 };
 export type SortKey = keyof typeof sortLabels;
 
-export const durationSql = `coalesce(
+export const durationSql = `coalesce((SELECT sum(json_extract(value, '$.end') - json_extract(value, '$.start')) FROM json_each(document, '$.clips')),0) + coalesce(
     (SELECT sum(json_extract(value, '$.end') - json_extract(value, '$.start'))
       FROM json_each(document, '$.segments')),
     json_extract(document, '$.end') - json_extract(document, '$.start'))`;
@@ -29,5 +29,6 @@ export const renameProject =
 export const duplicateProject = `INSERT INTO projects (title, document, updated_at)
   SELECT 'Salinan ' || name, document, ? FROM project_library WHERE id = ?`;
 export const deleteProject = "DELETE FROM projects WHERE id = ?";
-export const findSource =
-  "SELECT id FROM projects WHERE json_extract(document, '$.uri') = ? LIMIT 1";
+export const findSource = `SELECT id FROM projects WHERE json_extract(document, '$.uri') = ?1
+ OR EXISTS (SELECT 1 FROM json_each(document, '$.clips') WHERE json_extract(value, '$.uri') = ?1)
+ OR EXISTS (SELECT 1 FROM json_each(document, '$.pip') WHERE json_extract(value, '$.uri') = ?1) LIMIT 1`;

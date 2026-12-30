@@ -39,14 +39,29 @@ export async function startExport(
         "Izinkan penyimpanan agar video bisa disimpan ke galeri.",
       );
   }
-  let uri = doc.uri;
-  if (uri === demo) {
-    const asset = await Asset.fromModule(
-      require("../assets/senja.mp4"),
-    ).downloadAsync();
-    if (!asset.localUri) throw new Error("Video Senja gagal dimuat.");
-    uri = asset.localUri;
-  } else if (localSource.safeParse(uri).success) uri = playbackSource(uri);
+  async function resolve(uri: string) {
+    if (uri === demo) {
+      const asset = await Asset.fromModule(
+        require("../assets/senja.mp4"),
+      ).downloadAsync();
+      if (!asset.localUri) throw new Error("Video Senja gagal dimuat.");
+      uri = asset.localUri;
+    } else if (localSource.safeParse(uri).success) uri = playbackSource(uri);
+    return uri;
+  }
+  const uri = await resolve(doc.uri);
+  const clips = await Promise.all(
+    (doc.clips ?? []).map(async (clip) => ({
+      ...clip,
+      uri: await resolve(clip.uri),
+    })),
+  );
+  const pip = await Promise.all(
+    (doc.pip ?? []).map(async (clip) => ({
+      ...clip,
+      uri: await resolve(clip.uri),
+    })),
+  );
   await engine.startExport(
     JSON.stringify({
       uri,
@@ -54,6 +69,10 @@ export async function startExport(
       end: doc.end,
       duration: doc.duration,
       fit: doc.fit,
+      clips,
+      pip,
+      transform: doc.transform,
+      transition: doc.transition,
       layers: textLayers(doc),
       segments: sections(doc),
       resolution: settings.resolution,

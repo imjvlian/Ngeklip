@@ -1,0 +1,780 @@
+import { useEvent, useEventListener } from "expo";
+import {
+  createVideoPlayer,
+  useVideoPlayer,
+  VideoView,
+  type VideoSource,
+} from "expo-video";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { clock, demo, localSource } from "../clip";
+import { GalleryError, localFile, pickVideo, playbackSource } from "../gallery";
+import { bufferFor } from "../preferences";
+import { inspectTracks } from "../video-info";
+import {
+  appendedAt,
+  centered,
+  clipOffset,
+  fadeOpacity,
+  inset,
+  moveItem,
+  outputDuration,
+  pipAt,
+  poseAt,
+  primaryDuration,
+  type ExtraClip,
+  type Montage,
+  type Pip,
+  type Pose,
+  type Transform,
+  type Transition,
+} from "../video-layers";
+import { Button, useAppearance } from "./ui";
+
+type PreviewProps = { doc: Montage; time: number; playing: boolean };
+type ClockCallbacks = {
+  volume?: number;
+  onTime?: (timeMs: number) => void;
+  onEnd?: () => void;
+  onError?: (message: string) => void;
+};
+type TransformProps = {
+  transform?: Transform;
+  transition?: Transition;
+  time: number;
+  duration: number;
+  children: ReactNode;
+};
+
+export function PrimaryTransform({
+  transform = centered,
+  transition,
+  time,
+  duration,
+  children,
+}: TransformProps) {
+  const pose = poseAt(transform, time, duration);
+  const zoom = 1 / (1 - transform.crop * 2);
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          opacity: transition === "fade" ? fadeOpacity(time, duration) : 1,
+          overflow: "hidden",
+          backgroundColor: "black",
+          transform: [
+            { translateX: `${(pose.x - 0.5) * 100}%` },
+            { translateY: `${(pose.y - 0.5) * 100}%` },
+            { rotate: pose.rotation + "deg" },
+            { scale: pose.scale },
+          ],
+        },
+      ]}
+    >
+      <View style={[StyleSheet.absoluteFill, { transform: [{ scale: zoom }] }]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+function playerSource(uri: string): VideoSource {
+  if (uri === demo) return require("../../assets/senja.mp4");
+  if (localSource.safeParse(uri).success) {
+    try {
+      return localFile(uri).exists
+        ? { uri: playbackSource(uri), contentType: "progressive" }
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  return { uri, contentType: "progressive" };
+}
+
+type AuxiliaryProps = ClockCallbacks & {
+  clip: ExtraClip | Pip;
+  sourceMs: number;
+  playing: boolean;
+  muted: boolean;
+};
+
+function AuxiliaryVideo({
+  clip,
+  sourceMs,
+  playing,
+  muted,
+  volume = 1,
+  onTime,
+  onEnd,
+  onError,
+}: AuxiliaryProps) {
+  const source = useMemo(() => playerSource(clip.uri), [clip.uri]);
+  const player = useVideoPlayer(source, (p) => {
+    p.muted = muted;
+    p.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
+    p.bufferOptions = bufferFor("Hemat");
+    p.timeUpdateEventInterval = muted ? 0 : 0.1;
+  });
+  const { status } = useEvent(player, "statusChange", {
+    status: player.status,
+  });
+  useEffect(() => {
+    player.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
+  }, [player, muted, volume]);
+  const finished = useRef(false);
+  const initialized = useRef(false);
+
+  useEffect(() => {
+    if (!source || status === "error") {
+      onError?.(
+        "Video tambahan tidak bisa diputar. Periksa sumber dan dukungan codec.",
+      );
+      return;
+    }
+    if (status !== "readyToPlay") {
+      if (!playing) player.pause();
+      return;
+    }
+    if (
+      !initialized.current ||
+      !playing ||
+      Math.abs(player.currentTime * 1000 - sourceMs) > 350
+    ) {
+      player.currentTime = sourceMs / 1000;
+      initialized.current = true;
+      finished.current = false;
+    }
+    if (playing && !finished.current) {
+      if (!player.playing) player.play();
+    } else if (player.playing) player.pause();
+  }, [player, playing, status, sourceMs, source, onError]);
+
+  function finish() {
+    if (!playing || finished.current) return;
+    finished.current = true;
+    player.pause();
+    onEnd?.();
+  }
+  useEventListener(player, "playToEnd", finish);
+  useEventListener(player, "timeUpdate", (event) => {
+    if (!playing || !initialized.current || finished.current || !onTime) return;
+    const ms = Math.round(event.currentTime * 1000);
+    if (ms >= clip.end) finish();
+    else if (ms >= clip.start) onTime(ms - clip.start);
+  });
+  if (!source || status === "error")
+    return (
+      <View style={styles.failure}>
+        <Text style={styles.warning}>Video tidak tersedia</Text>
+      </View>
+    );
+  return (
+    <>
+      <VideoView
+        player={player}
+        contentFit={"fit" in clip ? clip.fit : "cover"}
+        style={StyleSheet.absoluteFill}
+        surfaceType="textureView"
+        nativeControls={false}
+      />
+      {status === "loading" && (
+        <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
+      )}
+    </>
+  );
+}
+
+export function AppendedPreview({
+  doc,
+  time,
+  playing,
+  volume,
+  onTime,
+  onEnd,
+  onError,
+}: PreviewProps & ClockCallbacks) {
+  const active = appendedAt(doc, time);
+  if (!active) return null;
+  const { clip, offset, index, last, sourceMs } = active;
+  const duration = clip.end - clip.start;
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: "black" }]}
+    >
+      <PrimaryTransform
+        transform={clip.transform}
+        transition={clip.transition}
+        time={time - offset}
+        duration={duration}
+      >
+        <AuxiliaryVideo
+          key={index + ":" + clip.uri}
+          muted={false}
+          volume={volume}
+          clip={clip}
+          sourceMs={sourceMs}
+          playing={playing}
+          onTime={(elapsed) => onTime?.(elapsed + offset)}
+          onError={onError}
+          onEnd={() => {
+            onTime?.(offset + duration);
+            if (last) onEnd?.();
+          }}
+        />
+      </PrimaryTransform>
+    </View>
+  );
+}
+
+export function Pips({ doc, time, playing }: PreviewProps) {
+  return (
+    <>
+      {doc.pip?.map((clip, index) => {
+        const sourceMs = pipAt(clip, time);
+        if (sourceMs === null) return null;
+        return (
+          <PrimaryTransform
+            key={index + ":" + clip.uri}
+            transform={clip.transform}
+            time={time - clip.offset}
+            duration={clip.end - clip.start}
+          >
+            <AuxiliaryVideo
+              clip={clip}
+              muted
+              sourceMs={sourceMs}
+              playing={playing}
+            />
+          </PrimaryTransform>
+        );
+      })}
+    </>
+  );
+}
+
+async function readDuration(uri: string) {
+  const source = playerSource(uri);
+  if (!source) throw new GalleryError("Salinan video tidak ditemukan.");
+  const player = createVideoPlayer(source);
+  player.muted = true;
+  try {
+    return await new Promise<number>((resolve, reject) => {
+      const timeout = setTimeout(
+        () => reject(new GalleryError("Video terlalu lama dimuat.")),
+        15000,
+      );
+      function loaded(duration: number) {
+        clearTimeout(timeout);
+        const length = Math.round(duration * 1000);
+        if (Number.isSafeInteger(length) && length > 0) resolve(length);
+        else reject(new GalleryError("Durasi video tidak tersedia."));
+      }
+      function fail(message: string) {
+        clearTimeout(timeout);
+        reject(new GalleryError(message));
+      }
+      player.addListener("sourceLoad", (event) => {
+        const track = inspectTracks(event.availableVideoTracks);
+        if (track.error) fail(track.error);
+        else loaded(event.duration);
+      });
+      player.addListener("statusChange", (event) => {
+        if (event.status === "error") fail("Video tidak bisa diputar.");
+      });
+      if (player.status === "error") fail("Video tidak bisa diputar.");
+      else if (player.status === "readyToPlay" && player.duration > 0) {
+        const track = inspectTracks(player.availableVideoTracks);
+        if (track.error) fail(track.error);
+        else loaded(player.duration);
+      }
+    });
+  } finally {
+    player.release();
+  }
+}
+
+type Props = {
+  doc: Montage;
+  change: (patch: Partial<Montage>) => void;
+  onSeek?: (time: number) => void;
+  onImport?: (uri: string) => void;
+};
+type Group = "primary" | "clips" | "pip";
+type Target = { group: Group; index: number };
+const primary: Target = { group: "primary", index: 0 };
+
+function Adjust({
+  title,
+  value,
+  min,
+  max,
+  step,
+  apply,
+  show = (v) => Math.round(v * 100) + "%",
+}: {
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  apply: (n: number) => void;
+  show?: (n: number) => string;
+}) {
+  const { s } = useAppearance();
+  function shift(sign: number) {
+    apply(
+      Math.min(max, Math.max(min, Number((value + sign * step).toFixed(4)))),
+    );
+  }
+  return (
+    <View style={s.row}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.hint}>{title}</Text>
+        <Text style={s.time}>{show(value)}</Text>
+      </View>
+      <View style={s.row}>
+        <View style={{ minWidth: 44 }}>
+          <Button label="−" disabled={value <= min} onPress={() => shift(-1)} />
+        </View>
+        <View style={{ minWidth: 44 }}>
+          <Button label="+" disabled={value >= max} onPress={() => shift(1)} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function VideoLayers({ doc, change, onSeek, onImport }: Props) {
+  const { s } = useAppearance();
+  const [selection, setSelection] = useState<Target>(primary);
+  const [endPose, setEndPose] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const latest = useRef({ doc, onImport, change, onSeek });
+  const pending = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    latest.current = { doc, onImport, change, onSeek };
+  });
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const { clips = [], pip = [] } = doc;
+  const { group, index } =
+    selection.group !== "primary" && !doc[selection.group]?.[selection.index]
+      ? primary
+      : selection;
+  const clip = group === "clips" ? clips[index] : undefined;
+  const overlay = group === "pip" ? pip[index] : undefined;
+  const current = clip ?? overlay ?? doc;
+  const transform = current.transform ?? centered;
+  const pose = endPose && transform.end ? transform.end : transform;
+  const offset = overlay?.offset ?? (clip ? clipOffset(doc, index) : 0);
+  const duration =
+    clip || overlay ? current.end - current.start : primaryDuration(doc);
+  const total = outputDuration(doc);
+  const fade = (clip ?? doc).transition === "fade";
+  const count = group === "clips" ? clips.length : pip.length;
+
+  function select(target: Target) {
+    setSelection(target);
+    setEndPose(false);
+    onSeek?.(
+      target.group === "clips"
+        ? clipOffset(doc, target.index)
+        : target.group === "pip"
+          ? pip[target.index].offset
+          : 0,
+    );
+  }
+
+  function editVideo(
+    patch: Pick<Partial<ExtraClip>, "fit" | "transition" | "transform">,
+  ) {
+    if (clip)
+      change({
+        clips: clips.map((item, i) =>
+          i === index ? { ...item, ...patch } : item,
+        ),
+      });
+    else if (overlay && patch.transform) {
+      const next = patch.transform;
+      change({
+        pip: pip.map((item, i) =>
+          i === index ? { ...item, transform: next } : item,
+        ),
+      });
+    } else if (!overlay) change(patch);
+  }
+
+  function updatePose(patch: Partial<Pose>) {
+    editVideo({
+      transform:
+        endPose && transform.end
+          ? { ...transform, end: { ...transform.end, ...patch } }
+          : { ...transform, ...patch },
+    });
+  }
+  function showPose(end: boolean) {
+    setEndPose(end);
+    const edge = fade && !overlay ? Math.min(300, Math.floor(duration / 2)) : 0;
+    onSeek?.(
+      Math.max(
+        offset,
+        Math.min(total - 1, offset + (end ? duration - 1 - edge : edge)),
+      ),
+    );
+  }
+
+  async function addClip() {
+    if (pending.current || clips.length >= 12) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    let imported: string | undefined;
+    try {
+      const video = await pickVideo();
+      if (!video) return;
+      imported = video.uri;
+      if (!mounted.current) return;
+      const duration = await readDuration(video.uri);
+      if (!mounted.current) return;
+      const active = latest.current;
+      const list = active.doc.clips ?? [];
+      if (list.length >= 12)
+        throw new GalleryError("Maksimal 12 klip tambahan.");
+      active.onImport?.(video.uri);
+      active.change({
+        clips: [
+          ...list,
+          { uri: video.uri, start: 0, end: duration, duration, fit: "cover" },
+        ],
+      });
+      imported = undefined;
+      setSelection({ group: "clips", index: list.length });
+      setEndPose(false);
+      active.onSeek?.(outputDuration(active.doc));
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof GalleryError
+            ? e.message
+            : "Gagal menambahkan video. Periksa ruang penyimpanan.",
+        );
+    } finally {
+      if (imported) {
+        try {
+          const file = localFile(imported);
+          if (file.exists) file.delete();
+        } catch {
+          if (mounted.current)
+            setError("Salinan sementara tidak bisa dibersihkan.");
+        }
+      }
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  function duplicate() {
+    const source = clip ?? doc;
+    const copy = {
+      uri: source.uri,
+      start: source.start,
+      end: source.end,
+      offset,
+      transform: { ...inset },
+    };
+    change({ pip: [...pip, copy] });
+    setSelection({ group: "pip", index: pip.length });
+    setEndPose(false);
+    onSeek?.(offset);
+  }
+
+  function move(delta: number) {
+    const target = index + delta;
+    if (clip) {
+      const next = moveItem(clips, index, target);
+      change({ clips: next });
+      onSeek?.(clipOffset({ ...doc, clips: next }, target));
+    } else if (overlay) change({ pip: moveItem(pip, index, target) });
+    setSelection({ group, index: target });
+  }
+
+  function trimExtra(start: number, end: number) {
+    if (!clip) return;
+    const next = clips.map((item, i) =>
+      i === index ? { ...item, start, end } : item,
+    );
+    change({ clips: next });
+    onSeek?.(
+      offset + (clip.start === start ? Math.max(0, end - start - 100) : 0),
+    );
+  }
+  function remove() {
+    if (clip) {
+      const next = clips.filter((_, i) => i !== index);
+      const end = outputDuration({ ...doc, clips: next });
+      change({
+        clips: next,
+        pip: pip.map((p) =>
+          p.offset < end
+            ? p
+            : { ...p, offset: Math.max(0, end - (p.end - p.start)) },
+        ),
+      });
+    } else if (overlay) change({ pip: pip.filter((_, i) => index !== i) });
+    select(primary);
+  }
+
+  return (
+    <>
+      <Text style={s.label}>Susunan video · {clock(total)}</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8 }}
+      >
+        <Button
+          label="Utama"
+          active={group === "primary"}
+          onPress={() => select(primary)}
+        />
+        {clips.map((item, i) => (
+          <Button
+            key={i}
+            label={"Klip " + (i + 2) + " · " + clock(item.end - item.start)}
+            active={group === "clips" && index === i}
+            onPress={() => select({ group: "clips", index: i })}
+          />
+        ))}
+        {pip.map((_, i) => (
+          <Button
+            key={"pip" + i}
+            label={"PiP " + (i + 1)}
+            active={group === "pip" && index === i}
+            onPress={() => select({ group: "pip", index: i })}
+          />
+        ))}
+      </ScrollView>
+      <View style={[s.row, styles.wrap]}>
+        <Button
+          label={busy ? "Membaca video…" : "Tambah klip"}
+          icon="add-outline"
+          disabled={busy || clips.length >= 12}
+          onPress={addClip}
+        />
+        {!overlay && (
+          <Button
+            label="Salin ke PiP"
+            icon="copy-outline"
+            disabled={pip.length >= 2 || busy}
+            onPress={duplicate}
+          />
+        )}
+      </View>
+      {!!error && (
+        <Text style={s.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
+      <Text style={s.hint}>
+        {overlay
+          ? "PiP " + (index + 1) + " · Video di atas klip lain, tanpa suara."
+          : "Klip " +
+            (clip ? index + 2 : 1) +
+            " · " +
+            clock(duration) +
+            " · " +
+            (clip
+              ? "Diputar setelah klip sebelumnya."
+              : "Klip utama selalu diputar pertama.")}
+      </Text>
+      {group !== "primary" && (
+        <View style={[s.row, styles.wrap]}>
+          <Button
+            label={overlay ? "Turunkan" : "Ke kiri"}
+            disabled={index === 0}
+            onPress={() => move(-1)}
+          />
+          <Button
+            label={overlay ? "Naikkan" : "Ke kanan"}
+            disabled={index === count - 1}
+            onPress={() => move(1)}
+          />
+          <Button label="Hapus" icon="trash-outline" onPress={remove} />
+        </View>
+      )}
+      {clip && (
+        <>
+          <Adjust
+            title="Awal klip"
+            value={clip.start}
+            step={100}
+            min={0}
+            max={clip.end - 1}
+            show={clock}
+            apply={(start) => trimExtra(start, clip.end)}
+          />
+          <Adjust
+            title="Akhir klip"
+            value={clip.end}
+            step={100}
+            min={clip.start + 1}
+            max={clip.duration}
+            show={clock}
+            apply={(end) => trimExtra(clip.start, end)}
+          />
+        </>
+      )}
+      {overlay ? (
+        <Adjust
+          title="Mulai PiP"
+          value={overlay.offset}
+          step={500}
+          min={0}
+          max={Math.max(0, total - 1)}
+          show={clock}
+          apply={(offset) => {
+            change({
+              pip: pip.map((p, i) => (i === index ? { ...p, offset } : p)),
+            });
+            onSeek?.(offset);
+          }}
+        />
+      ) : (
+        <>
+          <View style={[s.row, styles.wrap]}>
+            <Button
+              label="Isi layar"
+              active={(clip ?? doc).fit === "cover"}
+              onPress={() => editVideo({ fit: "cover" })}
+            />
+            <Button
+              label="Pas di layar"
+              active={(clip ?? doc).fit === "contain"}
+              onPress={() => editVideo({ fit: "contain" })}
+            />
+          </View>
+          <Button
+            label={fade ? "Transisi · Pudar ke hitam" : "Transisi · Tanpa efek"}
+            active={fade}
+            onPress={() => editVideo({ transition: fade ? "none" : "fade" })}
+          />
+        </>
+      )}
+      <Text style={s.label}>Posisi dan gerak</Text>
+      {transform.end ? (
+        <View style={[s.row, styles.wrap]}>
+          <Button
+            label="Awal"
+            active={!endPose}
+            onPress={() => showPose(false)}
+          />
+          <Button
+            label="Akhir"
+            active={endPose}
+            onPress={() => showPose(true)}
+          />
+          <Button
+            label="Hapus gerak"
+            onPress={() => {
+              editVideo({ transform: { ...transform, end: undefined } });
+              showPose(false);
+            }}
+          />
+        </View>
+      ) : (
+        <Button
+          label="Tambah keyframe akhir"
+          icon="diamond-outline"
+          onPress={() => {
+            editVideo({
+              transform: { ...transform, end: poseAt(transform, 0, duration) },
+            });
+            showPose(true);
+          }}
+        />
+      )}
+      {transform.end && (
+        <Text style={s.hint}>
+          Atur posisi, skala dan rotasi di awal dan akhir. Perubahan berlangsung
+          merata di sepanjang klip.
+        </Text>
+      )}
+      <Adjust
+        title="Horizontal"
+        value={pose.x}
+        min={0}
+        max={1}
+        step={0.05}
+        apply={(x) => updatePose({ x })}
+      />
+      <Adjust
+        title="Vertikal"
+        value={pose.y}
+        min={0}
+        max={1}
+        step={0.05}
+        apply={(y) => updatePose({ y })}
+      />
+      <Adjust
+        title="Skala"
+        value={pose.scale}
+        min={0.1}
+        max={4}
+        step={0.1}
+        apply={(scale) => updatePose({ scale })}
+      />
+      <Adjust
+        title="Rotasi"
+        value={pose.rotation}
+        min={-180}
+        max={180}
+        step={15}
+        show={(n) => n + "°"}
+        apply={(rotation) => updatePose({ rotation })}
+      />
+      <Adjust
+        title="Pangkas tiap sisi"
+        value={transform.crop}
+        min={0}
+        max={0.4}
+        step={0.05}
+        apply={(crop) => editVideo({ transform: { ...transform, crop } })}
+      />
+      <Button
+        label="Atur ulang bingkai dan gerak"
+        icon="refresh-outline"
+        onPress={() => {
+          editVideo({ transform: overlay ? { ...inset } : { ...centered } });
+          setEndPose(false);
+        }}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flexWrap: "wrap" },
+  failure: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#201C27",
+  },
+  warning: { color: "#fff", textAlign: "center" },
+});

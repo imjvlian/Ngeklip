@@ -1,4 +1,4 @@
-import { coverFile } from "../covers";
+import { releaseAssets, projectAssets } from "../project-assets";
 import { useState, useRef } from "react";
 import {
   Alert,
@@ -12,12 +12,9 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { localSource } from "../clip";
-import { localFile } from "../gallery";
 import {
   deleteProject,
   duplicateProject,
-  findSource,
   renameProject,
 } from "../database/projects";
 import type { Project } from "../editor-session";
@@ -52,32 +49,17 @@ export default function ProjectActions({
     setBusy(true);
     setError("");
     try {
-      const {
-        id,
-        data: { uri },
-      } = project;
+      const { id } = project;
       if (action === "delete") {
-        let unused = false;
-        await db.withExclusiveTransactionAsync(async (tx) => {
-          const result = await tx.runAsync(deleteProject, id);
-          if (result.changes !== 1) throw new Error("Project not found");
-          unused =
-            localSource.safeParse(uri).success &&
-            !(await tx.getFirstAsync(findSource, uri));
-        });
-        // Only the last project using a private import can release that file.
-        if (unused) {
-          try {
-            const file = localFile(uri);
-            if (file.exists) file.delete();
-            const cover = coverFile(uri);
-            if (cover.exists) cover.delete();
-          } catch {
-            Alert.alert(
-              "Proyek dihapus",
-              "Salinan video di penyimpanan aplikasi belum bisa dibersihkan.",
-            );
-          }
+        const result = await db.runAsync(deleteProject, id);
+        if (result.changes !== 1) throw new Error("Missing project");
+        try {
+          await releaseAssets(db, projectAssets(project.data));
+        } catch {
+          Alert.alert(
+            "Proyek dihapus",
+            "Sebagian salinan media belum bisa dibersihkan.",
+          );
         }
       } else {
         const result =

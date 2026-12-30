@@ -1,3 +1,17 @@
+import {
+  VideoLayers,
+  PrimaryTransform,
+  Pips,
+  AppendedPreview,
+} from "./video-layers";
+import {
+  outputDuration,
+  primaryDuration,
+  primaryToOutput,
+  outputToPrimary,
+} from "../video-layers";
+import { releaseAssets, projectAssets } from "../project-assets";
+import { useSQLiteContext } from "expo-sqlite";
 import { Tool, ToolTabs } from "./editor-tools";
 import { ExportSheet } from "./export-sheet";
 import { editorHistory, initialHistory } from "../history";
@@ -68,6 +82,7 @@ export default function Editor({
     ),
   );
   function choose(name: string) {
+    if (name === "Teks" || name === "Potong") jumpPrimary();
     setTab(name);
     panel.current?.scrollTo({ y: 0, animated: false });
   }
@@ -94,6 +109,38 @@ export default function Editor({
     ),
   );
   const { doc } = history;
+  const db = useSQLiteContext();
+  const assets = useRef(new Set(original ? projectAssets(original) : []));
+  const [extra, setExtra] = useState<number | null>(null);
+  const [playingExtra, setPlayingExtra] = useState(false);
+  const primary = primaryDuration(doc);
+  const total = outputDuration(doc);
+  const appended = extra !== null && total > primary;
+  function pause() {
+    player.pause();
+    setPlayingExtra(false);
+  }
+  function seekOutput(ms: number) {
+    pause();
+    if (ms >= primary && ms > 0) {
+      setExtra(ms);
+      return;
+    }
+    setExtra(null);
+    player.currentTime = outputToPrimary(doc, ms) / 1000;
+  }
+  function advance() {
+    if (total > primary && !appended) {
+      player.pause();
+      setExtra(primary);
+      setPlayingExtra(true);
+    }
+  }
+  function jumpPrimary() {
+    setExtra(null);
+    setPlayingExtra(false);
+  }
+
   const [selected, select] = useState("");
   const layers = textLayers(doc);
   const active = layers.find((layer) => layer.id === selected) ?? layers[0];
@@ -139,7 +186,8 @@ export default function Editor({
     ready && dirty && !saving && !leaving && !confirming,
   );
   function travel(type: "undo" | "redo") {
-    player.pause();
+    pause();
+    jumpPrimary();
     setDirty(true);
     dispatch({ type });
   }
@@ -149,6 +197,9 @@ export default function Editor({
   function finish(saved = false) {
     setLeaving(true);
     allowExit();
+    void releaseAssets(db, assets.current).catch(() =>
+      Alert.alert("Salinan media belum bisa dibersihkan."),
+    );
     close(saved || store.hasProject);
   }
   function goBack() {
@@ -232,12 +283,15 @@ export default function Editor({
     if (!ready || !player.playing) return;
     const ms = Math.round(e.currentTime * 1000);
     const next = playbackTime(doc, ms);
-    if (next === null) player.pause();
-    else if (next !== ms) player.currentTime = next / 1000;
+    if (next === null) {
+      player.pause();
+      advance();
+    } else if (next !== ms) player.currentTime = next / 1000;
   });
+  useEventListener(player, "playToEnd", advance);
   async function save() {
     if (saving || store.pending.current) return;
-    player.pause();
+    pause();
     setSaving(true);
     if (!(await store.persist())) {
       setSaving(false);
@@ -292,7 +346,7 @@ export default function Editor({
                 icon="arrow-up"
                 disabled={!ready || saving || status === "error"}
                 onPress={() => {
-                  player.pause();
+                  pause();
                   setExporting(true);
                 }}
               />
@@ -311,7 +365,7 @@ export default function Editor({
             doc={doc}
             hideCaption
             overlays={
-              ready ? (
+              ready && !appended ? (
                 <TextOverlays
                   player={player}
                   doc={doc}
@@ -324,12 +378,17 @@ export default function Editor({
               ) : null
             }
           >
-            <VideoView
+            <PreviewVideo
               player={player}
-              nativeControls={false}
-              surfaceType="textureView"
-              contentFit={doc.fit}
-              style={{ position: "absolute", inset: 0 }}
+              doc={doc}
+              extra={appended ? Math.min(total, extra!) : null}
+              playingExtra={playingExtra}
+              onTime={setExtra}
+              onEnd={() => setPlayingExtra(false)}
+              onError={(msg) => {
+                setError(msg);
+                jumpPrimary();
+              }}
             />
           </ClipCanvas>
         </View>
@@ -342,6 +401,10 @@ export default function Editor({
         {ready && (
           <>
             <PlayBar
+              extra={appended ? extra : null}
+              playingExtra={playingExtra}
+              setPlayingExtra={setPlayingExtra}
+              restart={jumpPrimary}
               player={player}
               doc={doc}
               fullscreen={fullscreen}
@@ -366,6 +429,7 @@ export default function Editor({
                     </Text>
                   ) : null}
                   <Transport
+                    jumpPrimary={jumpPrimary}
                     player={player}
                     doc={doc}
                     change={change}
@@ -381,18 +445,12 @@ export default function Editor({
                     <View style={s.card}>
                       {tab === "Audio" && <SourceAudio player={player} />}
                       {tab === "Bingkai" && (
-                        <View style={s.row}>
-                          <Button
-                            label="Isi layar"
-                            active={doc.fit === "cover"}
-                            onPress={() => change({ fit: "cover" })}
-                          />
-                          <Button
-                            label="Pas di layar"
-                            active={doc.fit === "contain"}
-                            onPress={() => change({ fit: "contain" })}
-                          />
-                        </View>
+                        <VideoLayers
+                          doc={doc}
+                          change={change}
+                          onSeek={seekOutput}
+                          onImport={(uri) => assets.current.add(uri)}
+                        />
                       )}
                       {tab === "Teks" && (
                         <>
@@ -457,6 +515,7 @@ export default function Editor({
 }
 
 function Transport({
+  jumpPrimary,
   player,
   doc,
   change,
@@ -468,6 +527,7 @@ function Transport({
   player: ReturnType<typeof useVideoPlayer>;
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
+  jumpPrimary: () => void;
   showTrim: boolean;
   selectLayer: (id: string) => void;
   audio: () => void;
@@ -487,6 +547,7 @@ function Transport({
   );
 
   function seek(ms: number) {
+    jumpPrimary();
     player.pause();
     player.currentTime = Math.max(0, Math.min(doc.duration, ms)) / 1000;
   }
@@ -548,6 +609,10 @@ function Transport({
 }
 
 function PlayBar({
+  extra,
+  playingExtra,
+  setPlayingExtra,
+  restart,
   doc,
   player,
   fullscreen,
@@ -555,6 +620,10 @@ function PlayBar({
 }: {
   doc: ProjectDocument;
   player: ReturnType<typeof useVideoPlayer>;
+  extra: number | null;
+  playingExtra: boolean;
+  setPlayingExtra: (v: boolean) => void;
+  restart: () => void;
   fullscreen: boolean;
   toggle: () => void;
 }) {
@@ -572,7 +641,18 @@ function PlayBar({
     0,
     Math.min(doc.duration, Math.round(currentTime * 1000)),
   );
+  const playing = extra === null ? isPlaying : playingExtra;
   function togglePlay() {
+    if (extra !== null) {
+      if (extra < outputDuration(doc)) {
+        setPlayingExtra(!playingExtra);
+        return;
+      }
+      restart();
+      player.currentTime = outputToPrimary(doc, 0) / 1000;
+      player.play();
+      return;
+    }
     if (isPlaying) return player.pause();
     const next = playbackTime(doc, now) ?? playbackTime(doc, 0) ?? doc.start;
     if (next !== now) player.currentTime = next / 1000;
@@ -581,18 +661,20 @@ function PlayBar({
   return (
     <View style={[s.row, { paddingHorizontal: 10, gap: 2 }]}>
       <Tool
-        name={isPlaying ? "pause" : "play"}
-        label={isPlaying ? "Jeda" : "Putar klip"}
+        name={playing ? "pause" : "play"}
+        label={playing ? "Jeda" : "Putar klip"}
         onPress={togglePlay}
       />
       <Text style={[s.time, { flex: 1 }]}>
-        {clock(now)} / {clock(doc.duration)}
+        {clock(extra ?? primaryToOutput(doc, now))} /{" "}
+        {clock(outputDuration(doc))}
       </Text>
       <Tool
         name="play-back-outline"
         label="Awal klip"
         onPress={() => {
           player.pause();
+          restart();
           player.currentTime = (playbackTime(doc, 0) ?? doc.start) / 1000;
         }}
       />
@@ -621,6 +703,65 @@ function SourceAudio({
           setMuted(!muted);
         }}
       />
+    </>
+  );
+}
+
+function PreviewVideo({
+  doc,
+  player,
+  extra,
+  playingExtra,
+  onTime,
+  onEnd,
+  onError,
+}: {
+  doc: ProjectDocument;
+  player: ReturnType<typeof useVideoPlayer>;
+  extra: number | null;
+  playingExtra: boolean;
+  onTime: (t: number) => void;
+  onEnd: () => void;
+  onError: (msg: string) => void;
+}) {
+  const { isPlaying } = useEvent(player, "playingChange", {
+    isPlaying: player.playing,
+  });
+  const { currentTime } = useEvent(player, "timeUpdate", {
+    currentTime: player.currentTime,
+    bufferedPosition: 0,
+    currentLiveTimestamp: null,
+    currentOffsetFromLive: null,
+  });
+  const time = extra ?? primaryToOutput(doc, Math.round(currentTime * 1000));
+  const playing = extra === null ? isPlaying : playingExtra;
+  return (
+    <>
+      <PrimaryTransform
+        transform={doc.transform}
+        transition={doc.transition}
+        time={time}
+        duration={primaryDuration(doc)}
+      >
+        <VideoView
+          player={player}
+          nativeControls={false}
+          surfaceType="textureView"
+          contentFit={doc.fit}
+          style={{ position: "absolute", inset: 0 }}
+        />
+      </PrimaryTransform>
+      {extra !== null && (
+        <AppendedPreview
+          doc={doc}
+          time={time}
+          playing={playing}
+          onTime={onTime}
+          onEnd={onEnd}
+          onError={onError}
+        />
+      )}
+      <Pips doc={doc} time={time} playing={playing} />
     </>
   );
 }

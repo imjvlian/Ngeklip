@@ -17,6 +17,8 @@ internal class SegmentClock(private val clips: List<ClipRange>) {
     }
   }
 
+  val durationMs get() = boundaries.last()
+
   fun sourceMs(outputMs: Long): Long {
     val time = outputMs.coerceIn(0L, boundaries.last() - 1)
     val match = boundaries.binarySearch(time)
