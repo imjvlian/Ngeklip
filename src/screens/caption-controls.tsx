@@ -5,29 +5,35 @@ import { Button, brand, useAppearance } from "./ui";
 export function CaptionControls({
   doc,
   change,
+  styleOnly = false,
   placeholder = "Tulis teks klip…",
 }: {
   doc: CaptionStyle;
   change: (patch: Partial<CaptionStyle>) => void;
+  styleOnly?: boolean;
   placeholder?: string;
 }) {
   const { s, colors } = useAppearance();
   return (
     <>
-      <Text style={s.hint}>
-        Geser teks di kanvas. Gunakan dua jari untuk mengubah ukuran dan memutar
-        teks.
-      </Text>
-      <TextInput
-        value={doc.caption}
-        maxLength={80}
-        multiline
-        style={s.input}
-        accessibilityLabel={placeholder}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        onChangeText={(caption) => change({ caption })}
-      />
+      {!styleOnly && (
+        <>
+          <Text style={s.hint}>
+            Geser teks di kanvas. Gunakan dua jari untuk mengubah ukuran dan
+            memutar teks.
+          </Text>
+          <TextInput
+            value={doc.caption}
+            maxLength={80}
+            multiline
+            style={s.input}
+            accessibilityLabel={placeholder}
+            placeholder={placeholder}
+            placeholderTextColor={colors.muted}
+            onChangeText={(caption) => change({ caption })}
+          />
+        </>
+      )}
       <View style={s.row}>
         {(["Atas", "Tengah", "Bawah"] as const).map((position) => (
           <Button

@@ -100,6 +100,7 @@ internal class ExportPlan(json: JSONObject) {
   private val duration = parts.fold(0L) { total, part -> Math.addExact(total, part.duration) }
   private val mix = AudioMix(json, duration)
   private val images = json.rows("images").map { PictureLayer(it) }
+  private val subtitles = json.optJSONObject("subtitles")?.let { SubtitleTrack(it) }
   private val captions = json.rows("layers")
     .filter { it.getString("caption").isNotBlank() }
     .map { Caption(it) }
@@ -183,8 +184,8 @@ internal class ExportPlan(json: JSONObject) {
     val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
     val blend = overlays.any { it.style.active }
     if (blend) effects.add(GlEffect { _, hdr -> PipBlend(width, overlays, hdr) })
-    if (captions.isNotEmpty() || images.isNotEmpty()) {
-      effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images))))
+    if (subtitles != null || captions.isNotEmpty() || images.isNotEmpty()) {
+      effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images, subtitles))))
     }
     val sequences = overlays.map(::overlaySequence) + mainSequence() + mix.tracks()
     val builder = Composition.Builder(sequences)

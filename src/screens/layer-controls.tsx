@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { currentSubtitles, subtitleAt } from "../subtitles";
+import { memo, useMemo } from "react";
 import { captionRange } from "../tracks";
 import { outputDuration, primaryToOutput } from "../video-layers";
 import { usePosition } from "./use-position";
@@ -69,6 +70,8 @@ export function TextOverlays({
     outputDuration(doc) - 1,
     extra ?? primaryToOutput(doc, sourceTime),
   );
+  const track = useMemo(() => currentSubtitles(doc), [doc]);
+  const cue = track && subtitleAt(track.cues, outputTime);
   return (
     <>
       {layers.map((layer) => {
@@ -92,6 +95,9 @@ export function TextOverlays({
           />
         );
       })}
+      {cue && track && (
+        <CaptionOverlay doc={{ ...track.style, caption: cue[2] }} />
+      )}
     </>
   );
 }

@@ -148,7 +148,15 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 4. Aktifkan izin pada dialog dan ketuk **Kirim audio**. Tetap di editor sampai selesai. Aplikasi mengekstrak WAV mono 16 kHz di memori per bagian maksimal 60 detik. Batal atau berpindah aplikasi menghentikan proses. Bagian yang telah dikirim mungkin tetap ditagih dan disimpan sesuai kebijakan penyedia.
 5. Ketuk teks untuk melompat ke waktu hasil. Transkrip dan asal model disimpan bersama proyek setelah seluruh proses berhasil. Mengubah urutan, potongan atau kecepatan membuat waktu lama tidak berlaku. Hasil sebelumnya dapat dilihat, dihapus atau diganti dengan transkripsi baru.
 
-Tahap ini mendukung respons bertiming API kompatibel OpenAI, OpenRouter serta anotasi kata Gemini Transcribe 1. Pengujian dengan kunci aktif dan ucapan nyata masih diperlukan. Tautan daring dan demo tanpa suara belum didukung. Penyimpanan dibatasi hingga 40.000 entri dan 550.000 karakter JSON untuk data bertiming per proyek. Potong video jika melampaui batas. Transkrip belum otomatis tampil sebagai subtitle pada MP4.
+Tahap ini mendukung respons bertiming API kompatibel OpenAI, OpenRouter serta anotasi kata Gemini Transcribe 1. Pengujian dengan kunci aktif dan ucapan nyata masih diperlukan. Tautan daring dan demo tanpa suara belum didukung. Penyimpanan dibatasi hingga 40.000 entri dan 550.000 karakter JSON untuk data bertiming per proyek. Potong video jika melampaui batas. Pembuatan subtitle memerlukan transkrip dengan waktu yang valid.
+
+### Auto Caption
+
+Di editor, buka **AI → Buat subtitle dari transkrip**. Ngeklip menyusun frasa di perangkat tanpa permintaan AI tambahan. Jika penyedia hanya memberikan waktu per segmen, pembagian waktu frasa panjang mengikuti panjang teks dan bisa dikoreksi.
+
+Gunakan **Sebelumnya**, **Lihat** dan **Berikutnya** untuk memeriksa teks. Ubah teks atau geser batas waktu dalam langkah 100 ms. Kosongkan teks untuk menyembunyikan satu subtitle. **Gaya semua subtitle** mengatur posisi, ukuran, font, warna, garis tepi, bayangan dan latar.
+
+Subtitle tersimpan terpisah dari transkrip dan teks manual. Menghapus transkrip tetap menyisakan subtitle. Membuat ulang subtitle mengganti koreksi tetapi mempertahankan gaya. Setelah potongan atau kecepatan berubah, buat ulang dari transkrip terbaru atau hapus subtitle sebelum ekspor. Teks yang terlihat menyatu dengan video MP4.
 
 ## Ekspor ke galeri
 
@@ -168,7 +176,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal dan navigasi teks | Verifikasi penyedia dengan kunci aktif, subtitle dan rekomendasi momen |
+| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks dan Auto Caption hingga ekspor | Verifikasi penyedia dengan kunci aktif dan rekomendasi momen |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |

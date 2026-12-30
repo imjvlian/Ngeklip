@@ -1,3 +1,4 @@
+import { SubtitleControls } from "./subtitle-controls";
 import { requireOptionalNativeModule } from "expo";
 import Storage from "expo-sqlite/kv-store";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -283,6 +284,14 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         </>
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
+      <SubtitleControls
+        timeline={plan?.timeline}
+        duration={plan?.duration}
+        doc={doc}
+        change={change}
+        seek={seek}
+        pause={pause}
+      />
       {doc.transcript && (
         <>
           <Text style={s.label}>Transkrip proyek</Text>

@@ -1,3 +1,4 @@
+import { currentSubtitles } from "./subtitles";
 import { audioTracks } from "./audio";
 import { cameraPlan, activeCamera } from "./camera";
 import { hasPipEffect } from "./pip-style";
@@ -33,6 +34,7 @@ export const engine = requireOptionalNativeModule<{
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
+  supportsSubtitles?: boolean;
   supportsImages?: boolean;
   supportsOutputTiming?: boolean;
   interrupted: () => Promise<boolean>;
@@ -50,6 +52,12 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (doc.subtitles && !currentSubtitles(doc))
+    throw new Error(
+      "Waktu subtitle berubah. Buat ulang atau hapus subtitle di panel AI.",
+    );
+  if (doc.subtitles && !engine.supportsSubtitles)
+    throw new Error("Perbarui APK Ngeklip untuk ekspor subtitle.");
   if (!engine.analyzeMotion && [doc, ...(doc.clips ?? [])].some(activeCamera))
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor pelacakan atau stabilisasi.",
@@ -163,6 +171,10 @@ export async function startExport(
       transform: doc.transform,
       transition: doc.transition,
       layers: textLayers(doc),
+      subtitles: doc.subtitles && {
+        style: doc.subtitles.style,
+        cues: doc.subtitles.cues,
+      },
       segments: sections(doc),
       resolution: settings.resolution,
       fps: Number(settings.fps),

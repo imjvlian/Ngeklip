@@ -123,6 +123,31 @@ export const projectSchema = z
     images: z.array(picture).max(6).optional(),
     audio: audioSchema.optional(),
     transcript: transcriptSchema.optional(),
+    subtitles: z
+      .object({
+        timeline: z.string().min(1).max(16000),
+        duration: z.int().positive(),
+        style: z.object(captionFields),
+        cues: z
+          .array(
+            z.tuple([
+              z.int().nonnegative(),
+              z.int().positive(),
+              z.string().max(80),
+            ]),
+          )
+          .min(1)
+          .max(40000),
+      })
+      .refine((t) =>
+        t.cues.every(
+          ([start, end], i) =>
+            start < end &&
+            end <= t.duration &&
+            (!i || start >= t.cues[i - 1][1]),
+        ),
+      )
+      .optional(),
     ...motion,
     clips: z
       .array(

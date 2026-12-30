@@ -97,8 +97,10 @@ internal class Caption(json: JSONObject) {
 internal class CaptionOverlay(
   private val layers: List<Caption>,
   private val clock: SegmentClock,
-  private val images: List<PictureLayer>
+  private val images: List<PictureLayer>,
+  private val subtitles: SubtitleTrack?
 ) : CanvasOverlay(true) {
+  private var previousSubtitle: Caption? = null
   private val visible = BooleanArray(layers.size)
   private var previousCanvas: Canvas? = null
 
@@ -106,7 +108,9 @@ internal class CaptionOverlay(
   override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
     val outputMs = presentationTimeUs / 1000
     val time = if (outputMs < clock.durationMs) clock.sourceMs(outputMs) else -1L
-    var changed = previousCanvas !== canvas
+    val subtitle = subtitles?.at(outputMs)
+    var changed = previousCanvas !== canvas || subtitle !== previousSubtitle
+    previousSubtitle = subtitle
     for (image in images) if (image.update(outputMs)) changed = true
     layers.forEachIndexed { index, layer ->
       val timestamp = if (layer.outputTiming) outputMs else time
@@ -118,6 +122,7 @@ internal class CaptionOverlay(
     canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
     images.forEach { it.draw(canvas) }
     layers.forEachIndexed { index, layer -> if (visible[index]) layer.draw(canvas) }
+    subtitle?.draw(canvas)
     previousCanvas = canvas
   }
 }

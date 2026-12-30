@@ -282,10 +282,17 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 - [x] Rekomendasikan OpenCode Console untuk transkripsi Whisper dan pertahankan kunci dari alamat kustom yang sama.
 
-### Tahap 20D dan lanjutan · Subtitle dan analisis
+### Tahap 20D · Auto Caption
+
+- [x] Buat subtitle secara lokal dari transkrip dengan waktu tervalidasi. Pisahkan dari lapisan teks manual dan simpan bersama proyek.
+- [x] Sediakan koreksi teks, navigasi, batas waktu per frasa dan gaya bersama. Pertahankan transkrip asli.
+- [x] Sinkronkan pratinjau dan ekspor Android. Cegah ekspor subtitle kedaluwarsa setelah perubahan potongan atau kecepatan.
+- [x] Uji OPPO CPH2387 dengan transkrip simulasi dan Senja 720p 24 fps. Periksa dua frasa, perpindahan ke 2,2 detik dan jeda kosong pada MP4.
+
+### Tahap 20E dan lanjutan · Analisis momen
 
 - [ ] Integrasikan analisis momen melalui model teks pilihan pengguna. Validasi ulang kemampuan dan harga sebelum pemrosesan.
-- [ ] Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks. Aktifkan caption otomatis hanya jika waktu tervalidasi.
+- [ ] Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks.
 - [ ] Sebelum pemrosesan, tampilkan data yang dikirim dan tujuannya, termasuk kemungkinan penerusan ke penyedia model lewat OpenRouter. Minta persetujuan untuk audio maupun transkrip. Jangan ganti penyedia otomatis tanpa izin.
 - [ ] Nilai momen dari transkrip bertiming dan tampilkan kandidat untuk ditinjau.
 - [ ] Validasi timestamp serta uji kunci salah, pembatasan permintaan dan kegagalan penyedia.
