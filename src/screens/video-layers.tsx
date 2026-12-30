@@ -508,6 +508,7 @@ export function VideoLayers({
       uri: source.uri,
       start: source.start,
       end: source.end,
+      duration: source.duration,
       offset,
       transform: { ...inset },
     };

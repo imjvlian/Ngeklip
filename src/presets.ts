@@ -109,6 +109,7 @@ export function applyPreset(
     const replacement = {
       ...captionOnly(preset),
       caption: first?.caption.trim() ? first.caption : preset.caption,
+      ...(first?.timing ? { timing: first.timing } : {}),
       id: first?.id ?? "base",
       start: first?.start ?? 0,
       end: first?.end ?? doc.duration,

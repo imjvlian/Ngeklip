@@ -149,7 +149,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Gunakan dokumen editor berversi dengan validasi Zod, simpan otomatis dan riwayat urungkan/ulangi hingga 40 perubahan.
 - [x] Perbesar timeline hingga 8×, belah klip, hapus bagian dan lewati celah saat pratinjau. Hitung durasi dari bagian yang tersisa.
 - [x] Tambah dan susun hingga 12 klip sesudah video utama. Atur rentang, transisi pudar, crop simetris, posisi, skala dan rotasi dengan keyframe awal dan akhir di Bingkai.
-- [ ] Tambahkan pemotongan langsung pada tepi blok di timeline hasil dan teks lintas klip.
+- [x] Tambahkan pemotongan langsung pada tepi blok di timeline hasil dan teks lintas klip.
 - [x] Duplikasi video sebagai PiP dengan sumber bersama, transformasi independen dan audio dibisukan. Batasi pratinjau hingga dua PiP pada tahap ini.
 - [ ] Uji ketepatan waktu PiP, gerak dan transisi pada perangkat dengan decoder terbatas.
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
@@ -174,6 +174,14 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Uji geser logo transparan di OPPO CPH2387. Pada MP4 Senja 1080 × 1920, 24 fps, interval 2,025–5,025 detik menampilkan logo mulai frame 49 hingga 120 (indeks mulai nol).
 - [x] Uji geser kedua, urungkan, simpan otomatis dan buka ulang proyek Senja di Metro mode debug. Hindari render ulang saat posisi pemutar tidak berubah.
 - [ ] Uji pemilih galeri pada foto besar, orientasi EXIF, enam gambar aktif dan interaksi dengan dua PiP di build rilis.
+
+### Tahap 14 · Trim dan teks lintas klip
+
+- [x] Pangkas bagian video utama, klip tambahan, PiP, gambar, teks dan musik melalui tepi blok. Pertahankan satu langkah urungkan per geseran.
+- [x] Tambahkan zoom 1×–16× dengan dua jari atau tombol, geser tampilan dan aktifkan atau matikan magnet.
+- [x] Gunakan waktu hasil untuk teks baru dan waktu teks yang diedit. Pertahankan waktu sumber untuk teks lama yang belum diubah.
+- [x] Uji trim gambar, urungkan dan zoom di OPPO CPH2387. Magnet menangkap tepi gambar pada 5,025 detik dan posisi putar tetap saat zoom dua jari dari 2,7× ke 7,1×. Verifikasi ekspor dua klip Senja 1080p dengan teks melintasi sambungan detik ketiga dan audio AAC yang dipangkas.
+- [ ] Telusuri selisih durasi hasil Senja 5,95 detik dari target 6 detik. Bandingkan dengan sumber lain dan uji sinkronisasi pada video panjang.
 
 ### Tahap lanjutan sesuai §6.1.2
 

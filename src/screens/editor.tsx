@@ -90,7 +90,7 @@ export default function Editor({
     ),
   );
   function choose(name: string, reveal = true) {
-    if (name === "Teks" || name === "Potong") jumpPrimary();
+    if (name === "Potong") jumpPrimary();
     setTab(name);
     if (!reveal) return;
     revealControls.current = name !== "Potong" && tab === "Potong";
@@ -134,14 +134,16 @@ export default function Editor({
     player.pause();
     setPlayingExtra(false);
   }
-  function seekOutput(ms: number) {
+  function seekOutput(ms: number, next = doc) {
     pause();
-    if (ms >= primary && ms > 0 && total > primary) {
+    const size = outputDuration(next);
+    ms = Math.max(0, Math.min(size - 1, ms));
+    if (ms >= primaryDuration(next) && ms > 0) {
       setExtra(ms);
       return;
     }
     setExtra(null);
-    player.currentTime = outputToPrimary(doc, ms) / 1000;
+    player.currentTime = outputToPrimary(next, ms) / 1000;
   }
   function advance() {
     if (total > primary && !appended) {
@@ -288,11 +290,15 @@ export default function Editor({
           start,
           end: Math.min(original?.end ?? duration, duration),
         }),
-        layers: doc.layers?.map((l) => ({
-          ...l,
-          start: Math.min(l.start, duration - 1),
-          end: Math.min(l.end, duration),
-        })),
+        layers: doc.layers?.map((l) =>
+          l.timing === "output"
+            ? l
+            : {
+                ...l,
+                start: Math.min(l.start, duration - 1),
+                end: Math.min(l.end, duration),
+              },
+        ),
       },
     });
     player.currentTime = start / 1000;
@@ -385,8 +391,9 @@ export default function Editor({
             doc={doc}
             hideCaption
             overlays={
-              ready && !appended ? (
+              ready ? (
                 <TextOverlays
+                  extra={appended ? extra : null}
                   player={player}
                   doc={doc}
                   layers={layers}
@@ -539,6 +546,8 @@ export default function Editor({
                       {tab === "Teks" && (
                         <>
                           <LayerControls
+                            extra={appended ? extra : null}
+                            seek={seekOutput}
                             player={player}
                             doc={doc}
                             layers={layers}

@@ -1,14 +1,22 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Pressable,
   Text,
-  type GestureResponderEvent,
+  type GestureResponderEvent as Touch,
 } from "react-native";
 import { clock, type ProjectDocument } from "../clip";
-import { trackRows, shiftBlock, type Block } from "../tracks";
+import { timelineRows, type Block } from "../tracks";
+import {
+  editBlock,
+  zoomWindow,
+  snapTime,
+  type Handle,
+  type WindowRange,
+} from "../track-edit";
 import { outputDuration } from "../video-layers";
 import { useAppearance, brand } from "./ui";
+import { Tool } from "./editor-tools";
 
 const fill = {
   primary: "#AC2859",
@@ -20,11 +28,23 @@ const fill = {
   music: "#146058",
 };
 export type TrackActions = {
-  seekOutput: (ms: number) => void;
+  seekOutput: (ms: number, next?: ProjectDocument) => void;
   open: (b: Block, reveal?: boolean) => void;
   selected?: string;
   pause: () => void;
 };
+type Drag = {
+  block: Block;
+  handle: Handle;
+  x: number;
+  y: number;
+  anchors: number[];
+  scale: number;
+};
+type Pinch = { distance: number; view: WindowRange; anchor: number };
+const keyOf = (b: Block) => b.group + b.index;
+const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
+
 export function OutputTracks({
   doc,
   now,
@@ -38,87 +58,267 @@ export function OutputTracks({
 }) {
   const { s, colors } = useAppearance();
   const [width, setWidth] = useState(1);
+  const [magnet, toggle] = useState(true);
+  const [view, setView] = useState<WindowRange>({ zoom: 1, start: 0 });
   const [preview, setPreview] = useState<{
     block: Block;
-    delta: number;
+    start: number;
+    end: number;
+    time: number;
   } | null>(null);
-  const touch = useRef({ x: 0, y: 0, last: 0 });
+  const touch = useRef<Drag | null>(null);
+  const pinch = useRef<Pinch | null>(null);
+  const lastSeek = useRef(0);
+  const rulerStart = useRef<number | null>(null);
+  const container = useRef<React.ComponentRef<typeof View>>(null);
+  const origin = useRef(0);
   const total = outputDuration(doc);
-  const rows = useMemo(() => trackRows(doc), [doc]);
-  const moved = preview && shiftBlock(doc, preview.block, preview.delta);
-  const position = (time: number) =>
-    Math.max(0, Math.min(width, (width * time) / total));
-  const time = moved?.time ?? Math.min(now, total);
-  function scrub(e: GestureResponderEvent, finish = false) {
-    if (!finish && Date.now() - touch.current.last < 90) return;
-    touch.current.last = Date.now();
-    actions.seekOutput(
-      Math.max(
-        0,
-        Math.min(
-          total - 1,
-          Math.round((total * e.nativeEvent.locationX) / width),
-        ),
-      ),
-    );
+  const rows = useMemo(() => timelineRows(doc), [doc]);
+  const boundaries = useMemo(
+    () => Array.from(new Set(rows.flat().flatMap((b) => [b.start, b.end]))),
+    [rows],
+  );
+  const span = total / view.zoom;
+  const start = clamp(view.start, total - span);
+  const scale = width / span;
+  const position = (ms: number) => (ms - start) * scale;
+  const time = preview?.time ?? Math.min(now, total);
+  const tolerance = magnet ? 8 / scale : 0;
+  const previous = useRef(now);
+  useEffect(() => {
+    if (previous.current === now) return;
+    previous.current = now;
+    if (pinch.current || preview || view.zoom === 1) return;
+    if (now < start || now > start + span)
+      setView((v) => ({ ...v, start: clamp(now - span / 3, total - span) }));
+  }, [now, start, total, span, view.zoom, preview]);
+  function zoom(value: number) {
+    const focal =
+      now >= start && now <= start + span ? (now - start) / span : 0.5;
+    setView(zoomWindow({ zoom: view.zoom, start }, total, value, focal));
   }
-  function slide(b: Block, e: GestureResponderEvent, finish = false) {
-    const delta = Math.round(
-      ((e.nativeEvent.pageX - touch.current.x) * total) / width,
+  function page(direction: number) {
+    actions.pause();
+    setView({
+      ...view,
+      start: clamp(start + direction * span * 0.7, total - span),
+    });
+  }
+  function fingers(e: Touch) {
+    const [a, b] = e.nativeEvent.touches;
+    if (!a || !b) return;
+    return {
+      distance: Math.max(1, Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY)),
+      anchor: clamp(((a.pageX + b.pageX) / 2 - origin.current) / width, 1),
+    };
+  }
+  function capture(e: Touch) {
+    const pair = fingers(e);
+    if (!pair) return false;
+    rulerStart.current = null;
+    pinch.current = { ...pair, view: { ...view, start } };
+    touch.current = null;
+    setPreview(null);
+    actions.pause();
+    return true;
+  }
+  function magnify(e: Touch) {
+    const pair = fingers(e);
+    const initial = pinch.current;
+    if (initial && pair)
+      setView(
+        zoomWindow(
+          initial.view,
+          total,
+          (initial.view.zoom * pair.distance) / initial.distance,
+          initial.anchor,
+          pair.anchor,
+        ),
+      );
+  }
+  function scrub(e: Touch, finish = false) {
+    if (
+      pinch.current ||
+      rulerStart.current === null ||
+      (!finish && Math.abs(e.nativeEvent.pageX - rulerStart.current) < 4) ||
+      e.nativeEvent.touches.length > 1 ||
+      (!finish && Date.now() - lastSeek.current < 90)
+    )
+      return;
+    if (finish) rulerStart.current = null;
+    lastSeek.current = Date.now();
+    const at = start + e.nativeEvent.locationX / scale;
+    actions.seekOutput(clamp(snapTime(at, boundaries, tolerance), total - 1));
+  }
+  function begin(b: Block, e: Touch, left: number, size: number) {
+    if (pinch.current) return;
+    const { pageX: x, pageY: y } = e.nativeEvent;
+    const offset = x - origin.current - left;
+    const edge = Math.min(17, size * 0.3);
+    const handle =
+      offset <= edge ? "start" : offset >= size - edge ? "end" : "move";
+    const anchors = [0, total, now];
+    for (const other of rows.flat())
+      if (other !== b) anchors.push(other.start, other.end);
+    touch.current = { block: b, x, y, handle, anchors, scale };
+  }
+  function slide(e: Touch, finish = false) {
+    const drag = touch.current;
+    if (!drag || pinch.current) return;
+    const { block, handle, x, anchors, scale } = drag;
+    const boundary = handle === "end" ? Math.min(0, total - block.end) : 0;
+    const delta = (e.nativeEvent.pageX - x) / scale + boundary;
+    const result = editBlock(
+      doc,
+      block,
+      handle,
+      delta,
+      anchors,
+      magnet ? 8 / scale : 0,
     );
     if (!finish) {
-      setPreview({ block: b, delta });
+      if (
+        result &&
+        handle === "start" &&
+        (block.group === "primary" || block.group === "clips")
+      ) {
+        // Track the finger until release, then close the gap on the video track.
+        const edge = block.end - (result.end - result.start);
+        setPreview({
+          block,
+          start: edge,
+          end: block.end,
+          time: Math.max(0, edge),
+        });
+        return;
+      }
+      setPreview(
+        result
+          ? { block, start: result.start, end: result.end, time: result.time }
+          : null,
+      );
       return;
     }
+    touch.current = null;
     setPreview(null);
-    const result = shiftBlock(doc, b, delta);
     if (!result) return;
     change(result.patch);
-    actions.open({ ...b, index: result.index, start: result.time }, false);
-    actions.seekOutput(result.time);
+    actions.open(
+      { ...block, index: result.index, start: result.start, end: result.end },
+      false,
+    );
+    actions.seekOutput(result.time, { ...doc, ...result.patch });
+  }
+  function cancel() {
+    touch.current = null;
+    setPreview(null);
   }
   return (
     <View style={{ gap: 4, marginHorizontal: 8 }}>
+      <View style={[s.row, { gap: 0, justifyContent: "space-between" }]}>
+        <Tool
+          name="magnet-outline"
+          label={magnet ? "Matikan magnet" : "Aktifkan magnet"}
+          active={magnet}
+          onPress={() => toggle(!magnet)}
+        />
+        <Tool
+          name="remove-circle-outline"
+          label="Perkecil timeline"
+          disabled={view.zoom <= 1}
+          onPress={() => zoom(view.zoom / 2)}
+        />
+        <Pressable
+          accessibilityLabel="Kembali ke zoom 1×"
+          onPress={() => zoom(1)}
+          style={{ paddingVertical: 10 }}
+        >
+          <Text style={s.time}>{Number(view.zoom.toFixed(1))}×</Text>
+        </Pressable>
+        <Tool
+          name="add-circle-outline"
+          label="Perbesar timeline"
+          disabled={view.zoom >= 16}
+          onPress={() => zoom(view.zoom * 2)}
+        />
+        <Tool
+          name="chevron-back"
+          label="Geser ke kiri"
+          disabled={start <= 0}
+          onPress={() => page(-1)}
+        />
+        <Tool
+          name="chevron-forward"
+          label="Geser ke kanan"
+          disabled={start + span >= total}
+          onPress={() => page(1)}
+        />
+      </View>
       <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.hint}>Hasil · {clock(total)}</Text>
-        <Text style={s.time}>
-          {preview ? preview.block.label.slice(0, 12) + " · " : ""}
-          {clock(time)}
+        <Text style={s.hint}>
+          {view.zoom === 1
+            ? "Hasil · " + clock(total)
+            : clock(Math.round(start)) +
+              " – " +
+              clock(Math.round(start + span))}
         </Text>
+        <Text style={s.time}>{clock(time)}</Text>
       </View>
       <View
-        onLayout={(e) => setWidth(Math.max(1, e.nativeEvent.layout.width))}
+        ref={container}
+        collapsable={false}
+        onLayout={(e) => {
+          setWidth(Math.max(1, e.nativeEvent.layout.width));
+          container.current?.measureInWindow((x) => (origin.current = x));
+        }}
+        onStartShouldSetResponderCapture={capture}
+        onResponderMove={magnify}
+        onResponderRelease={() => {
+          pinch.current = null;
+        }}
+        onResponderTerminate={() => {
+          pinch.current = null;
+          cancel();
+        }}
+        onResponderTerminationRequest={() => false}
         style={{ gap: 4, overflow: "hidden" }}
       >
         <View
+          accessible
           accessibilityRole="adjustable"
           accessibilityLabel="Posisi hasil akhir"
           accessibilityValue={{
             min: 0,
             max: total,
-            now: time,
+            now: Math.min(time, total),
             text: clock(time),
           }}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) =>
             actions.seekOutput(
-              Math.max(
-                0,
-                Math.min(
-                  total - 1,
-                  time +
-                    (e.nativeEvent.actionName === "increment" ? 100 : -100),
-                ),
+              clamp(
+                time + (e.nativeEvent.actionName === "increment" ? 100 : -100),
+                total - 1,
               ),
             )
           }
           onStartShouldSetResponder={() => true}
-          onResponderGrant={(e) => scrub(e, true)}
+          onResponderTerminate={() => {
+            rulerStart.current = null;
+          }}
+          onResponderGrant={(event) => {
+            rulerStart.current = event.nativeEvent.pageX;
+            touch.current = null;
+            actions.pause();
+            lastSeek.current = Date.now();
+          }}
           onResponderMove={(e) => scrub(e)}
           onResponderRelease={(e) => scrub(e, true)}
-          onResponderTerminationRequest={() => false}
+          onResponderTerminationRequest={(e) =>
+            e.nativeEvent.touches.length > 1
+          }
           style={{
-            height: 26,
+            height: 28,
             backgroundColor: colors.button,
             borderRadius: 6,
             flexDirection: "row",
@@ -142,24 +342,26 @@ export function OutputTracks({
         </View>
         {rows.map((row) => (
           <View
-            key={row[0].group + row[0].index}
+            key={keyOf(row[0])}
             style={{
-              height: 34,
+              height: 36,
               borderRadius: 6,
               backgroundColor: colors.button,
               overflow: "hidden",
             }}
           >
             {row.map((b) => {
-              const id = b.group + b.index;
+              const id = keyOf(b);
               const dragging = preview?.block === b;
-              const start = dragging && moved ? moved.time : b.start;
-              const left = Math.min(Math.max(0, width - 6), position(start));
-              const size = Math.max(
-                6,
-                position(start + b.end - b.start) - left,
-              );
-              const movable = b.group !== "source" && b.group !== "primary";
+              const visible = dragging ? preview : b;
+              const left = position(visible.start);
+              const right = position(Math.min(total, visible.end));
+              const size = Math.max(6, right - left);
+              if (!dragging && (left >= width || right < 0)) return null;
+              const editable = b.group !== "source";
+              const edge = Math.min(17, size * 0.3);
+              const shade =
+                actions.selected === id || dragging ? brand.pink : "#ffffff88";
               return (
                 <View
                   key={id}
@@ -167,35 +369,37 @@ export function OutputTracks({
                     position: "absolute",
                     left,
                     width: size,
-                    height: 34,
+                    height: 36,
                     zIndex: dragging ? 3 : 1,
                   }}
-                  onTouchStart={(e) => {
-                    touch.current = {
-                      x: e.nativeEvent.pageX,
-                      y: e.nativeEvent.pageY,
-                      last: 0,
-                    };
-                  }}
+                  onTouchStart={(e) => begin(b, e, left, size)}
                   onMoveShouldSetResponderCapture={(e) => {
-                    const dx = Math.abs(e.nativeEvent.pageX - touch.current.x);
-                    return (
-                      movable &&
-                      dx > 6 &&
-                      dx > Math.abs(e.nativeEvent.pageY - touch.current.y)
-                    );
+                    const d = touch.current;
+                    if (
+                      !editable ||
+                      !d ||
+                      pinch.current ||
+                      e.nativeEvent.touches.length !== 1
+                    )
+                      return false;
+                    const dx = Math.abs(e.nativeEvent.pageX - d.x);
+                    return dx > 5 && dx > Math.abs(e.nativeEvent.pageY - d.y);
                   }}
                   onResponderGrant={actions.pause}
-                  onResponderMove={(e) => slide(b, e)}
-                  onResponderRelease={(e) => slide(b, e, true)}
-                  onResponderTerminate={() => setPreview(null)}
-                  onResponderTerminationRequest={() => false}
+                  onResponderMove={(e) => slide(e)}
+                  onResponderRelease={(e) => slide(e, true)}
+                  onResponderTerminate={cancel}
+                  onResponderTerminationRequest={(e) =>
+                    e.nativeEvent.touches.length > 1
+                  }
                 >
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={b.label + " · " + clock(start)}
+                    accessibilityLabel={b.label + " · " + clock(b.start)}
                     accessibilityState={{ selected: actions.selected === id }}
                     onPress={() => {
+                      touch.current = null;
+                      if (pinch.current) return;
                       actions.open(b);
                       actions.seekOutput(
                         Math.min(
@@ -218,10 +422,36 @@ export function OutputTracks({
                           : colors.card,
                     }}
                   >
+                    {editable &&
+                      (["left", "right"] as const).map((side) => (
+                        <View
+                          pointerEvents="none"
+                          key={side}
+                          style={{
+                            position: "absolute",
+                            [side]: 0,
+                            width: edge,
+                            height: "100%",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            backgroundColor: "#0002",
+                          }}
+                        >
+                          <View
+                            style={{
+                              height: 15,
+                              width: 2,
+                              borderRadius: 1,
+                              backgroundColor: shade,
+                            }}
+                          />
+                        </View>
+                      ))}
                     <Text
                       numberOfLines={1}
                       style={{
-                        paddingHorizontal: 6,
+                        marginLeft: Math.max(0, -left),
+                        paddingHorizontal: editable ? edge + 3 : 7,
                         color: "white",
                         fontSize: 12,
                         fontWeight: "600",
@@ -241,7 +471,7 @@ export function OutputTracks({
             position: "absolute",
             top: 0,
             bottom: 0,
-            left: Math.min(width - 2, position(time)),
+            left: position(time) - 1,
             width: 2,
             backgroundColor: "#FFB18F",
             zIndex: 4,
@@ -249,8 +479,8 @@ export function OutputTracks({
         />
       </View>
       <Text style={s.hint}>
-        Geser penggaris untuk melihat hasil. Ketuk jalur untuk mengedit atau
-        geser lapisan untuk memindahkannya.
+        Geser tepi untuk memangkas atau bagian tengah untuk memindahkan. Cubit
+        untuk zoom. Magnet {magnet ? "aktif" : "nonaktif"}.
       </Text>
     </View>
   );

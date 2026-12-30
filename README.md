@@ -69,9 +69,15 @@ Strip thumbnail menunjukkan waktu sumber video utama. Penggaris **Hasil** di baw
 
 Di **Gambar**, tambahkan hingga enam foto atau logo. Atur waktu, lebar, posisi, rotasi dan urutan. Salinan PNG privat mempertahankan transparansi dan sisi terpanjangnya dibatasi 1280 piksel untuk menghemat memori. Gambar tampil di atas video dan PiP, di bawah teks. Ekspor gambar memerlukan build Android tahap 13 atau lebih baru.
 
+Cubit penggaris **Hasil** atau gunakan tombol − dan + untuk mengatur zoom 1× hingga 16×. Ketuk angka zoom untuk kembali ke 1×. Tombol panah menggeser tampilan. Magnet membantu menyelaraskan tepi dengan penanda putar atau batas lapisan lain. Matikan magnet untuk penyesuaian bebas.
+
+Geser pegangan di tepi blok untuk memangkas video, PiP, gambar, teks atau musik. Klip video berikutnya merapat secara otomatis. Untuk mengembalikan rentang musik asli, pilih **Audio → Pulihkan potongan musik**.
+
+Teks baru dimulai di posisi putar dan dapat melewati sambungan video. Pilih **Teks → Sepanjang hasil** untuk menampilkan lapisan dari awal sampai akhir durasi saat ini. Teks lama tetap mengikuti sumber utama sampai waktunya diedit. Ekspor teks lintas klip dan musik yang dipangkas membutuhkan build Android tahap 14 atau lebih baru.
+
 ## Klip tambahan, PiP dan audio
 
-Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga dua video kecil (PiP) tanpa suara. Atur potongan, posisi, ukuran, rotasi dan gerak dari bingkai awal ke akhir. Timeline teks saat ini mengikuti video utama.
+Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga dua video kecil (PiP) tanpa suara. Atur potongan, posisi, ukuran, rotasi dan gerak dari bingkai awal ke akhir.
 
 Di **Audio**, atur suara sumber dan tambahkan satu trek lokal. Geser waktu mulai trek, sesuaikan volume dan atur suara masuk atau keluar perlahan. Ekstraksi WAV dan tampilan gelombang suara memerlukan build Android Ngeklip.
 
@@ -92,7 +98,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
-| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, multiklip, PiP, gambar, audio, transisi pudar dan keyframe dasar | Beberapa trek musik, teks lintas klip dan tahap lanjutan di §6 |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP, gambar, audio, transisi pudar dan keyframe dasar | Beberapa trek musik dan tahap lanjutan di §6 |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |

@@ -59,6 +59,7 @@ export const templateSchema = z.strictObject({
 });
 
 const layerSchema = z.object({
+  timing: z.literal("output").optional(),
   ...captionFields,
   caption: z.string().max(80),
   id: z.string().min(1).max(64),
@@ -124,8 +125,17 @@ export const projectSchema = z
     pip: z
       .array(
         z
-          .object({ ...part, offset: z.int().nonnegative(), transform })
-          .refine((c) => c.start < c.end),
+          .object({
+            ...part,
+            offset: z.int().nonnegative(),
+            transform,
+            duration: z.int().positive().optional(),
+          })
+          .refine(
+            (c) =>
+              c.start < c.end &&
+              (c.duration === undefined || c.end <= c.duration),
+          ),
       )
       .max(2)
       .optional(),
@@ -160,7 +170,10 @@ export const projectSchema = z
   .refine(
     (d) =>
       !d.layers ||
-      (d.layers.every((l) => l.start < l.end && l.end <= d.duration) &&
+      (d.layers.every(
+        (l) =>
+          l.start < l.end && (l.timing === "output" || l.end <= d.duration),
+      ) &&
         new Set(d.layers.map((l) => l.id)).size === d.layers.length),
   );
 

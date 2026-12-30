@@ -1,3 +1,5 @@
+import { captionRange } from "../tracks";
+import { outputDuration, primaryToOutput } from "../video-layers";
 import { usePosition } from "./use-position";
 import type { VideoPlayer } from "expo-video";
 import { Alert, ScrollView, Text, View } from "react-native";
@@ -8,6 +10,7 @@ import { Button, useAppearance } from "./ui";
 import { Timeline } from "./timeline";
 
 type Props = {
+  extra: number | null;
   player: VideoPlayer;
   doc: ProjectDocument;
   layers: TextLayer[];
@@ -17,6 +20,7 @@ type Props = {
 };
 
 export function TextOverlays({
+  extra,
   player,
   doc,
   layers,
@@ -25,10 +29,20 @@ export function TextOverlays({
   change,
   editing,
 }: Props & { editing: boolean }) {
-  const now = Math.min(doc.duration - 1, usePosition(player));
+  const sourceTime = Math.min(doc.duration - 1, usePosition(player));
+  const outputTime = Math.min(
+    outputDuration(doc) - 1,
+    extra ?? primaryToOutput(doc, sourceTime),
+  );
   return (
     <>
       {layers.map((layer) => {
+        const now =
+          layer.timing === "output"
+            ? outputTime
+            : extra === null
+              ? sourceTime
+              : -1;
         if (now < layer.start || now >= layer.end || !layer.caption)
           return null;
         return (
@@ -59,26 +73,44 @@ export function TextOverlays({
 }
 
 export function LayerControls({
+  extra,
+  seek,
   player,
   doc,
   layers,
   active,
   select,
   change,
-}: Props) {
+}: Props & { seek: (ms: number) => void }) {
   const { s } = useAppearance();
-  const now = usePosition(player);
-  const index = layers.findIndex((l) => l.id === active?.id);
-  function seek(ms: number) {
-    player.pause();
-    player.currentTime = Math.max(0, Math.min(doc.duration, ms)) / 1000;
+  const total = outputDuration(doc);
+  const sourceTime = usePosition(player);
+  const now = Math.min(total - 1, extra ?? primaryToOutput(doc, sourceTime));
+  const range = active ? captionRange(doc, active) : { start: 0, end: total };
+  const start = Math.min(total - 1, range.start);
+  const end = Math.max(start + 1, Math.min(total, range.end));
+  function setRange(start: number, end: number) {
+    change(
+      layerPatch(
+        layers.map((l) =>
+          l.id === active?.id ? { ...l, timing: "output", start, end } : l,
+        ),
+      ),
+    );
   }
+  const index = layers.findIndex((l) => l.id === active?.id);
   function choose(layer: TextLayer) {
     select(layer.id);
-    if (now < layer.start || now >= layer.end) seek(layer.start);
+    const range = captionRange(doc, layer);
+    if (now < range.start || now >= range.end) seek(range.start);
   }
   function add(copy?: TextLayer) {
     const next = freshLayer(doc, copy);
+    if (!copy) {
+      next.timing = "output";
+      next.start = now;
+      next.end = total;
+    }
     change(layerPatch([...layers, next]));
     choose(next);
   }
@@ -145,29 +177,31 @@ export function LayerControls({
             />
           </View>
           <Text style={s.hint}>
-            Waktu tampil · {clock(active.start)} – {clock(active.end)}
+            Waktu hasil · {clock(start)} – {clock(end)}
           </Text>
           <Timeline
             doc={{
               ...doc,
               segments: undefined,
-              start: active.start,
-              end: active.end,
+              duration: total,
+              start,
+              end,
             }}
             trim
             compact
             player={player}
-            now={Math.min(now, doc.duration)}
+            now={now}
             seek={seek}
-            change={({ start = active.start, end = active.end }) => {
-              change(
-                layerPatch(
-                  layers.map((l) =>
-                    l.id === active.id ? { ...l, start, end } : l,
-                  ),
-                ),
-              );
-              if (end !== active.end) seek(end - 1);
+            change={(patch) => {
+              setRange(patch.start ?? start, patch.end ?? end);
+              if (patch.end !== undefined) seek(patch.end - 1);
+            }}
+          />
+          <Button
+            label="Sepanjang hasil"
+            onPress={() => {
+              setRange(0, total);
+              seek(0);
             }}
           />
           <Text style={s.hint}>

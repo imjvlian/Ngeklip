@@ -32,11 +32,18 @@ internal class AudioMix(json: JSONObject, private val outputDurationMs: Long) {
   fun track(): EditedMediaItemSequence? {
     val track = audio?.optJSONObject("track") ?: return null
     val start = track.getLong("start")
-    val duration = minOf(track.getLong("duration"), outputDurationMs - start)
+    val length = track.getLong("duration")
+    val from = track.optLong("inPoint", 0L)
+    val to = track.optLong("outPoint", length)
+    require(from >= 0 && from < to && to <= length)
+    val duration = minOf(to - from, outputDurationMs - start)
     if (duration <= 0 || track.getBoolean("muted") || track.getDouble("volume") == 0.0) return null
     val uri = Uri.parse(track.getString("uri"))
     require(uri.scheme in setOf("file", "content") && start >= 0)
-    val clip = MediaItem.ClippingConfiguration.Builder().setEndPositionMs(duration).build()
+    val clip = MediaItem.ClippingConfiguration.Builder()
+      .setStartPositionMs(from)
+      .setEndPositionMs(from + duration)
+      .build()
     val media = MediaItem.Builder().setUri(uri).setClippingConfiguration(clip).build()
     val item = EditedMediaItem.Builder(media)
       .setRemoveVideo(true)

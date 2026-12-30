@@ -21,6 +21,7 @@ export type ExportStatus = {
 };
 export const engine = requireOptionalNativeModule<{
   supportsImages?: boolean;
+  supportsOutputTiming?: boolean;
   interrupted: () => Promise<boolean>;
   retryExport: () => Promise<void>;
   discardExport: () => Promise<void>;
@@ -36,6 +37,16 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  const track = doc.audio?.track;
+  if (
+    !engine.supportsOutputTiming &&
+    (doc.layers?.some((l) => l.timing === "output") ||
+      track?.inPoint ||
+      track?.outPoint)
+  )
+    throw new Error(
+      "Perbarui build Android untuk mengekspor teks lintas klip dan potongan musik.",
+    );
   if (doc.images?.length && !engine.supportsImages)
     throw new Error("Perbarui build Android untuk mengekspor gambar.");
   const images = doc.images?.map((p) => {

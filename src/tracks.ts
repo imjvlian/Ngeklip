@@ -1,10 +1,11 @@
-import type { ProjectDocument } from "./clip";
+import type { ProjectDocument, TextLayer } from "./clip";
+import { trackLength } from "./audio.ts";
+import { sections } from "./timeline.ts";
 import { textLayers, layerPatch } from "./presets.ts";
 import {
   outputDuration,
   primaryDuration,
   primaryToOutput,
-  outputToPrimary,
   moveItem,
   clipOffset,
 } from "./video-layers.ts";
@@ -18,6 +19,14 @@ export type Block = {
   start: number;
   end: number;
 };
+export function captionRange(doc: ProjectDocument, layer: TextLayer) {
+  return layer.timing === "output"
+    ? { start: layer.start, end: layer.end }
+    : {
+        start: primaryToOutput(doc, layer.start),
+        end: primaryToOutput(doc, layer.end),
+      };
+}
 export function trackRows(doc: ProjectDocument) {
   const total = outputDuration(doc);
   let cursor = primaryDuration(doc);
@@ -59,8 +68,7 @@ export function trackRows(doc: ProjectDocument) {
     ]),
   );
   textLayers(doc).forEach((p, index) => {
-    const start = primaryToOutput(doc, p.start),
-      end = primaryToOutput(doc, p.end);
+    const { start, end } = captionRange(doc, p);
     if (p.caption && end > start)
       rows.push([
         { group: "text", index, label: "T · " + p.caption, start, end },
@@ -83,9 +91,28 @@ export function trackRows(doc: ProjectDocument) {
         index: 0,
         label: "♫ " + music.name,
         start: music.start,
-        end: music.start + music.duration,
+        end: music.start + trackLength(music),
       },
     ]);
+  return rows;
+}
+
+// Keep the primary source as one group for reordering, but expose each cut for trimming.
+export function timelineRows(doc: ProjectDocument) {
+  const rows = trackRows(doc);
+  let cursor = 0;
+  const parts = sections(doc).map((s, index): Block => {
+    const start = cursor;
+    cursor += s.end - s.start;
+    return {
+      group: "primary",
+      index,
+      label: doc.segments ? "Bagian " + (index + 1) : "Utama",
+      start,
+      end: cursor,
+    };
+  });
+  rows[0] = [...parts, ...rows[0].slice(1)];
   return rows;
 }
 
@@ -96,7 +123,7 @@ export function shiftBlock(
 ): { patch: Partial<ProjectDocument>; time: number; index: number } | null {
   const { group, index } = b;
   const duration = b.end - b.start;
-  const limit = group === "text" ? primaryDuration(doc) : outputDuration(doc);
+  const limit = outputDuration(doc);
   const time = Math.max(
     0,
     Math.min(
@@ -151,13 +178,15 @@ export function shiftBlock(
       },
     };
   if (group === "text") {
-    const start = outputToPrimary(doc, time);
-    const end = outputToPrimary(doc, time + duration - 1) + 1;
+    const start = time,
+      end = time + duration;
     return {
       time,
       index,
       patch: layerPatch(
-        textLayers(doc).map((p, i) => (i === index ? { ...p, start, end } : p)),
+        textLayers(doc).map((p, i) =>
+          i === index ? { ...p, timing: "output", start, end } : p,
+        ),
       ),
     };
   }

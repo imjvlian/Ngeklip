@@ -9,7 +9,14 @@ import {
   deleteAudio,
   supportsExtraction,
 } from "../audio-files";
-import { defaults, gain, sourceGain, type Levels, type Track } from "../audio";
+import {
+  trackLength,
+  defaults,
+  gain,
+  sourceGain,
+  type Levels,
+  type Track,
+} from "../audio";
 import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
 
@@ -37,15 +44,16 @@ function TrackPlayer({
   });
   useEffect(() => {
     const elapsed = time - track.start;
-    const length = Math.min(track.duration, duration - track.start);
+    const length = Math.min(trackLength(track), duration - track.start);
     if (!uri || !playing || elapsed < 0 || elapsed >= length || track.muted) {
       if (player.playing) player.pause();
       return;
     }
     if (status !== "readyToPlay") return;
     player.volume = gain(track, elapsed, length);
-    if (!player.playing || Math.abs(player.currentTime - elapsed / 1000) > 0.22)
-      player.currentTime = elapsed / 1000;
+    const position = (elapsed + (track.inPoint ?? 0)) / 1000;
+    if (!player.playing || Math.abs(player.currentTime - position) > 0.22)
+      player.currentTime = position;
     if (!player.playing) player.play();
   }, [player, track, time, playing, duration, status, uri]);
   return null;
@@ -232,6 +240,13 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
                     height: Math.max(2, peak * 46),
                     flex: 1,
                     backgroundColor: colors.accent,
+                    opacity:
+                      ((i + 1) * track.duration) / track.peaks.length <=
+                        (track.inPoint ?? 0) ||
+                      (i * track.duration) / track.peaks.length >=
+                        (track.outPoint ?? track.duration)
+                        ? 0.2
+                        : 1,
                     borderRadius: 2,
                   }}
                 />
@@ -239,8 +254,26 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
             </View>
           )}
           <Text style={s.hint}>
-            Mulai {clock(track.start)} · Durasi sumber {clock(track.duration)}
+            Mulai {clock(track.start)} · Durasi {clock(trackLength(track))}
           </Text>
+          {(track.inPoint !== undefined || track.outPoint !== undefined) && (
+            <Button
+              label="Pulihkan potongan musik"
+              onPress={() => {
+                change({
+                  audio: {
+                    ...audio,
+                    track: {
+                      ...track,
+                      inPoint: undefined,
+                      outPoint: undefined,
+                    },
+                  },
+                });
+                seek(track.start);
+              }}
+            />
+          )}
           {track.start >= duration && (
             <Text style={s.error}>
               Trek berada di luar klip. Atur ulang waktu mulai.

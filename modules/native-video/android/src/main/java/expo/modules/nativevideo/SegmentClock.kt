@@ -5,7 +5,7 @@ internal data class ClipRange(val start: Long, val end: Long) {
   val duration get() = end - start
 }
 
-// Composition effects see the joined output clock. Captions use original source times.
+// Composition effects see the joined output clock. Legacy captions use original source times.
 internal class SegmentClock(private val clips: List<ClipRange>) {
   private val boundaries = LongArray(clips.size)
   init {

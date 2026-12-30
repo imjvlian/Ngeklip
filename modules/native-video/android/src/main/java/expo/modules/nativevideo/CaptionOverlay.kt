@@ -15,6 +15,7 @@ import org.json.JSONObject
 import kotlin.math.ceil
 
 internal class Caption(json: JSONObject) {
+  val outputTiming = json.optString("timing") == "output"
   val start = json.getLong("start")
   val end = json.getLong("end")
   private val text = json.getString("caption")
@@ -108,7 +109,8 @@ internal class CaptionOverlay(
     var changed = previousCanvas !== canvas
     for (image in images) if (image.update(outputMs)) changed = true
     layers.forEachIndexed { index, layer ->
-      val show = time >= layer.start && time < layer.end
+      val timestamp = if (layer.outputTiming) outputMs else time
+      val show = timestamp >= layer.start && timestamp < layer.end
       if (visible[index] != show) changed = true
       visible[index] = show
     }

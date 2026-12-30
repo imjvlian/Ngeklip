@@ -18,13 +18,23 @@ export const audioSchema = z.object({
       uri: audioKey,
       name: z.string().min(1).max(255),
       duration: z.int().positive(),
+      inPoint: z.int().nonnegative().optional(),
+      outPoint: z.int().positive().optional(),
       start: z.int().nonnegative(),
       peaks: z.array(z.number().min(0).max(1)).max(64),
     })
+    .refine(
+      (t) =>
+        (t.inPoint ?? 0) < (t.outPoint ?? t.duration) &&
+        (t.outPoint ?? t.duration) <= t.duration,
+    )
     .optional(),
 });
 export type Audio = z.infer<typeof audioSchema>;
 export type Track = NonNullable<Audio["track"]>;
+export function trackLength(t: Track) {
+  return (t.outPoint ?? t.duration) - (t.inPoint ?? 0);
+}
 export type Levels = Audio["source"];
 export const defaults: Levels = {
   volume: 1,
