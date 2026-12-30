@@ -236,6 +236,10 @@ Build debug dan rilis memakai [youtubedl-android](https://github.com/yausername/
 
 Maksimal 13 rentang, masing-masing hingga 5 menit, diproses berurutan hingga 720p. yt-dlp meminta potongan dengan `--download-sections`. Jumlah byte jaringan aktual dapat melebihi ukuran hasil. File kerja dibersihkan setelah pekerjaan selesai. Potongan yang berhasil masuk ke penyimpanan privat proyek agar bisa dibuka ulang. Penghapusan proyek memeriksa referensi media bersama.
 
+Android memakai ulang informasi stream satu video publik hingga 20 menit. Saat pemotongan cepat menghasilkan durasi yang meleset lebih dari 250 ms atau bingkai pertama gagal dibaca, aplikasi mencoba pemotongan presisi. Setelah dua kegagalan validasi berturut-turut, klip berikutnya dari stream yang sama langsung memakai pemotongan presisi.
+
+Panel rekomendasi memakai ulang file pratinjau saat impor. Jika pengambilan terputus, biarkan panel terbuka dan coba lagi. File yang masih tersedia di cache dapat dipakai kembali. Semua proyek disimpan bersama setelah seluruh klip pilihan siap.
+
 Pengambilan manual dan analisis AI aktif di kedua varian Android. Pengguna mengonfirmasi izin untuk sumber yang dipilih sebelum pengambilan.
 
 ## Ekspor ke galeri

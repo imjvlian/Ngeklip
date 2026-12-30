@@ -396,7 +396,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tampilkan simulasi tarif sebelum persetujuan, progres per tahap serta estimasi dari durasi audio dan jumlah token saat tarif tersedia.
 - [x] Lanjutkan analisis teks yang terputus dengan persetujuan ulang selama panel terbuka. Gunakan kembali transkrip dan bagian yang selesai jika pengaturan tetap sama.
 - [x] Tampilkan skor, waktu, alasan, pilihan massal dan pratinjau video sebelum impor. Pakai kembali file pratinjau saat impor dan bersihkan sisanya saat panel ditutup.
-- [ ] Verifikasi pemutaran, cache, pemulihan jaringan dan biaya dengan sumber serta akun uji di HP.
+- [x] Gunakan ulang informasi stream publik hingga 20 menit dan beralih ke pemotongan presisi jika potong cepat gagal validasi dua kali berturut-turut.
+- [x] Pertahankan klip yang selesai saat pengambilan berikutnya terputus selama panel masih terbuka. Uji pengulangan impor tanpa mengunduh ulang klip yang siap.
+- [x] Uji modul di OPPO CPH2387 dengan enam rekomendasi lama dari video yang sama. Dua file pratinjau dipakai kembali dan enam proyek tersimpan. Total pengambilan 421,42 detik sebelum penambahan aturan melewati potong cepat. Analisis baru OpenCode terkena 429.
+- [ ] Verifikasi pemutaran, pemulihan jaringan, biaya dan waktu setelah aturan pemotongan presisi aktif di HP.
 
 ## Tahap 23 · Editor kreatif
 

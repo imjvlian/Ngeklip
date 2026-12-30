@@ -4,12 +4,14 @@ internal fun validYoutubeRange(video: String, start: Long, end: Long) =
   video.matches(Regex("[a-zA-Z0-9_-]{11}")) && start >= 0 && end > start && end-start <= 300000
 
 private fun seconds(ms: Long) = "${ms/1000}.${(ms%1000).toString().padStart(3,'0')}"
-internal fun youtubeArguments(start: Long, end: Long, output: String): List<String> {
-  return listOf("--ignore-config","--no-playlist","--no-cache-dir","--no-progress",
+internal fun youtubeArguments(start: Long, end: Long, output: String, precise: Boolean = false): List<String> {
+  return listOf("--ignore-config","--no-playlist","--no-cache-dir","--no-progress","--no-simulate",
     "--socket-timeout","20","--retries","1","--fragment-retries","1",
     "--match-filter","!is_live & availability = public",
     "--download-sections","*${seconds(start)}-${seconds(end)}",
-    "--force-keyframes-at-cuts","--merge-output-format","mp4",
+    *(if (precise) arrayOf("--force-keyframes-at-cuts", "--downloader-args", "ffmpeg_o:-preset ultrafast -crf 19 -threads 3")
+      else arrayOf("--downloader-args", "ffmpeg_o:-avoid_negative_ts disabled -use_editlist 1")),
+    "--merge-output-format","mp4",
     "-f","bv[ext=mp4][vcodec^=avc][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]",
     "-o",output)
 }

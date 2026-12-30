@@ -274,10 +274,25 @@ export function YoutubeAiPanel({
           view({ index: previewIndex, uri });
           return;
         }
+        await files.stage(
+          result,
+          selected,
+          (index) => get(result.items[index]),
+          () => !active(),
+          (i, cached) => {
+            show(
+              (cached ? "Menggunakan klip tersimpan " : "Mengambil klip ") +
+                (i + 1) +
+                "/" +
+                selected.length +
+                "…",
+            );
+          },
+        );
         await importMoments(result, selected, {
           stopped: () => !active(),
           get: (m, i) => {
-            show("Mengambil klip " + (i + 1) + "/" + selected.length + "…");
+            show("Menyiapkan proyek " + (i + 1) + "/" + selected.length + "…");
             return files.take(selected[i], () => get(m));
           },
           remove: removeClip,
@@ -534,6 +549,11 @@ export function YoutubeAiPanel({
             {result.transcript.provider === "youtube"
               ? "Setiap klip menjadi proyek terpisah. Caption YouTube hanya untuk analisis. Buat subtitle dari transkripsi audio klip di editor."
               : "Setiap klip menjadi proyek dengan subtitle dari transkrip Ngeklip."}
+          </Text>
+          <Text style={s.hint}>
+            {selected.filter((i) => files.ready(i)).length}/{selected.length}{" "}
+            klip pilihan sudah tersedia. Jika unduhan terputus, coba lagi
+            sebelum menutup layar ini.
           </Text>
           <Button
             label={"Impor jadi proyek (" + selected.length + ")"}

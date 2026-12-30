@@ -741,3 +741,36 @@ test("shortlist covers the full video, keeps completed results after switching m
   assert.equal(result.items[0].analyzedBy, "test/model");
   assert.equal(result.items.at(-1).analyzedBy, "test/next");
 });
+
+test("an interrupted import keeps complete clips until the panel closes and skips them on retry", async () => {
+  const result = await setup().run();
+  const { cache, disk, fetch } = filesFixture();
+  const calls = [];
+  const second = uri.replace("00000000-", "11111111-");
+  let retry = false;
+  async function load(index) {
+    calls.push(index);
+    if (index === 0) return fetch();
+    if (!retry) return { status: "network" };
+    disk.add(second);
+    return { status: "ok", uri: second, duration: 900 };
+  }
+  const stage = () =>
+    cache.stage(
+      result,
+      [0, 1],
+      load,
+      () => false,
+      () => {},
+    );
+  await assert.rejects(stage(), /Koneksi/);
+  assert.equal(cache.ready(0), true);
+  assert.equal(cache.ready(1), false);
+  retry = true;
+  await stage();
+  assert.deepEqual(calls, [0, 1, 1]);
+  assert.equal((await cache.take(0, assert.fail)).uri, uri);
+  assert.equal((await cache.take(1, assert.fail)).uri, second);
+  cache.clear();
+  assert.deepEqual([...disk], [uri, second]);
+});

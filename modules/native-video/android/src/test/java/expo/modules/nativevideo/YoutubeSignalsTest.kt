@@ -8,6 +8,40 @@ import org.junit.rules.TemporaryFolder
 
 class YoutubeSignalsTest {
   @get:Rule val tmp = TemporaryFolder()
+  @Test fun skipCopyOnlyAfterConsecutiveMissesForTheCurrentStream() {
+    val cache = YoutubeStreamInfo()
+    val id = "aqz-KE-bpKQ"
+    File(tmp.root,"streams.json").writeText("""{"id":"$id","availability":"public","is_live":false,"formats":[{}]}""")
+    cache.save(id,tmp.root,100)
+    cache.recordCopy(id,false)
+    cache.recordCopy(id,true)
+    cache.recordCopy(id,false)
+    assertFalse(cache.preferPrecise(id,200))
+    cache.recordCopy(id,false)
+    assertTrue(cache.preferPrecise(id,200))
+    assertFalse(cache.preferPrecise("wZ2rybeozdg",200))
+    assertFalse(cache.preferPrecise(id,1200100))
+    cache.clear()
+    assertFalse(cache.preferPrecise(id,300))
+  }
+
+  @Test fun reuseOnlyAValidatedPublicStreamForTheSameVideo() {
+    val cache = YoutubeStreamInfo()
+    val f = File(tmp.root,"streams.json")
+    val json = """{"id":"aqz-KE-bpKQ","availability":"public","is_live":false,"formats":[{}]}"""
+    for (bad in listOf(json.replace("public","private"), json.replace("false","true"), "{}")) {
+      f.writeText(bad)
+      cache.save("aqz-KE-bpKQ",tmp.root,100)
+      assertNull(cache.load("aqz-KE-bpKQ",tmp.root,200))
+    }
+    f.writeText(json)
+    cache.save("aqz-KE-bpKQ",tmp.root,100)
+    assertFalse(f.exists())
+    assertNull(cache.load("wZ2rybeozdg",tmp.root,200))
+    assertEquals(json,cache.load("aqz-KE-bpKQ",tmp.root,200)?.readText())
+    assertNull(cache.load("aqz-KE-bpKQ",tmp.root,1200100))
+  }
+
   @Test fun onlyCaptionsAndReplayMetadata() {
     val args = signalArguments(tmp.root,"auto")
     assertTrue("--skip-download" in args && "--write-auto-subs" in args && "--write-subs" in args)

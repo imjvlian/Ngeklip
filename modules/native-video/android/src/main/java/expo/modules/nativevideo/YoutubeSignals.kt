@@ -8,7 +8,7 @@ internal fun signalArguments(folder: File, language: String): List<String> {
   val tracks = if (language == "auto") ".*-orig,id,en" else language
   return listOf("--ignore-config","--no-playlist","--no-cache-dir","--no-progress",
     "--socket-timeout","15","--retries","1","--match-filter","!is_live & availability = public",
-    "--skip-download","--no-simulate","--print-to-file","video:%(.{duration,heatmap})j",
+    "--skip-download","--no-simulate",*captureStreams(folder).toTypedArray(),"--print-to-file","video:%(.{duration,heatmap})j",
     File(folder,"signals.json").absolutePath,"--write-subs","--write-auto-subs","--sub-format","json3",
     "--sub-langs",tracks,"-o",File(folder,"track.%(ext)s").absolutePath)
 }

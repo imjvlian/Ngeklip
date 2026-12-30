@@ -62,6 +62,24 @@ export class PreviewFiles<T extends ClipFile<T>> {
       throw e;
     }
   }
+  ready(index: number) {
+    return this.clips.get(index)?.file.exists === true;
+  }
+
+  async stage(
+    result: LinkResult,
+    indices: number[],
+    fetch: (index: number) => Promise<Result>,
+    stopped: () => boolean,
+    progress: (position: number, cached: boolean) => void,
+  ) {
+    for (const [position, index] of indices.entries()) {
+      if (stopped()) throw new Error("cancelled");
+      progress(position, this.ready(index));
+      await this.prepare(result, index, () => fetch(index), stopped);
+    }
+  }
+
   async take(index: number, fetch: () => Promise<Result>): Promise<Result> {
     const clip = this.clips.get(index);
     if (!clip?.file.exists) return fetch();

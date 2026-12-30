@@ -12,6 +12,22 @@ import kotlin.concurrent.fixedRateTimer
 
 internal class YoutubeRanges {
   val enabled = true
+  private val streams = YoutubeStreamInfo()
+
+  private fun usableVideo(file: File, wanted: Long): Long? {
+    if (!file.isFile || file.length() <= 16) return null
+    val reader = MediaMetadataRetriever()
+    return try {
+      reader.setDataSource(file.path)
+      val duration = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return null
+      if (duration <= 0 || kotlin.math.abs(duration - wanted) > 250 ||
+          reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return null
+      val frame = reader.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST) ?: return null
+      frame.recycle()
+      duration
+    } catch (_: RuntimeException) { null }
+    finally { reader.release() }
+  }
   private class Job(val id: String) {
     @Volatile var stopped: String? = null
   }
@@ -56,26 +72,66 @@ internal class YoutubeRanges {
         // Metadata is printed before caption downloads. A missing track must not lose valid replay data.
         val attempt = runCatching { YoutubeDL.execute(request,id) }
         job.stopped?.let { return fail(it) }
+        streams.save(video, work, android.os.SystemClock.elapsedRealtime())
         val result = readSignals(work)
         if (attempt.isFailure && !result.containsKey("duration") && !result.containsKey("cues"))
           return fail(youtubeFailure(attempt.exceptionOrNull()?.message.orEmpty()))
         return result
       }
-      request.addCommands(when {
-        section -> youtubeSectionAudio(file.absolutePath,start,end)
-        audio -> youtubeAudioArguments(file.absolutePath)
-        else -> youtubeArguments(start,end,file.absolutePath)
-      })
-      YoutubeDL.execute(request, id)
-      job.stopped?.let { return fail(it) }
-      if (!file.isFile || file.length() <= 16) return fail(if (audio) "audio" else "format")
-      if (audio && file.length() > 128L * 1024 * 1024) return fail("audio")
-      val reader = MediaMetadataRetriever()
-      val duration = try {
-        reader.setDataSource(file.path)
-        if (reader.extractMetadata(if (audio) MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO else MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return fail("format")
-        reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return fail("format")
-      } finally { reader.release() }
+      var reused = false
+      var precise = false
+      val duration = if (!audio) {
+        precise = streams.preferPrecise(video, android.os.SystemClock.elapsedRealtime())
+        fun cut(): Long? {
+          job.stopped?.let { return null }
+          val input = streams.load(video, work, android.os.SystemClock.elapsedRealtime())
+          val part = if (input == null) {
+            YoutubeDLRequest("https://www.youtube.com/watch?v=$video").addCommands(captureStreams(work))
+          } else {
+            reused = true
+            YoutubeDLRequest(emptyList<String>()).addOption("--load-info-json", input.absolutePath)
+          }
+          part.addCommands(youtubeArguments(start, end, file.absolutePath, precise))
+          try {
+            YoutubeDL.execute(part, id)
+          } finally {
+            input?.delete()
+            if (input == null) streams.save(video, work, android.os.SystemClock.elapsedRealtime())
+          }
+          return if (job.stopped == null) usableVideo(file, end - start) else null
+        }
+        fun resetOutput() {
+          work.listFiles()?.filter { it.name.startsWith("segment.") }?.forEach { check(it.delete()) }
+        }
+        var length = try { cut() } catch (e: Exception) {
+          job.stopped?.let { return fail(it) }
+          if (!reused || youtubeFailure(e.message.orEmpty()) in setOf("space", "login", "restricted")) throw e
+          streams.clear()
+          reused = false
+          resetOutput()
+          cut()
+        }
+        job.stopped?.let { return fail(it) }
+        if (!precise) streams.recordCopy(video, length != null)
+        if (length == null && !precise) {
+          precise = true
+          resetOutput()
+          length = cut()
+        }
+        length ?: return fail(job.stopped ?: "duration")
+      } else {
+        request.addCommands(if (section) youtubeSectionAudio(file.absolutePath,start,end)
+          else youtubeAudioArguments(file.absolutePath))
+        YoutubeDL.execute(request, id)
+        job.stopped?.let { return fail(it) }
+        if (!file.isFile || file.length() <= 16 || file.length() > 128L * 1024 * 1024) return fail("audio")
+        val reader = MediaMetadataRetriever()
+        try {
+          reader.setDataSource(file.path)
+          if (reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != "yes") return fail("format")
+          reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return fail("format")
+        } finally { reader.release() }
+      }
       if (duration <= 0 || (if (audio && !section) duration > 3600000 else kotlin.math.abs(duration - (end-start)) > 250)) return fail("duration")
       job.stopped?.let { return fail(it) }
       val folder = if (audio) File(context.cacheDir,"ngeklip-speech") else File(context.filesDir,"ngeklip-imports")
@@ -83,7 +139,7 @@ internal class YoutubeRanges {
       if (audio) folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }?.forEach { it.delete() }
       val dest = File(folder,"yt-${UUID.randomUUID()}.mp4")
       if (!file.renameTo(dest)) return fail("space")
-      return mapOf("status" to "ok", "uri" to (if (audio) "speech:${dest.name}" else "local:${dest.name}"), "duration" to duration.toDouble())
+      return mapOf("status" to "ok", "uri" to (if (audio) "speech:${dest.name}" else "local:${dest.name}"), "duration" to duration.toDouble(), "reused" to reused, "precise" to precise)
     } catch(e: Exception) {
       return fail(job.stopped ?: youtubeFailure(e.message.orEmpty()))
     } finally {
