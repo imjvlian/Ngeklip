@@ -128,7 +128,7 @@ export function YoutubeAiPanel({
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(0);
   const [focus, setFocus] = useState("");
-  const [mode, setMode] = useState<"single" | "parts" | "shortlist">("single");
+  const [mode, setMode] = useState<"single" | "parts" | "shortlist">("parts");
   const shortlist = mode === "shortlist";
   const singleRequest = mode === "single";
   const [step, setStep] = useState(0);
@@ -675,14 +675,6 @@ export function YoutubeAiPanel({
           <Text style={s.label}>Cara mencari momen</Text>
           <View style={[s.row, { flexWrap: "wrap" }]}>
             <Button
-              label="Sekali kirim"
-              active={singleRequest}
-              onPress={() => {
-                setMode("single");
-                approve(false);
-              }}
-            />
-            <Button
               label="Per bagian"
               active={mode === "parts"}
               onPress={() => {
@@ -698,13 +690,21 @@ export function YoutubeAiPanel({
                 approve(false);
               }}
             />
+            <Button
+              label="Sekali kirim"
+              active={singleRequest}
+              onPress={() => {
+                setMode("single");
+                approve(false);
+              }}
+            />
           </View>
           <Text style={s.hint}>
             {singleRequest
               ? "Seluruh teks dalam rentang dikirim sekali ke model pilihan, tanpa cadangan otomatis. Video panjang memerlukan model dengan konteks besar."
               : shortlist
                 ? "HP memeriksa seluruh rentang dan memilih hingga 24 kandidat berdasarkan isi, topik dan minat putar ulang. AI hanya menerima cuplikan teks kandidat."
-                : "AI membaca seluruh teks per bagian."}
+                : "AI membaca seluruh teks secara berurutan, lalu Ngeklip menggabungkan dan mengurutkan momen berdasarkan skor. Jika terputus, lanjutkan dari bagian yang gagal selama panel tetap terbuka."}
           </Text>
           <MomentOptions
             auto

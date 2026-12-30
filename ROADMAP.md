@@ -392,7 +392,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Tahap 22 · Pilihan dan pratinjau klip AI YouTube
 
-- [x] Tambahkan Sekali kirim sebagai pilihan awal. Pertahankan Per bagian dan Sorotan. Verifikasi satu permintaan per model untuk 2.660 caption dari video 1 jam 29 menit 37 detik di OPPO CPH2387.
+- [x] Gunakan Per bagian sebagai pilihan awal dengan cadangan sekeluarga. Pertahankan Sorotan dan Sekali kirim sebagai opsi manual. Verifikasi satu permintaan per model untuk 2.660 caption dari video 1 jam 29 menit 37 detik di OPPO CPH2387.
 - [ ] Validasi hasil Sekali kirim untuk video panjang. Flint Free dan Particle Free di OpenRouter gagal validasi respons. Flint Free di OpenCode menerima 429. Bedakan respons terpotong, kesalahan format dan waktu yang tidak valid tanpa menyimpan isi respons.
 
 - [x] Samakan pilihan durasi 15, 30 atau 60 detik dan batas 1, 3 atau 5 klip dengan panel analisis editor.
