@@ -376,8 +376,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Analisis YouTube · Caption dan Most Replayed
 
+- [x] Analisis seluruh caption, termasuk video lebih dari satu jam. Batas pengambilan audio terpisah.
+- [x] Mode Sorotan memilih kandidat sepanjang video di perangkat, lalu AI mengurutkan dan memberi judul, alasan dan skor.
+- [x] Ganti model dalam sesi tanpa menimpa pilihan utama. Pertahankan model yang berhasil dan lanjutkan dari bagian gagal dengan persetujuan.
+- [x] Cari rekomendasi dan urutkan menurut skor, waktu, durasi atau pilihan tanpa mengubah kaitan ke klip sumber.
+- [x] Verifikasi melalui UI HP dengan video 1 jam 29 menit 37 detik. Mode Sorotan memproses 2.660 baris caption dan 100 titik putar ulang di perangkat. GLM 5.3 Flash menyelesaikan tiga bagian tanpa pergantian model dan menghasilkan enam rekomendasi bertiming.
+- [x] Uji gangguan jaringan simulasi di bagian kedua, lanjutkan pencarian momen dengan model berbeda tanpa mengambil ulang caption atau mengirim ulang bagian pertama.
+
 - [x] A · Dahulukan caption bertiming untuk penentuan momen. Minta izin terpisah sebelum beralih ke audio. Subtitle editor hanya memakai transkrip Ngeklip.
-- [x] B · Pilih rentang hingga 1 jam dan pertahankan waktu sumber untuk pratinjau serta impor.
+- [x] B · Pilih rentang dan pertahankan waktu sumber untuk pratinjau serta impor. Transkripsi audio dibatasi satu jam.
 - [x] C · Tampilkan grafik dan puncak relatif Most Replayed jika tersedia.
 - [x] D · Sertakan minat putar ulang per frasa sebagai petunjuk sekunder. Tetap analisis teks jika data tidak ada.
 - [x] Uji fixture lokal yt-dlp, batas rentang, penggunaan ulang transkrip, dan impor tanpa menyimpan caption YouTube ke trek subtitle.

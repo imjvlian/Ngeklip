@@ -269,3 +269,57 @@ test("invalid local indices retry on a free sibling before recording a success",
   assert.equal(result.items[0].end, 1000);
   assert.equal(modelHealth("openrouter", models[0]).verified, false);
 });
+
+test("a previously successful sibling stays selected across a resumed job and unreadable replies", async () => {
+  const main = free("sticky/qwen-0"),
+    alt = free("sticky/qwen-9"),
+    other = free("sticky/qwen-1");
+  const run = analysisRunner(
+    choice(main),
+    main,
+    [main, other, alt],
+    "family",
+    undefined,
+    choice(alt),
+  );
+  const calls = [];
+  const send = async (raw) => {
+    calls.push(JSON.parse(raw).model);
+    return { status: calls.length === 2 ? "response" : "ok" };
+  };
+  for (const p of ["second", "third", "retry"])
+    await run(
+      "id",
+      p,
+      send,
+      () => true,
+      () => {},
+    );
+  assert.deepEqual(calls, [alt.id, alt.id, alt.id]);
+});
+test("resume checks the approved external tariff before using a successful backup", async () => {
+  const primary = free("test/stick-external"),
+    other = free("sticky-free");
+  const pick = choice(other, openCodeId);
+  for (const prompt of [0, 1]) {
+    const run = analysisRunner(
+      choice(primary),
+      primary,
+      [primary],
+      "free",
+      {
+        choice: pick,
+        load: async () => ({ status: "ok", models: [{ ...other, prompt }] }),
+      },
+      pick,
+    );
+    const out = await run(
+      "id",
+      "text",
+      async () => ({ status: "ok" }),
+      () => true,
+      () => {},
+    );
+    assert.equal(out.provider, prompt === 0 ? openCodeId : "openrouter");
+  }
+});

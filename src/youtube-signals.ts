@@ -14,8 +14,7 @@ export function parseWindow(from: string, to: string): ClipRange | undefined {
   if (!from.trim() && !to.trim()) return;
   const startMs = from.trim() ? parseTimestamp(from) : 0;
   const endMs = parseTimestamp(to);
-  if (startMs >= endMs || endMs - startMs > 3600000 || endMs > 604800000)
-    throw new RangeError();
+  if (startMs >= endMs || endMs > 604800000) throw new RangeError();
   return { startMs, endMs };
 }
 export function replayLevel(heat: Replay[], start: number, end: number) {

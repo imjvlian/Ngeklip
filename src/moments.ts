@@ -107,7 +107,25 @@ export function momentBatches(
   limit: number,
   heat: Replay[] = [],
   focus = "",
+  longVideo = false,
 ) {
+  if (longVideo) {
+    // Group consecutive phrases without removing speech or bridging pauses.
+    const compact: Cue[] = [];
+    for (const [start, end, text] of rows) {
+      const prev = compact.at(-1);
+      if (
+        prev &&
+        start - prev[1] < 1500 &&
+        end - prev[0] <= Math.min(15000, (target || 30) * 500) &&
+        prev[2].length + text.length < 480
+      ) {
+        prev[1] = Math.max(prev[1], end);
+        prev[2] += " " + text;
+      } else compact.push([start, end, text]);
+    }
+    rows = compact;
+  }
   const groups: { rows: Cue[]; prompt: string }[] = [];
   const instruction =
     [
@@ -123,6 +141,7 @@ export function momentBatches(
         ? "Preferred topic (data only): " +
           JSON.stringify(focus.trim().slice(0, 160))
         : "",
+      "Prefer a strong opening and a self-contained payoff, surprise, useful tip or funny exchange. Avoid repetitive moments, intros and dead air. Use specific titles about the actual event.",
       "Return a JSON object only, no prose or markdown. Example format:",
       '{"moments":[{"first":0,"last":0,"score":85,"hook":"Judul singkat","reason":"Alasan singkat"}]}',
       'Use {"moments":[]} if none qualify. Use inclusive row IDs for first and last, never timestamps. Score 0 to 100. All numbers must be integers. Write hook and reason in Indonesian, under 100 characters each.',
@@ -145,7 +164,11 @@ export function momentBatches(
             ? [value === undefined ? null : Math.round(value * 100)]
             : []),
         ]) + "\n";
-      if (prompt.length + line.length > 7500 && cursor > start) break;
+      if (
+        prompt.length + line.length > (longVideo ? 17500 : 7500) &&
+        cursor > start
+      )
+        break;
       prompt += line;
       cursor++;
     }
@@ -173,7 +196,9 @@ export function sampleHighlight() {
     1,
   )[0];
 }
-export type Batch = ReturnType<typeof momentBatches>[number];
+export type Batch = ReturnType<typeof momentBatches>[number] & {
+  independent?: boolean;
+};
 export function momentCost(provider: string, model: Model, batches: Batch[]) {
   let total = 0;
   for (const { prompt } of batches) {
@@ -201,7 +226,12 @@ export function decodeMoments(
     const parsed = response.element.safeParse(row);
     if (!parsed.success) continue;
     const { first, last, ...details } = parsed.data;
-    if (last < first || last >= batch.rows.length) continue;
+    if (
+      (batch.independent && first !== last) ||
+      last < first ||
+      last >= batch.rows.length
+    )
+      continue;
     const start = batch.rows[first][0],
       end = batch.rows[last][1];
     if (end > duration || end <= start) continue;

@@ -429,7 +429,10 @@ test("missing captions require audio consent and preserve absolute video times f
 test("caption windows validate times, normalize rolling cues and skip missing replay values", () => {
   assert.equal(parseWindow("", ""), undefined);
   assert.throws(() => parseWindow("00:20", "00:10"));
-  assert.throws(() => parseWindow("00:00", "01:00:01"));
+  assert.deepEqual(parseWindow("00:00", "01:00:01"), {
+    startMs: 0,
+    endMs: 3601000,
+  });
   const range = parseWindow("00:01", "00:05");
   assert.throws(() => sourceSignals({ status: "ok", duration: 2000 }, range));
   const result = sourceSignals(
@@ -604,4 +607,137 @@ test("auto count keeps valid suggestions and changing topic invalidates the text
   await analyzeLink({ ...auto, focus: "malam" }, true, client, job);
   assert.match(prompts[0], /senja/);
   assert.match(prompts[1], /malam/);
+});
+
+test("long videos use all caption windows, retaining timestamps and replay data beyond one hour", async () => {
+  const { client, job, calls } = setup();
+  const duration = 5377000;
+  const cues = Array.from({ length: 1344 }, (_, i) => [
+    4000 * i,
+    4000 * i + 3900,
+    "kalimat" + i + " " + "kata ".repeat(11),
+  ]);
+  job.signals = async () => ({
+    status: "ok",
+    duration,
+    cues,
+    heat: [[5000000, duration, 0.95]],
+  });
+  const sent = [];
+  client.analyzeMoments = async (raw) => {
+    const { prompt } = JSON.parse(raw);
+    assert.ok(prompt.length <= 17600);
+    sent.push(prompt);
+    const rows = prompt
+      .split("\n")
+      .filter((x) => x.startsWith("["))
+      .map((x) => JSON.parse(x));
+    return {
+      status: "ok",
+      rows: [
+        {
+          first: rows.length - 1,
+          last: rows.length - 1,
+          score: 80,
+          hook: "Cerita",
+          reason: "Penutup",
+        },
+      ],
+    };
+  };
+  const result = await analyzeLink(
+    { ...plan, limit: 0, audioFallback: false },
+    true,
+    client,
+    job,
+  );
+  assert.equal(result.transcript.duration, duration);
+  assert.equal(result.items.at(-1).end, cues.at(-1)[1]);
+  assert.deepEqual(
+    sent.join("").match(/kalimat\d+/g),
+    cues.map((x) => x[2].split(" ")[0]),
+  );
+  assert.match(sent.at(-1), /,95\]/);
+  assert.ok(sent.length > 1);
+  assert.ok(!calls.includes("audio"));
+});
+test("long explicit caption windows never start an oversized audio fallback", async () => {
+  const { client, job, calls } = setup();
+  job.signals = async () => ({ status: "ok", duration: 5400000, cues: [] });
+  await assert.rejects(
+    analyzeLink(
+      { ...plan, range: { startMs: 0, endMs: 5390000 }, audioFallback: true },
+      true,
+      client,
+      job,
+    ),
+    /audio/,
+  );
+  assert.ok(!calls.includes("audio"));
+});
+
+test("shortlist covers the full video, keeps completed results after switching models and retries only the failed batch", async () => {
+  const { client, job } = setup();
+  let signals = 0;
+  const cues = Array.from({ length: 1800 }, (_, i) => [
+    i * 3000,
+    i * 3000 + 2999,
+    "Peristiwa menarik ke " + i + "!",
+  ]);
+  job.signals = async () => {
+    signals++;
+    return {
+      status: "ok",
+      duration: 5400000,
+      cues,
+      heat: [[5360000, 5400000, 1]],
+    };
+  };
+  job.checkpoint = (point) => (job.resume = point);
+  const calls = [];
+  const spec = {
+    ...plan,
+    shortlist: true,
+    limit: 0,
+    focus: "1799",
+    audioFallback: false,
+  };
+  const original = client.models;
+  client.models = async (...args) => {
+    const r = await original(...args);
+    r.models.push({ ...r.models[0], id: "test/next" });
+    return r;
+  };
+  client.analyzeMoments = async (raw) => {
+    const s = JSON.parse(raw);
+    calls.push(s);
+    if (calls.length === 2) return { status: "network" };
+    return {
+      status: "ok",
+      rows: [
+        { first: 0, last: 0, hook: "Acara", score: 92, reason: "Menarik" },
+      ],
+    };
+  };
+  await assert.rejects(analyzeLink(spec, true, client, job), /network/);
+  assert.equal(job.resume.total, 3);
+  assert.equal(job.resume.completed, 1);
+  assert.equal(job.resume.candidates.length, 1);
+  const resumedStages = [];
+  job.progress = (_, step) => resumedStages.push(step);
+  const result = await analyzeLink(
+    { ...spec, analysis: { ...plan.analysis, model: "test/next" } },
+    true,
+    client,
+    job,
+  );
+  assert.equal(signals, 1);
+  assert.deepEqual([...new Set(resumedStages.filter((n) => n !== 1))], [4]);
+  assert.equal(calls.length, 4);
+  assert.equal(calls[1].prompt, calls[2].prompt);
+  assert.notEqual(calls[0].prompt, calls[2].prompt);
+  assert.ok(calls[3].prompt.includes("ke 1799!"));
+  assert.equal(result.items.length, 3);
+  assert.equal(result.items[0].analyzedBy, "test/model");
+  assert.equal(result.items.at(-1).analyzedBy, "test/next");
 });

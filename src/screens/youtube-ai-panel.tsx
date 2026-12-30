@@ -1,3 +1,5 @@
+import { MomentList } from "./moment-list";
+import { LinkModelSwitch } from "./link-model-switch";
 import { providerLabel } from "../analysis-routing";
 import { AnalysisFallback } from "./analysis-fallback";
 import { type FallbackMode } from "../analysis-routing";
@@ -71,7 +73,7 @@ function problem(e: unknown) {
     if (code === "cancelled")
       return "Dibatalkan. Permintaan yang sudah terkirim mungkin tetap ditagih.";
     if (code === "range")
-      return "Periksa batas waktu video. Pilih rentang maksimal 1 jam.";
+      return "Periksa waktu mulai dan selesai terhadap durasi video.";
     if (code === "captions")
       return "Caption bertiming tidak tersedia di rentang ini. Coba bahasa lain atau izinkan transkripsi audio.";
     if (code === "empty") return "Belum ada momen yang bisa diimpor.";
@@ -101,7 +103,7 @@ export function YoutubeAiPanel({
 }) {
   const { s, colors } = useAppearance();
   const db = useSQLiteContext();
-  const [{ transcription, analysis }] = useState(preferences);
+  const [{ transcription, analysis }, setModels] = useState(preferences);
   const [language, setLanguage] = useState<CaptionLanguage>("auto");
   const [audioFallback, setFallback] = useState(false);
   const [from, setFrom] = useState(""),
@@ -124,6 +126,7 @@ export function YoutubeAiPanel({
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(0);
   const [focus, setFocus] = useState("");
+  const [shortlist, setShortlist] = useState(false);
   const [step, setStep] = useState(0);
   const [preview, view] = useState<{ index: number; uri: string }>();
   const [files] = useState(previewFiles);
@@ -205,6 +208,7 @@ export function YoutubeAiPanel({
             target,
             limit,
             focus: focus.trim(),
+            shortlist,
             language,
             range,
             audioFallback,
@@ -332,6 +336,18 @@ export function YoutubeAiPanel({
     return (
       <>
         <Processing step={step} message={progress} resuming={resuming} />
+        {step === 4 && !!resume.current?.candidates.length && (
+          <View style={s.card}>
+            <Text style={s.label}>
+              Kandidat sementara · {resume.current.candidates.length}
+            </Text>
+            {resume.current.candidates.slice(-3).map((m, i) => (
+              <Text style={s.hint} key={i}>
+                {clock(m.start)} · {m.hook}
+              </Text>
+            ))}
+          </View>
+        )}
         <Text style={s.hint}>
           {result
             ? "Tetap buka Ngeklip sampai klip siap."
@@ -458,56 +474,61 @@ export function YoutubeAiPanel({
               )
             }
           />
-          {result.items.map((m, i) => (
-            <View
-              style={[
-                s.card,
-                {
-                  backgroundColor: colors.page,
-                  borderWidth: 1,
-                  borderColor: selected.includes(i)
-                    ? colors.accent
-                    : colors.border,
-                },
-              ]}
-              key={i}
-            >
-              <Text style={s.label}>
-                <Text style={{ color: colors.accent }}>{m.score}/100</Text> ·{" "}
-                {m.hook}
-              </Text>
-              <Text style={s.time}>
-                {clock(m.start)} – {clock(m.end)}
-              </Text>
-              {replayLevel(result.heat, m.start, m.end) !== undefined && (
-                <Text style={s.time}>
-                  Puncak putar ulang relatif ·{" "}
-                  {Math.round(100 * replayLevel(result.heat, m.start, m.end)!)}
-                  /100
+          <MomentList items={result.items} selected={selected}>
+            {(m, i) => (
+              <View
+                style={[
+                  s.card,
+                  {
+                    backgroundColor: colors.page,
+                    borderWidth: 1,
+                    borderColor: selected.includes(i)
+                      ? colors.accent
+                      : colors.border,
+                  },
+                ]}
+                key={i}
+              >
+                <Text style={s.label}>
+                  <Text style={{ color: colors.accent }}>{m.score}/100</Text> ·{" "}
+                  {m.hook}
                 </Text>
-              )}
-              {m.analyzedBy && (
                 <Text style={s.time}>
-                  {m.analyzedVia ? providerLabel(m.analyzedVia) + " · " : ""}
-                  {m.analyzedBy}
-                  {m.byok ? " · BYOK" : ""}
+                  {clock(m.start)} – {clock(m.end)} ·{" "}
+                  {Math.round((m.end - m.start) / 1000)} dtk
                 </Text>
-              )}
-              <Text style={s.hint}>{m.reason}</Text>
-              <View style={[s.row, { flexWrap: "wrap" }]}>
-                <Button
-                  label="Pratinjau"
-                  icon="play"
-                  onPress={() => void run(i)}
-                />
-                <Button
-                  active={selected.includes(i)}
-                  label={selected.includes(i) ? "Dipilih" : "Pilih"}
-                  onPress={() => toggle(i)}
-                />
+                {replayLevel(result.heat, m.start, m.end) !== undefined && (
+                  <Text style={s.time}>
+                    Puncak putar ulang relatif ·{" "}
+                    {Math.round(
+                      100 * replayLevel(result.heat, m.start, m.end)!,
+                    )}
+                    /100
+                  </Text>
+                )}
+                {m.analyzedBy && (
+                  <Text style={s.time}>
+                    {m.analyzedVia ? providerLabel(m.analyzedVia) + " · " : ""}
+                    {m.analyzedBy}
+                    {m.byok ? " · BYOK" : ""}
+                  </Text>
+                )}
+                <Text style={s.hint}>{m.reason}</Text>
+                <View style={[s.row, { flexWrap: "wrap" }]}>
+                  <Button
+                    label="Pratinjau"
+                    icon="play"
+                    onPress={() => void run(i)}
+                  />
+                  <Button
+                    active={selected.includes(i)}
+                    label={selected.includes(i) ? "Dipilih" : "Pilih"}
+                    onPress={() => toggle(i)}
+                  />
+                </View>
               </View>
-            </View>
-          ))}
+            )}
+          </MomentList>
           <EstimateCard estimate={result.estimate} />
           <Text style={s.hint}>
             {result.transcript.provider === "youtube"
@@ -567,10 +588,10 @@ export function YoutubeAiPanel({
             </View>
             <Text style={invalid ? s.error : s.hint}>
               {invalid
-                ? "Isi waktu selesai setelah mulai. Maksimal 1 jam."
+                ? "Isi waktu selesai setelah mulai."
                 : range
                   ? "Durasi pilihan · " + clock(range.endMs - range.startMs)
-                  : "Kosongkan untuk video penuh hingga 1 jam. Gunakan mm:ss atau hh:mm:ss."}
+                  : "Kosongkan untuk semua caption video. Transkripsi audio maksimal 1 jam. Gunakan mm:ss atau hh:mm:ss."}
             </Text>
             <Text style={s.label}>Caption YouTube</Text>
             <View style={[s.row, { flexWrap: "wrap" }]}>
@@ -626,6 +647,30 @@ export function YoutubeAiPanel({
               approve(false);
             }}
           />
+          <Text style={s.label}>Cara mencari momen</Text>
+          <View style={s.row}>
+            <Button
+              label="Semua teks"
+              active={!shortlist}
+              onPress={() => {
+                setShortlist(false);
+                approve(false);
+              }}
+            />
+            <Button
+              label="Sorotan"
+              active={shortlist}
+              onPress={() => {
+                setShortlist(true);
+                approve(false);
+              }}
+            />
+          </View>
+          <Text style={s.hint}>
+            {shortlist
+              ? "HP memeriksa seluruh rentang dan memilih hingga 24 kandidat berdasarkan isi, topik dan minat putar ulang. AI hanya menerima cuplikan teks kandidat."
+              : "AI membaca seluruh teks per bagian."}
+          </Text>
           <MomentOptions
             auto
             target={target}
@@ -641,7 +686,7 @@ export function YoutubeAiPanel({
           />
           <Text style={s.hint}>
             {resume.current
-              ? "Transkrip masih tersedia selama layar ini terbuka. Coba lagi tanpa mengirim ulang audio. Mengubah pilihan akan mengulang analisis teks."
+              ? "Transkrip tersedia selama layar ini terbuka. Mengubah topik, metode, target atau jumlah akan mengulang analisis teks."
               : "Most Replayed membantu memilih momen jika datanya tersedia."}
           </Text>
           <EstimateCard
@@ -667,6 +712,38 @@ export function YoutubeAiPanel({
               <Text style={s.hint}>{speechDestination(transcription)}</Text>
             </>
           )}
+          {resume.current && (
+            <View style={s.card}>
+              <Text style={s.label}>
+                Progres sesi · {resume.current.completed}/
+                {resume.current.total ?? "?"} bagian selesai
+              </Text>
+              <Text style={s.hint}>
+                {resume.current.plan.target === target &&
+                resume.current.plan.limit === limit &&
+                resume.current.plan.focus === focus.trim() &&
+                !!resume.current.plan.shortlist === shortlist
+                  ? "Lanjut dari bagian " +
+                    (resume.current.completed + 1) +
+                    ". Mengganti model tetap mempertahankan bagian yang selesai."
+                  : "Pilihan analisis berubah. Teks akan dianalisis ulang."}
+              </Text>
+              {resume.current.candidates.slice(-3).map((m, i) => (
+                <Text key={i} style={s.hint}>
+                  {clock(m.start)} · {m.hook}
+                </Text>
+              ))}
+            </View>
+          )}
+          <LinkModelSwitch
+            choose={(next) => {
+              setModels({ transcription, analysis: next });
+              setBackup(undefined);
+              setModelFallback("family");
+              approve(false);
+              report("");
+            }}
+          />
           <AnalysisFallback
             choice={analysis}
             mode={fallback}

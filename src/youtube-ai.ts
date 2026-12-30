@@ -1,3 +1,4 @@
+import { shortlistBatches } from "./highlight-windows.ts";
 import { analysisRunner, type FallbackMode } from "./analysis-routing.ts";
 import { limitMessage, type LimitInfo } from "./ai-limit.ts";
 import {
@@ -48,6 +49,7 @@ export type AnalysisPlan = {
   target: number;
   limit: number;
   focus?: string;
+  shortlist?: boolean;
 };
 type Reply = LimitInfo & { rows?: unknown; timing?: "word" | "segment" };
 type Client = {
@@ -100,6 +102,8 @@ export type ResumePoint = {
   speechFee: number | null;
   heat?: Replay[];
   completed: number;
+  total?: number;
+  lastSuccess?: ModelChoice;
   candidates: Moment[];
 };
 export async function analyzeLink(
@@ -131,7 +135,6 @@ export async function analyzeLink(
       !Number.isSafeInteger(range.endMs) ||
       offset < 0 ||
       range.endMs <= offset ||
-      range.endMs - offset > 3600000 ||
       range.endMs > 604800000)
   )
     throw new FlowError("range");
@@ -211,7 +214,6 @@ export async function analyzeLink(
             JSON.stringify(source.cues).length > 550000
           )
             throw new FlowError("large");
-          if (!range && source.duration > 3600000) throw new FlowError("range");
           job.progress("Menyiapkan caption YouTube…", 3);
           return {
             transcript: transcriptSchema.parse({
@@ -234,6 +236,7 @@ export async function analyzeLink(
     }
     if (!transcription || plan.audioFallback === false)
       throw new FlowError("captions");
+    if (range && range.endMs - offset > 3600000) throw new FlowError("audio");
     const speech = await verify("transcription");
     const speechUrl = speechDestination(transcription);
     check();
@@ -328,13 +331,17 @@ export async function analyzeLink(
   const { transcript, speechFee } = reuse ?? (await obtainTranscript());
   check();
   const { duration, cues } = transcript;
-  const batches = momentBatches(
-    phrases(cues),
-    plan.target,
-    plan.limit,
-    heat,
-    plan.focus,
-  );
+  const batches = plan.shortlist
+    ? shortlistBatches(cues, plan.target, plan.limit, heat, plan.focus)
+    : momentBatches(
+        phrases(cues),
+        plan.target,
+        plan.limit,
+        heat,
+        plan.focus,
+        transcript.provider === "youtube" &&
+          (range?.endMs ?? duration) - offset > 1200000,
+      );
   const estimate: Estimate = {
     speech: speechFee,
     analysis: momentCost(analysis.provider, model, batches),
@@ -344,11 +351,15 @@ export async function analyzeLink(
     reuse.plan.target === plan.target &&
     reuse.plan.limit === plan.limit &&
     reuse.plan.focus === plan.focus &&
+    !!reuse.plan.shortlist === !!plan.shortlist;
+  const sameModel =
+    same &&
     reuse.plan.analysis.provider === analysis.provider &&
     reuse.plan.analysis.route === analysis.route &&
     reuse.plan.analysis.protocol === analysis.protocol &&
     reuse.plan.analysis.model === analysis.model;
   const candidates: Moment[] = same ? [...reuse.candidates] : [];
+  let lastSuccess = sameModel ? reuse.lastSuccess : undefined;
   const execute = analysisRunner(
     analysis,
     model,
@@ -357,6 +368,7 @@ export async function analyzeLink(
     plan.backup
       ? { choice: plan.backup, load: (p, t) => client.models(p, t) }
       : undefined,
+    lastSuccess,
   );
   const start = same ? reuse.completed : 0;
   for (let i = start; i < batches.length; i++) {
@@ -367,10 +379,20 @@ export async function analyzeLink(
       speechFee,
       heat,
       completed: i,
+      total: batches.length,
+      lastSuccess,
       candidates: [...candidates],
     });
     check();
-    job.progress("Analisis momen " + (i + 1) + "/" + batches.length, 4);
+    job.progress(
+      "Analisis momen " +
+        (i + 1) +
+        "/" +
+        batches.length +
+        " · " +
+        (lastSuccess?.model ?? analysis.model),
+      4,
+    );
     const {
       result,
       model: used,
@@ -396,6 +418,12 @@ export async function analyzeLink(
       );
     if (result.status === "credit") throw new FlowError("analysisCredit");
     if (result.status !== "ok") throw new FlowError(result.status);
+    lastSuccess = {
+      provider: via,
+      model: used.id,
+      route: used.route,
+      protocol: used.protocol,
+    };
     candidates.push(
       ...decoded.map((m) => ({
         ...m,
@@ -416,6 +444,7 @@ export async function analyzeLink(
       speechFee,
       heat,
       completed: 0,
+      total: batches.length,
       candidates: [],
     });
     throw new FlowError("empty");

@@ -143,6 +143,7 @@ export function analysisRunner(
   catalog: Model[],
   mode: FallbackMode = "family",
   backup?: Backup,
+  previous?: ModelChoice,
 ) {
   const { provider } = choice;
   const enabled = mode !== "off" && canFallback(choice);
@@ -155,15 +156,28 @@ export function analysisRunner(
     backup.choice.provider !== provider
       ? backup
       : undefined;
+  const matches = (c: ModelChoice) =>
+    previous?.provider === c.provider &&
+    previous?.route === c.route &&
+    previous?.protocol === c.protocol &&
+    previous?.model === c.model;
+  const recent = options.findIndex((m) => matches({ ...choice, model: m.id }));
+  if (recent > 0) options.unshift(...options.splice(recent, 1));
+  const resumeExternal = !!external && matches(external.choice);
   const queue = [primary, ...options.slice(0, 2)].map((model) => ({
     model,
     choice: { ...choice, model: model.id },
   }));
   let index =
-    modelHealth(provider, primary).cooling && (options.length || external)
+    resumeExternal ||
+    recent >= 0 ||
+    (!matches(choice) &&
+      modelHealth(provider, primary).cooling &&
+      (options.length || external))
       ? 1
       : 0;
-  let pending = external;
+  let pending = recent >= 0 ? undefined : external;
+  let successful: ModelChoice | undefined = previous;
   async function prepareBackup() {
     if (!pending) return;
     const { choice: other, load } = pending;
@@ -249,6 +263,13 @@ export function analysisRunner(
       }
       recordResult(via, model, result);
       const done = { result, model, provider: via, items };
+      if (result.status === "ok") successful = next;
+      if (
+        result.status === "response" &&
+        successful?.provider === via &&
+        successful?.model === model.id
+      )
+        return done;
       if (!temporary(result) && result.status !== "response") return done;
       if (index === 0 && pending) {
         await prepareBackup();

@@ -1,3 +1,7 @@
+import {
+  highlightWindows,
+  shortlistBatches,
+} from "../src/highlight-windows.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -163,4 +167,29 @@ test("valid moments survive an invalid sibling without accepting arbitrary times
   );
   assert.deepEqual(decodeMoments(batch, [], 4000), []);
   assert.throws(() => decodeMoments(batch, Array(11).fill(raw), 4000));
+});
+
+test("shortlist keeps the requested topic, excludes gaps and never joins separate clips", () => {
+  const cues = Array.from({ length: 1800 }, (_, i) => [
+    i * 3000,
+    i * 3000 + 2999,
+    i === 723 ? "kejutan" : "Percakapan.",
+  ]);
+  const rows = highlightWindows(cues, 30, [], "kejutan");
+  assert.ok(rows.some((x) => x[2].includes("kejutan")));
+  assert.ok(rows.at(-1)[0] > 3600000);
+  assert.ok(rows.every((x, i) => !i || x[0] >= rows[i - 1][1]));
+  const [b] = shortlistBatches(cues, 30, 0, [], "kejutan");
+  assert.throws(() =>
+    decodeMoments(b, [{ ...raw, first: 0, last: 1 }], 5400000),
+  );
+  assert.equal(
+    decodeMoments(b, [{ ...raw, first: 0, last: 0 }], 5400000)[0].start,
+    b.rows[0][0],
+  );
+  const sparse = [
+    [0, 17000, "A."],
+    [40000, 60000, "B."],
+  ];
+  assert.deepEqual(highlightWindows(sparse, 30, [], ""), sparse);
 });
