@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from "expo-router";
 import { useAppearance } from "../screens/ui";
 import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
@@ -22,38 +23,40 @@ export default function Layout() {
   const { scheme, colors } = useAppearance();
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   return (
-    <SQLiteProvider databaseName="ngeklip.db" onInit={migrate}>
-      <ThemeProvider
-        value={{
-          ...base,
-          colors: {
-            ...base.colors,
-            background: colors.page,
-            card: colors.card,
-            text: colors.text,
-            border: colors.border,
-            primary: colors.accent,
-          },
-        }}
-      >
-        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.page },
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SQLiteProvider databaseName="ngeklip.db" onInit={migrate}>
+        <ThemeProvider
+          value={{
+            ...base,
+            colors: {
+              ...base.colors,
+              background: colors.page,
+              card: colors.card,
+              text: colors.text,
+              border: colors.border,
+              primary: colors.accent,
+            },
           }}
         >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="template" />
-          <Stack.Screen name="creator" />
-          <Stack.Screen name="profile" />
-          <Stack.Screen name="my-templates" />
-          <Stack.Screen
-            name="editor"
-            options={{ gestureEnabled: false, animation: "slide_from_right" }}
-          />
-        </Stack>
-      </ThemeProvider>
-    </SQLiteProvider>
+          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.page },
+            }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="template" />
+            <Stack.Screen name="creator" />
+            <Stack.Screen name="profile" />
+            <Stack.Screen name="my-templates" />
+            <Stack.Screen
+              name="editor"
+              options={{ gestureEnabled: false, animation: "slide_from_right" }}
+            />
+          </Stack>
+        </ThemeProvider>
+      </SQLiteProvider>
+    </GestureHandlerRootView>
   );
 }

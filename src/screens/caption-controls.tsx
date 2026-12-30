@@ -14,7 +14,10 @@ export function CaptionControls({
   const { s, colors } = useAppearance();
   return (
     <>
-      {" "}
+      <Text style={s.hint}>
+        Geser teks di kanvas. Gunakan dua jari untuk mengubah ukuran dan memutar
+        teks.
+      </Text>
       <TextInput
         value={doc.caption}
         maxLength={80}
@@ -30,8 +33,8 @@ export function CaptionControls({
           <Button
             key={position}
             label={position}
-            active={position === doc.position}
-            onPress={() => change({ position })}
+            active={doc.x == null && doc.y == null && position === doc.position}
+            onPress={() => change({ position, x: undefined, y: undefined })}
           />
         ))}
       </View>
@@ -40,11 +43,53 @@ export function CaptionControls({
           <Button
             key={size}
             label={String(size)}
-            active={size === doc.size}
-            onPress={() => change({ size })}
+            active={size === doc.size && (doc.scale ?? 1) === 1}
+            onPress={() => change({ size, scale: undefined })}
           />
         ))}
       </View>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        {(["sans-serif", "serif", "monospace"] as const).map((font, i) => (
+          <Button
+            key={font}
+            label={["Sans", "Serif", "Mono"][i]}
+            active={(doc.font ?? "sans-serif") === font}
+            onPress={() => change({ font })}
+          />
+        ))}
+      </View>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <Button
+          label="Garis tepi"
+          active={doc.stroke}
+          onPress={() => change({ stroke: !doc.stroke })}
+        />
+        <Button
+          label="Bayangan"
+          active={doc.shadow}
+          onPress={() => change({ shadow: !doc.shadow })}
+        />
+        <Button
+          label="Latar"
+          active={doc.background !== false}
+          onPress={() => change({ background: doc.background === false })}
+        />
+      </View>
+      {doc.x != null || doc.y != null || doc.rotation || doc.scale != null ? (
+        <Button
+          icon="refresh"
+          label="Atur ulang posisi, ukuran dan rotasi"
+          onPress={() =>
+            change({
+              x: undefined,
+              y: undefined,
+              rotation: undefined,
+              scale: undefined,
+              size: 20,
+            })
+          }
+        />
+      ) : null}
       <View style={[s.row, { flexWrap: "wrap" }]}>
         {(
           [

@@ -2,7 +2,18 @@ import type { ProjectDocument } from "./clip";
 
 export type CaptionStyle = Pick<
   ProjectDocument,
-  "caption" | "position" | "size" | "color"
+  | "caption"
+  | "position"
+  | "size"
+  | "color"
+  | "x"
+  | "y"
+  | "rotation"
+  | "scale"
+  | "font"
+  | "stroke"
+  | "shadow"
+  | "background"
 >;
 
 export const presets = [
@@ -91,11 +102,11 @@ export function applyPreset(
   doc: ProjectDocument,
   preset: CaptionStyle,
 ): ProjectDocument {
+  const base = { ...doc };
+  for (const key of optionalKeys) delete base[key];
   return {
-    ...doc,
-    position: preset.position,
-    color: preset.color,
-    size: preset.size,
+    ...base,
+    ...captionOnly(preset),
     caption: doc.caption.trim() ? doc.caption : preset.caption,
   };
 }
@@ -116,11 +127,22 @@ export function filterPresets(
   );
 }
 
-export function captionOnly({
-  caption,
-  position,
-  size,
-  color,
-}: CaptionStyle): CaptionStyle {
-  return { caption, position, size, color };
+const optionalKeys = [
+  "x",
+  "y",
+  "rotation",
+  "scale",
+  "font",
+  "stroke",
+  "shadow",
+  "background",
+] as const;
+export function captionOnly(style: CaptionStyle): CaptionStyle {
+  const { caption, position, size, color } = style;
+  const extras = Object.fromEntries(
+    optionalKeys
+      .filter((key) => style[key] !== undefined)
+      .map((key) => [key, style[key]]),
+  );
+  return { caption, position, size, color, ...extras };
 }

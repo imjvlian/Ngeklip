@@ -28,6 +28,14 @@ export const initialStyle = {
 } as const;
 
 const captionFields = {
+  x: z.number().min(0).max(1).optional(),
+  y: z.number().min(0).max(1).optional(),
+  rotation: z.number().min(-180).max(180).optional(),
+  scale: z.number().min(0.4).max(3).optional(),
+  font: z.enum(["sans-serif", "serif", "monospace"]).optional(),
+  stroke: z.boolean().optional(),
+  shadow: z.boolean().optional(),
+  background: z.boolean().optional(),
   position: z.enum(["Atas", "Tengah", "Bawah"]),
   color: z.enum([
     "#FFFFFF",

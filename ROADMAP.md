@@ -129,6 +129,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Verifikasi pemuatan delapan frame demo Senja di Expo Go Android dan uji logika batas potong otomatis.
 - [ ] Uji gestur, ketepatan posisi dan performa timeline pada video galeri panjang di HP kelas menengah.
 - [x] Tambahkan satu teks dengan pilihan posisi, ukuran dan warna.
+- [x] Geser, cubit dan putar teks pada kanvas. Tampilkan panduan tengah serta pilihan font, garis tepi, bayangan dan latar. Simpan gaya di proyek dan template.
+- [ ] Uji gestur dua jari, ketepatan panduan dan teks panjang pada perangkat fisik.
 - [x] Simpan, buka dan perbarui proyek. Konfirmasi sebelum membuang perubahan.
 - [x] Batasi buffer pratinjau, pisahkan pembaruan waktu dari kanvas dan muat daftar proyek bertahap.
 - [ ] Uji keyboard, teks panjang, layar kecil dan perpindahan tab saat video diputar.

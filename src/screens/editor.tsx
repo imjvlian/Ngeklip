@@ -183,7 +183,10 @@ export default function Editor({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.body, { paddingTop: 0 }]}
       >
-        <ClipCanvas doc={doc}>
+        <ClipCanvas
+          doc={doc}
+          change={ready && tab === "Teks" ? change : undefined}
+        >
           <VideoView
             player={player}
             nativeControls={false}
