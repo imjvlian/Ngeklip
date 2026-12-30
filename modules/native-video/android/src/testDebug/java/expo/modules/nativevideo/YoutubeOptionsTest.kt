@@ -1,0 +1,28 @@
+package expo.modules.nativevideo
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class YoutubeOptionsTest {
+  @Test fun limitedToVideoIdsAndFiveMinutes() {
+    assertTrue(validYoutubeRange("aqz-KE-bpKQ", 500, 300500))
+    assertFalse(validYoutubeRange("aqz-KE-bpKQ", 500, 300501))
+    assertFalse(validYoutubeRange("aqz-KE-bpKQ", -1, 10))
+    assertFalse(validYoutubeRange("aqz-KE-bpKQ", 0, 0))
+    assertFalse(validYoutubeRange("https://youtu.be/aqz-KE-bpKQ", 0, 3000))
+  }
+
+  @Test fun onlyRequestSelectedSeconds() {
+    val args = youtubeArguments(30005, 33120, "private/segment.mp4")
+    assertEquals("*30.005-33.120", args[args.indexOf("--download-sections")+1])
+    assertTrue("--ignore-config" in args && "--no-playlist" in args)
+    assertFalse(args.any { it.contains("cookie") })
+    assertEquals("private/segment.mp4", args.last())
+  }
+
+  @Test fun publicErrorsExcludeProviderDetails() {
+    assertEquals("denied", youtubeFailure("HTTP Error 403: x"))
+    assertEquals("login", youtubeFailure("Sign in to continue"))
+    assertEquals("failed", youtubeFailure("unknown?token=sample"))
+  }
+}

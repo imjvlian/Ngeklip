@@ -335,6 +335,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Buat parser URL, adapter penyedia, metadata yang diizinkan, pemilih rentang dan tes dengan penyedia simulasi.
 - [x] Minta pengguna memilih waktu sebelum pengambilan media. Jelaskan jika sumber atau kemampuan penyedia tidak tersedia.
 - [x] Simpan ID dan tautan standar di proyek lokal. Uji OPPO CPH2387 dengan metadata publik YouTube, lalu gunakan dua rentang Senja lokal untuk memeriksa editor dan SQLite sementara (3,00 detik).
+- [x] 21B · Tambahkan yt-dlp dan FFmpeg pada APK debug untuk mengambil rentang publik langsung dari HP, dengan konfirmasi pengguna, pembatalan dan validasi durasi. Build rilis tidak menyertakan dependensi ini.
+- [x] Uji parameter waktu, batas 5 menit, pembersihan hasil parsial dan penyusunan beberapa klip sebagai sumber lokal dengan respons simulasi.
+- [x] Uji langsung OPPO CPH2387 memakai yt-dlp 2026.12.12 tanpa cookie pada Big Buck Bunny dari Blender. Permintaan 00:30–00:33 menghasilkan MP4 3.021 ms (1.172.946 byte). File uji dihapus. Pengambilan awal melebihi satu menit.
 - [ ] Siapkan otorisasi sisi server dan pemeriksaan kapabilitas yang terikat video, pengguna, pekerjaan dan rentang.
 - [ ] Aktifkan pengambilan di produksi hanya setelah izin terdokumentasi dan verifikasi teknis. Fitur dinonaktifkan secara default.
 - [ ] Ambil rentang yang disetujui beserta dependensi dekode, potong ke waktu pilihan dan teruskan ke editor serta renderer yang sama.

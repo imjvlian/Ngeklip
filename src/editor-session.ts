@@ -10,6 +10,7 @@ export type Project = {
   data: ProjectDocument;
 };
 export type Session = {
+  downloaded?: ProjectDocument;
   selection?: LocalSelection;
   startInAI?: boolean;
   uri: string;

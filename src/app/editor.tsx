@@ -27,7 +27,8 @@ export default function EditorRoute() {
         startInAI={session.startInAI}
         preset={session.preset}
         fileName={session.fileName}
-        original={session.project?.data}
+        downloaded={!!session.downloaded}
+        original={session.project?.data ?? session.downloaded}
         id={session.project?.id}
         close={close}
       />

@@ -78,6 +78,7 @@ function Detail({ item }: { item: Preset }) {
     open,
     playDemo,
     importVideo,
+    openDownload,
     importSelection,
     busy,
     error,
@@ -261,6 +262,7 @@ function Detail({ item }: { item: Preset }) {
       {sheet && (
         <SourceSheet
           youtube={() => showSheet("youtube")}
+          openDownload={openDownload}
           importSelection={importSelection}
           screen={sheet}
           close={closeSheet}

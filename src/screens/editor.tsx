@@ -81,6 +81,7 @@ import { localFile, playbackSource } from "../gallery";
 import { Button, useAppearance } from "./ui";
 
 type Props = {
+  downloaded?: boolean;
   selection?: LocalSelection;
   startInAI?: boolean;
   preset?: CaptionStyle;
@@ -92,6 +93,7 @@ type Props = {
 };
 
 export default function Editor({
+  downloaded,
   selection,
   startInAI,
   preset,
@@ -365,7 +367,7 @@ export default function Editor({
       },
     });
     player.currentTime = start / 1000;
-    setDirty(!!trim);
+    setDirty(!!trim || !!downloaded);
     setReady(true);
   });
   useEventListener(player, "timeUpdate", (e) => {

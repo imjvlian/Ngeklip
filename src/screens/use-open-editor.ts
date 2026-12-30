@@ -1,4 +1,5 @@
 import { resolveYouTube, type LocalSelection } from "../vod";
+import type { ProjectDocument } from "../clip";
 import { router, useNavigation } from "expo-router";
 import { fetch } from "expo/fetch";
 import { requireOptionalNativeModule } from "expo";
@@ -19,8 +20,13 @@ export function useOpenEditor(preset?: CaptionStyle) {
   function launchEditor(session: Session) {
     if (!navigation.isFocused() || editorSession.getState().current) {
       if (!session.project && localSource.safeParse(session.uri).success) {
-        const file = localFile(session.uri);
-        if (file.exists) file.delete();
+        for (const uri of [
+          session.uri,
+          ...(session.downloaded?.clips ?? []).map((c) => c.uri),
+        ]) {
+          const file = localFile(uri);
+          if (file.exists) file.delete();
+        }
       }
       return;
     }
@@ -116,6 +122,8 @@ export function useOpenEditor(preset?: CaptionStyle) {
     playDemo,
     importVideo: () => importVideo(),
     importAI: () => importVideo(true),
+    openDownload: (downloaded: ProjectDocument) =>
+      launchEditor({ uri: downloaded.uri, downloaded }),
     importSelection: (selection: LocalSelection) =>
       importVideo(false, selection),
     busy,

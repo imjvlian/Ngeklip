@@ -1,3 +1,4 @@
+import type { ProjectDocument } from "../clip";
 import { YouTubeSource } from "./youtube-source";
 import type { LocalSelection } from "../vod";
 import {
@@ -15,6 +16,7 @@ import { Button, useAppearance } from "./ui";
 type Props = {
   screen: "create" | "link" | "youtube";
   youtube: () => void;
+  openDownload: (doc: ProjectDocument) => void;
   importSelection: (selection: LocalSelection) => void;
   close: () => void;
   gallery: () => void;
@@ -30,6 +32,7 @@ type Props = {
 export default function SourceSheet({
   screen,
   youtube,
+  openDownload,
   importSelection,
   close,
   gallery,
@@ -99,6 +102,7 @@ export default function SourceSheet({
               <YouTubeSource
                 initialUrl={url}
                 busy={busy}
+                openDownload={openDownload}
                 pick={importSelection}
                 gallery={gallery}
               />

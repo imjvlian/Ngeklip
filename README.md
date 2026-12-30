@@ -182,7 +182,15 @@ Buka **Beranda → YouTube** atau **Proyek Baru → Tautan YouTube VOD**. Tempel
 
 Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya `00:12.500`. Tambahkan hingga 64 rentang berurutan tanpa tumpang tindih. Pilih **Terapkan rentang ke MP4 galeri** jika memiliki salinan lengkap yang boleh diedit dengan acuan waktu yang sama. Pastikan file cocok dengan tautan. Aplikasi memeriksa durasi file dan menggabungkan rentang di editor. Referensi YouTube disimpan bersama proyek lokal. Impor biasa dari galeri tetap tersedia saat metadata tidak dapat dimuat.
 
-Pengambilan audio atau video dari YouTube tetap dinonaktifkan. Tahap berikutnya memerlukan penyedia resmi, izin terdokumentasi, verifikasi di server, serta pengelolaan kuota dan penghapusan media sementara sesuai §21.
+### Pengambilan rentang dengan yt-dlp di APK debug
+
+Buka **YouTube → Periksa tautan**, isi rentang waktu, lalu pilih **Ambil dan buka di editor**. Setelah konfirmasi, HP menghubungi YouTube langsung tanpa server Ngeklip, login atau cookie pengguna. Gunakan hanya untuk sumber yang diizinkan. Dukungan video publik bergantung pada akses yang diberikan YouTube. Jika akses ditolak, gunakan jalur MP4 galeri.
+
+Build debug memakai [youtubedl-android](https://github.com/yausername/youtubedl-android) 0.18.1, FFmpeg dan [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12). Build pertama membutuhkan koneksi ke Maven Central dan GitHub. Gradle memeriksa SHA-256 sebelum mengemas yt-dlp. Setelah melakukan prebuild, pastikan `expo.useLegacyPackaging=true` agar Android mengekstrak runtime. Expo Go tidak menyertakan runtime ini.
+
+Maksimal 13 rentang, masing-masing hingga 5 menit, diproses berurutan hingga 720p. yt-dlp meminta potongan dengan `--download-sections`. Jumlah byte jaringan aktual dapat melebihi ukuran hasil. File kerja dibersihkan setelah pekerjaan selesai. Potongan yang berhasil masuk ke penyimpanan privat proyek agar bisa dibuka ulang. Penghapusan proyek memeriksa referensi media bersama.
+
+Build rilis tidak menyertakan pengambil video ini. Aktivasi produksi masih memerlukan penyedia, izin terdokumentasi dan verifikasi server sesuai §21.
 
 ## Ekspor ke galeri
 
@@ -205,7 +213,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
-| YouTube VOD | Metadata oEmbed, pilihan rentang dan editor dengan salinan MP4 lokal | Otorisasi server dan pengambilan selektif sesuai syarat rilis §21 |
+| YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan integrasi yt-dlp khusus debug | Otorisasi server dan pengambilan selektif sesuai syarat rilis §21 |
 
 ## Pengembangan
 

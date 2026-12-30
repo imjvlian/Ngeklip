@@ -15,12 +15,19 @@ import javax.net.ssl.HttpsURLConnection
 class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   private val voice = VoiceCapture()
+  private val vod = YoutubeRanges()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
     Constant("supportsMultitrack") { true }
     OnActivityEntersBackground { voice.pause() }
     OnActivityEntersForeground { voice.resume() }
-    OnDestroy { voice.pause() }
+    OnDestroy { voice.pause(); vod.cancel() }
+    Constant("supportsYtDlp") { vod.enabled }
+    AsyncFunction("cancelYoutube") { id: String -> vod.cancel(id) }
+    AsyncFunction("fetchYoutube") Coroutine { id: String, video: String, start: Double, end: Double ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.IO) { vod.fetch(context, id, video, start.toLong(), end.toLong()) }
+    }
     AsyncFunction("startVoice") { id: String ->
       voice.start(requireNotNull(appContext.reactContext).applicationContext, id)
     }

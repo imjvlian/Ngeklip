@@ -1,6 +1,10 @@
+import { requireOptionalNativeModule } from "expo";
+import type { ProjectDocument } from "../clip";
+import { localFile } from "../gallery";
+import { clipErrors, downloadClips, type Result } from "../youtube-clips";
 import { fetch } from "expo/fetch";
 import { useEffect, useRef, useState } from "react";
-import { Image, Keyboard, Text, TextInput, View } from "react-native";
+import { Alert, Image, Keyboard, Text, TextInput, View } from "react-native";
 import {
   checkCapability,
   type AuthorizedMediaCapability,
@@ -15,13 +19,25 @@ import {
 } from "../vod";
 import { Button, useAppearance } from "./ui";
 
+const engine = requireOptionalNativeModule<{
+  supportsYtDlp?: boolean;
+  fetchYoutube: (
+    id: string,
+    video: string,
+    start: number,
+    end: number,
+  ) => Promise<Result>;
+  cancelYoutube: (id: string) => Promise<boolean>;
+}>("NativeVideo");
 const provider = youtubeProvider(fetch);
 export function YouTubeSource({
+  openDownload,
   pick,
   gallery,
   busy,
   initialUrl,
 }: {
+  openDownload: (doc: ProjectDocument) => void;
   pick: (s: LocalSelection) => void;
   gallery: () => void;
   busy: boolean;
@@ -35,6 +51,79 @@ export function YouTubeSource({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [rows, setRows] = useState([{ start: "00:00", end: "" }]);
+  const job = useRef("");
+  const mounted = useRef(true);
+  const [progress, setProgress] = useState("");
+  const [downloadError, setDownloadError] = useState("");
+  function cancel() {
+    const id = job.current;
+    job.current = "";
+    if (id) void engine?.cancelYoutube(id).catch(() => {});
+  }
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      cancel();
+    };
+  }, []);
+  async function download(snapshot: LocalSelection, title: string) {
+    if (!engine?.supportsYtDlp || job.current || !mounted.current) return;
+    const id = "vod-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    job.current = id;
+    setDownloadError("");
+    try {
+      const project = await downloadClips(
+        snapshot,
+        title,
+        async (i) => {
+          const range = snapshot.ranges[i];
+          setProgress(
+            "Mengambil rentang " +
+              (i + 1) +
+              " dari " +
+              snapshot.ranges.length +
+              "…",
+          );
+          return engine.fetchYoutube(
+            id,
+            snapshot.ref.providerVideoId,
+            range.startMs,
+            range.endMs,
+          );
+        },
+        (uri) => {
+          const file = localFile(uri);
+          if (file.exists) file.delete();
+        },
+        () => job.current !== id,
+      );
+      openDownload(project);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "";
+      if (mounted.current)
+        setDownloadError(
+          Object.values(clipErrors).includes(message)
+            ? message
+            : clipErrors.failed,
+        );
+    } finally {
+      if (job.current === id) job.current = "";
+      if (mounted.current) setProgress("");
+    }
+  }
+  function confirmDownload(snapshot: LocalSelection) {
+    const title = metadata?.title ?? "YouTube " + snapshot.ref.providerVideoId;
+    Alert.alert(
+      "Ambil klip dengan yt-dlp?",
+      title +
+        "\n\nGunakan hanya video yang boleh kamu ambil dan edit. HP akan menghubungi YouTube tanpa login. Potongan disimpan sebagai media proyek dan dapat memakai kuota tambahan untuk dekode.",
+      [
+        { text: "Batal", style: "cancel" },
+        { text: "Ambil klip", onPress: () => void download(snapshot, title) },
+      ],
+    );
+  }
   const request = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -47,6 +136,7 @@ export function YouTubeSource({
     request.current?.abort();
     request.current = null;
     setUrl(next);
+    setDownloadError("");
     setRef(undefined);
     setMetadata(undefined);
     setCapability(undefined);
@@ -110,6 +200,19 @@ export function YouTubeSource({
       if (e instanceof VodError) accessMessage = e.message;
     }
   }
+  if (progress)
+    return (
+      <>
+        <Text style={s.label} accessibilityLiveRegion="polite">
+          {progress}
+        </Text>
+        <Text style={s.hint}>
+          Biarkan Ngeklip terbuka sampai selesai. Menutup panel akan membatalkan
+          pengambilan.
+        </Text>
+        <Button label="Batalkan pengambilan" onPress={cancel} />
+      </>
+    );
   return (
     <>
       <TextInput
@@ -163,7 +266,7 @@ export function YouTubeSource({
           <Text style={s.label}>Rentang klip</Text>
           <Text style={s.hint}>
             Gunakan menit:detik atau jam:menit:detik. Contoh 01:05.500. Durasi
-            diperiksa saat file lokal dibuka.
+            diperiksa saat video dibuka.
           </Text>
           {rows.map((row, i) => (
             <View key={i} style={{ gap: 6 }}>
@@ -222,14 +325,38 @@ export function YouTubeSource({
               detik
             </Text>
           )}
+          {engine?.supportsYtDlp && (
+            <>
+              <Text style={s.label}>Ambil dari YouTube · yt-dlp</Text>
+              <Text style={s.hint}>
+                Video publik hingga 720p. Maksimal 13 rentang, masing-masing
+                sampai 5 menit. Akses dapat dibatasi oleh YouTube.
+              </Text>
+              <Button
+                label="Ambil dan buka di editor"
+                active
+                icon="download-outline"
+                disabled={!selection || loading || busy}
+                onPress={() => {
+                  if (selection) confirmDownload(selection);
+                }}
+              />
+              {!!downloadError && (
+                <Text accessibilityRole="alert" style={s.error}>
+                  {downloadError}
+                </Text>
+              )}
+            </>
+          )}
           <Text style={s.hint}>
-            {accessMessage} Jika punya file lengkap yang boleh kamu edit, pilih
-            MP4 dengan waktu yang sama. Rentang akan digabung sesuai urutan.
-            Tautan tanpa parameter pelacakan disimpan dalam proyek.
+            {!engine?.supportsYtDlp && accessMessage} Jika punya file lengkap
+            yang boleh kamu edit, pilih MP4 dengan waktu yang sama. Rentang akan
+            digabung sesuai urutan. Tautan tanpa parameter pelacakan disimpan
+            dalam proyek.
           </Text>
           <Button
             icon="images-outline"
-            active
+            active={!engine?.supportsYtDlp}
             disabled={!selection || busy}
             label="Terapkan rentang ke MP4 galeri"
             onPress={() => {

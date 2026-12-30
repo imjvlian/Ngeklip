@@ -32,7 +32,8 @@
         }
       ],
       "expo-font",
-      "./scripts/short-paths.js"
+      "./scripts/short-paths.js",
+      "./scripts/yt-packaging.js"
     ]
   }
 }

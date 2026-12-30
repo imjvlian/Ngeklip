@@ -40,6 +40,7 @@ export default function Library({
     open,
     playDemo,
     importVideo,
+    openDownload,
     importSelection,
     importAI,
     busy,
@@ -159,6 +160,7 @@ export default function Library({
       {sheet && (
         <SourceSheet
           youtube={() => showSheet("youtube")}
+          openDownload={openDownload}
           importSelection={importSelection}
           screen={sheet}
           close={closeSheet}
