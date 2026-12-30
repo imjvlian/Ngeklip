@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Keyboard } from "react-native";
 import { demo, localSource, source } from "../clip";
 import type { CaptionStyle } from "../presets";
-import { localFile, pickVideo } from "../gallery";
+import { GalleryError, localFile, pickVideo } from "../gallery";
 import { editorSession, type Project, type Session } from "../editor-session";
 const native = requireOptionalNativeModule<{
   probe: (url: string) => Promise<"ok" | "range" | "format" | "http">;
@@ -63,6 +63,7 @@ export function useOpenEditor(preset?: CaptionStyle) {
   const [error, setError] = useState("");
 
   async function importVideo() {
+    if (busy) return;
     Keyboard.dismiss();
     setError("");
     setSheet(null);
@@ -70,9 +71,11 @@ export function useOpenEditor(preset?: CaptionStyle) {
     try {
       const video = await pickVideo();
       if (video) launchEditor(video);
-    } catch {
+    } catch (err) {
       setError(
-        "Video gagal diimpor. Periksa ruang penyimpanan atau pilih video lain.",
+        err instanceof GalleryError
+          ? err.message
+          : "Video gagal diimpor. Periksa ruang penyimpanan atau pilih video lain.",
       );
     } finally {
       setBusy(null);

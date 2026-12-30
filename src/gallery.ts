@@ -1,4 +1,5 @@
-import { Directory, File, Paths } from "expo-file-system";
+import { hasVideoHeader } from "./video-info";
+import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { launchImageLibraryAsync } from "expo-image-picker";
 import { localSource } from "./clip";
 
@@ -11,6 +12,7 @@ export function localFile(uri: string) {
   return new File(imports(), key.slice("local:".length));
 }
 
+export class GalleryError extends Error {}
 export async function pickVideo() {
   const result = await launchImageLibraryAsync({
     mediaTypes: ["videos"],
@@ -22,10 +24,24 @@ export async function pickVideo() {
   const asset = result.assets[0];
   const temporary = new File(asset.uri);
   const cache = Paths.cache.uri.replace(/\/+$/, "") + "/";
-  if (!temporary.uri.startsWith(cache) || !temporary.exists || !temporary.size)
-    throw new Error("Invalid picker cache file");
 
-  const uri = localSource.parse("local:" + temporary.name);
+  if (!temporary.uri.startsWith(cache) || !temporary.exists)
+    throw new GalleryError(
+      "Salinan video tidak tersedia. Pilih ulang dari galeri.",
+    );
+  const size = temporary.size;
+  if (size < 16)
+    throw new GalleryError("Video kosong atau rusak. Pilih video lain.");
+  const handle = temporary.open(FileMode.ReadOnly);
+  try {
+    if (!hasVideoHeader(await handle.readBytes(12), size))
+      throw new GalleryError("Format video belum dikenali. Pilih video MP4.");
+  } finally {
+    handle.close();
+  }
+  const uri = localSource.parse(
+    "local:" + Date.now() + "-" + Math.random().toString(36).slice(2) + ".mp4",
+  );
   imports().create({ idempotent: true, intermediates: true });
   const file = localFile(uri);
   if (file.exists) throw new Error("Duplicate import");

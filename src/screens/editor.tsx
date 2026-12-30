@@ -1,6 +1,7 @@
+import { inspectTracks } from "../video-info";
 import { CaptionControls } from "./caption-controls";
 import { TemplateForm } from "./template-form";
-import { bufferFor } from "../preferences";
+import { bufferFor, formatSpace } from "../preferences";
 import { usePreferences } from "../preferences-store";
 import { ClipCanvas } from "./clip-canvas";
 import { applyPreset, type CaptionStyle } from "../presets";
@@ -62,6 +63,10 @@ export default function Editor({
         },
   );
   const [makingTemplate, setMakingTemplate] = useState(false);
+  const [info, setInfo] = useState("");
+  const [fileSize] = useState(() =>
+    localSource.safeParse(uri).success ? localFile(uri).size : null,
+  );
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -108,9 +113,20 @@ export default function Editor({
   }
 
   useEventListener(player, "sourceLoad", (event) => {
+    const track = inspectTracks(event.availableVideoTracks);
+    if (track.error) return setError(track.error);
     const duration = Math.round(event.duration * 1000);
     if (!Number.isSafeInteger(duration) || duration <= 0)
       return setError("Durasi video tidak tersedia.");
+    setInfo(
+      [
+        clock(duration).split(".")[0],
+        ...(track.details ?? []),
+        fileSize ? formatSpace(fileSize) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
     const start = original && original.start < duration ? original.start : 0;
     change({
       duration,
@@ -156,7 +172,7 @@ export default function Editor({
         <Button
           active
           label="Simpan proyek"
-          disabled={!ready || saving}
+          disabled={!ready || saving || status === "error"}
           onPress={save}
         />
       </View>
@@ -176,11 +192,12 @@ export default function Editor({
         {status === "error" ? (
           <Text style={s.error}>Video gagal diputar. Coba MP4 lain.</Text>
         ) : (
-          !ready && <Text style={s.hint}>Memuat video…</Text>
+          !ready && !error && <Text style={s.hint}>Memuat video…</Text>
         )}
         {!!error && <Text style={s.error}>{error}</Text>}
         {ready && (
           <>
+            <Text style={[s.hint, { textAlign: "center" }]}>{info}</Text>
             <Transport
               player={player}
               doc={doc}

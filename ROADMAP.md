@@ -95,7 +95,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Satukan adapter video lokal, MP4 dan HLS melalui kontrak §4.4.
 - [x] Hubungkan pemilih video Android, penyimpanan privat dan pembukaan proyek lokal ke editor.
 - [ ] Uji impor video dari galeri, pembatalan dan pembukaan ulang proyek di HP setelah aplikasi dimulai ulang.
-- [ ] Baca metadata video dan audio, termasuk resolusi, rotasi, codec dan frame rate.
+- [x] Periksa header impor galeri dan dukungan trek di pemutar. Tampilkan durasi sumber, resolusi, FPS, codec dan ukuran lokal jika tersedia.
+- [ ] Lengkapi metadata audio dan rotasi serta periksa akurasi metadata pada perangkat fisik.
 - [ ] Ambil rentang MP4 berdasarkan timestamp dan dependensi dekode. Uji server tanpa Range dan hindari unduhan penuh diam-diam.
 - [ ] Dukung HLS non-DRM dengan beberapa resolusi, audio terpisah dan pemilihan segmen.
 - [ ] Ekstrak audio dan kelola cache privat, batas ruang, pembatalan serta pembersihan.
