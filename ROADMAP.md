@@ -365,7 +365,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Batasi cadangan ke dua model teks gratis pada koneksi yang sama. Pertahankan bagian sukses saat beralih.
 - [x] Uji model dengan teks contoh, prioritaskan model yang berhasil dan tandai BYOK bila terkonfirmasi.
 - [x] Uji simulasi kapasitas penuh, batas akun, pembatalan, tarif dan atribusi hasil.
-- [ ] Verifikasi perpindahan model di HP saat penyedia mengembalikan 429 kapasitas.
+- [x] Verifikasi di HP dengan teks sintetis melalui modul analisis. Intellect 4 Free mendapat 429 kapasitas bersama, lalu GLM Latest Free menghasilkan satu momen dengan waktu valid dalam mode Lintas keluarga.
 
 ## Analisis YouTube · Caption dan Most Replayed
 
