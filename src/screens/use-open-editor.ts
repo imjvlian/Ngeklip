@@ -7,39 +7,10 @@ import { demo, localSource, source } from "../clip";
 import type { CaptionStyle } from "../presets";
 import { GalleryError, localFile, pickVideo } from "../gallery";
 import { editorSession, type Project, type Session } from "../editor-session";
-const native = requireOptionalNativeModule<{
-  probe: (url: string) => Promise<"ok" | "range" | "format" | "http">;
-}>("NativeVideo");
-async function probe(uri: string) {
-  if (native) return native.probe(uri);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  try {
-    const response = await fetch(uri, {
-      headers: { Range: "bytes=0-11" },
-      signal: controller.signal,
-      redirect: "error",
-    });
-    if (response.status === 200) return "range";
-    if (response.status !== 206) return "http";
-    if (!response.headers.get("content-range")?.startsWith("bytes 0-11/"))
-      return "range";
-    const bytes = await response
-      .arrayBuffer()
-      .then((buffer) => new Uint8Array(buffer));
-    return String.fromCharCode(...bytes.slice(4, 8)) === "ftyp"
-      ? "ok"
-      : "format";
-  } finally {
-    clearTimeout(timeout);
-    controller.abort();
-  }
-}
-const issues = {
-  range: "Server tidak mendukung akses sebagian. Coba tautan lain.",
-  format: "Format video tidak dikenali. Gunakan MP4 langsung.",
-  http: "Tautan tidak bisa diakses. Gunakan URL langsung tanpa pengalihan.",
-};
+import { probeMP4, issues, type NativeProbe } from "../mp4";
+const native = requireOptionalNativeModule<{ probeRange?: NativeProbe }>(
+  "NativeVideo",
+);
 
 export function useOpenEditor(preset?: CaptionStyle) {
   const navigation = useNavigation();
@@ -100,7 +71,7 @@ export function useOpenEditor(preset?: CaptionStyle) {
     setBusy("link");
     setError("");
     try {
-      const result = await probe(value.data);
+      const result = await probeMP4(value.data, fetch, native?.probeRange);
       if (result !== "ok") return setError(issues[result]);
       launchEditor({ uri: value.data, project });
     } catch {

@@ -94,7 +94,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Fase 1 · Sumber video
 
 - [x] Sertakan video demo Senja dan poster statis di [beranda](src/app/index.tsx).
-- [x] Validasi URL HTTPS, respons 206, Content-Range dan header ftyp sebelum membuka MP4.
+- [x] Validasi URL HTTPS, status 206, Content-Range, ukuran respons, jenis media dan header ftyp sebelum membuka MP4 di Expo Go dan modul Kotlin.
+- [x] Uji pemeriksaan awal dengan [server lokal](tests/mp4.test.mjs) untuk respons terpecah, pengalihan, Range yang diabaikan dan data berlebih. Tawarkan impor galeri saat tautan gagal.
+- [ ] Verifikasi tautan HTTPS langsung di Expo Go dan build Android pada perangkat fisik.
 - [x] Hubungkan pratinjau MP4 dan pembacaan durasi ke pemutar.
 - [ ] Satukan adapter video lokal, MP4 dan HLS melalui kontrak §4.4.
 - [x] Hubungkan pemilih video Android, penyimpanan privat dan pembukaan proyek lokal ke editor.

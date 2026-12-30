@@ -62,7 +62,7 @@ Pakai Node.js 24 dan Expo Go yang mendukung SDK 58. Jalankan `npm ci` lalu `npm 
 3. Di **Potong**, ketuk garis waktu lalu tandai awal dan akhir. Gunakan tombol 0,1 detik untuk penyesuaian. Pemutaran pratinjau belum presisi per frame.
 4. Simpan proyek dan buka kembali dari beranda. Proyek hanya tersedia di aplikasi yang menyimpannya. Expo Go dan APK pengembangan memiliki penyimpanan terpisah.
 
-Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal membaca 12 byte pertama untuk mengenali header ftyp. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
+Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal meminta 12 byte pertama dan memeriksa status 206, rentang, ukuran, jenis media serta header ftyp. Jika server mengabaikan Range atau mengalihkan permintaan, pilih tautan langsung lain atau impor video dari galeri. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
 
 ## Progres terhadap spesifikasi
 
@@ -83,4 +83,3 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memba
 - `npx expo export --platform android` memeriksa bundel JS dan aset.
 - `npm run android` membuat dan memasang build pengembangan dengan Android SDK dan JDK 17. Modul Kotlin memeriksa sumber MP4 di build ini. Expo Go menggunakan expo/fetch.
 - UI memakai poster statis, daftar proyek bertahap, dan satu pemutar untuk satu klip. Target buffer awal 16 MiB atau 12 detik untuk pratinjau perlu diuji pada HP kelas menengah. Pembaruan waktu dibatasi ke kontrol pemutaran. Ukur penggunaan RAM, frame yang terlewat, latensi seek dan sinkronisasi audio pada build rilis, termasuk ketika beberapa layer aktif nanti. Kualitas ekspor ditentukan terpisah.
-

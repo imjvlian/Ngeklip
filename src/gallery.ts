@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { hasVideoHeader } from "./video-info";
+import { hasVideoHeader } from "./mp4";
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { launchImageLibraryAsync } from "expo-image-picker";
 import { localSource } from "./clip";

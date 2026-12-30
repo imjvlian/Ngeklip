@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openSync, readSync, closeSync, statSync } from "node:fs";
-import { hasVideoHeader, inspectTracks } from "../src/video-info.ts";
+import { hasVideoHeader } from "../src/mp4.ts";
+import { inspectTracks } from "../src/video-info.ts";
 
 test("gallery accepts the demo MP4 header and rejects truncated or unrelated files", () => {
   const path = new URL("../assets/senja.mp4", import.meta.url);

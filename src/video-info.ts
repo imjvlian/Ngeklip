@@ -1,17 +1,3 @@
-export function hasVideoHeader(header: Uint8Array, size: number) {
-  if (header.length < 12 || !Number.isSafeInteger(size) || size < 16)
-    return false;
-  const length = new DataView(
-    header.buffer,
-    header.byteOffset,
-    header.byteLength,
-  ).getUint32(0);
-  return (
-    String.fromCharCode(...header.subarray(4, 8)) === "ftyp" &&
-    (length === 1 ? size >= 24 : length >= 16 && length <= size)
-  );
-}
-
 type Track = {
   size: { width: number; height: number };
   frameRate: number | null;

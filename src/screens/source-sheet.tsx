@@ -142,6 +142,14 @@ export default function SourceSheet({
                 disabled={busy}
                 onPress={submit}
               />
+              {!!error && (
+                <Button
+                  icon="images-outline"
+                  label="Pilih video dari galeri"
+                  disabled={busy}
+                  onPress={gallery}
+                />
+              )}
             </>
           )}
         </ScrollView>
