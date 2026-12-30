@@ -1,3 +1,8 @@
+import {
+  parseWindow,
+  sourceSignals,
+  replayBars,
+} from "../src/youtube-signals.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PreviewFiles } from "../src/youtube-preview-files.ts";
@@ -348,4 +353,135 @@ test("a chat audio selection uses the reviewed endpoint and rejects a lost audio
     /priceChanged|missing/,
   );
   assert.equal(calls.filter((x) => x === "audio").length, 1);
+});
+
+test("captions skip speech entirely, provide relative replay signals, and never become editor subtitles", async () => {
+  const { client, calls, job } = setup();
+  const range = parseWindow("01:00", "01:10");
+  const selected = { ...plan, range, transcription: undefined, language: "id" };
+  job.signals = async (language) => {
+    assert.equal(language, "id");
+    calls.push("signals");
+    return {
+      status: "ok",
+      language: "id",
+      duration: 72000,
+      heat: [[60000, 62000, 0.85]],
+      cues: [
+        [0, 500, "Outside."],
+        [60050, 61400, "Caption one."],
+        [62200, 64000, "Caption two."],
+        [70500, 72000, "Outside."],
+      ],
+    };
+  };
+  const analyze = client.analyzeMoments;
+  client.analyzeMoments = async (spec) => {
+    const { prompt } = JSON.parse(spec);
+    assert.ok(!prompt.includes("Outside"));
+    assert.match(prompt, /Caption one\.",85\]/);
+    assert.match(prompt, /Caption two\.",null\]/);
+    return analyze(spec);
+  };
+  await assert.rejects(analyzeLink(selected, false, client, job), /cancelled/);
+  assert.deepEqual(calls, []);
+  const result = await analyzeLink(selected, true, client, job);
+  assert.deepEqual(calls, ["check", "signals", "moments"]);
+  assert.equal(result.estimate.speech, 0);
+  assert.equal(result.items[0].start, 62200);
+  let saved;
+  await importMoments(result, [0], {
+    get: async (m) => ({ status: "ok", uri, duration: m.end - m.start }),
+    remove: assert.fail,
+    stopped: () => false,
+    save: async (_, p) => {
+      saved = JSON.parse(p[1]);
+    },
+  });
+  assert.equal(saved.aiOrigin.start, 62200);
+  assert.equal(saved.transcript, undefined);
+  assert.equal(saved.subtitles, undefined);
+  assert.ok(!JSON.stringify(saved).includes("Caption two"));
+});
+test("missing captions require audio consent and preserve absolute video times for fallback", async () => {
+  const { client, calls, job } = setup();
+  const range = parseWindow("01:02:00", "01:02:05");
+  job.signals = async () => ({ status: "ok", duration: 4000000, heat: [] });
+  const selected = { ...plan, range };
+  await assert.rejects(analyzeLink(selected, true, client, job), /captions/);
+  assert.ok(!calls.includes("audio"));
+  const audioJob = job.audio;
+  job.audio = async (r) => {
+    assert.deepEqual(r, range);
+    return audioJob();
+  };
+  const result = await analyzeLink(
+    { ...selected, audioFallback: true },
+    true,
+    client,
+    job,
+  );
+  assert.equal(result.items[0].start, range.startMs + 2000);
+  assert.equal(result.transcript.cues[0][0], range.startMs);
+  assert.equal(result.items[0].end, range.startMs + 3900);
+  assert.equal(result.transcript.provider, "groq");
+});
+test("caption windows validate times, normalize rolling cues and skip missing replay values", () => {
+  assert.equal(parseWindow("", ""), undefined);
+  assert.throws(() => parseWindow("00:20", "00:10"));
+  assert.throws(() => parseWindow("00:00", "01:00:01"));
+  const range = parseWindow("00:01", "00:05");
+  assert.throws(() => sourceSignals({ status: "ok", duration: 2000 }, range));
+  const result = sourceSignals(
+    {
+      status: "ok",
+      duration: 6000,
+      cues: [
+        [500, 3000, "One"],
+        [2200, 6100, "Two"],
+      ],
+      heat: [
+        [0, 2000, 0.5],
+        [0, 4000, 2],
+      ],
+    },
+    range,
+  );
+  assert.deepEqual(result.cues, [
+    [1000, 2200, "One"],
+    [2200, 5000, "Two"],
+  ]);
+  const bars = replayBars(result.heat, 1000, 5000);
+  assert.equal(bars[0], 0.5);
+  assert.equal(bars.at(-1), undefined);
+});
+test("changing the caption range invalidates the analysis checkpoint", async () => {
+  const { client, job } = setup();
+  let probes = 0;
+  job.signals = async () => {
+    probes++;
+    return {
+      status: "ok",
+      duration: 12000,
+      cues: [
+        [0, 1100, "A."],
+        [2000, 3900, "B."],
+        [5000, 6100, "C."],
+        [7000, 8900, "D."],
+      ],
+    };
+  };
+  job.checkpoint = (point) => {
+    job.resume = point;
+  };
+  const a = { ...plan, range: parseWindow("", "00:05") };
+  await analyzeLink(a, true, client, job);
+  const result = await analyzeLink(
+    { ...a, range: parseWindow("00:05", "00:10") },
+    true,
+    client,
+    job,
+  );
+  assert.equal(probes, 2);
+  assert.equal(result.items[0].start, 7000);
 });

@@ -80,7 +80,12 @@ export function EstimateCard({
     </View>
   );
 }
-const stages = ["Periksa model", "Ambil audio", "Transkripsi", "Cari momen"];
+const stages = [
+  "Periksa model",
+  "Caption dan putar ulang",
+  "Siapkan transkrip",
+  "Cari momen",
+];
 export function Processing({
   step,
   message,

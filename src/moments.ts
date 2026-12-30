@@ -1,3 +1,4 @@
+import { replayLevel, type Replay } from "./youtube-signals.ts";
 import { z } from "zod";
 import {
   workspaceBase,
@@ -97,7 +98,12 @@ export function momentDestination({
   }
 }
 
-export function momentBatches(rows: Cue[], target: number, limit: number) {
+export function momentBatches(
+  rows: Cue[],
+  target: number,
+  limit: number,
+  heat: Replay[] = [],
+) {
   const groups: { rows: Cue[]; prompt: string }[] = [];
   const instruction =
     "Select up to " +
@@ -108,9 +114,23 @@ export function momentBatches(rows: Cue[], target: number, limit: number) {
   let cursor = 0;
   while (cursor < rows.length) {
     const start = cursor;
-    let prompt = instruction;
+    let prompt = heat.length
+      ? instruction.replace(
+          "Data rows [index,startMs,endMs,text]",
+          "Use relative replay interest (0-100, null when missing) as a secondary signal only. Prefer coherent, complete highlights. Data rows [index,startMs,endMs,text,replay]",
+        )
+      : instruction;
     while (cursor < rows.length) {
-      const line = JSON.stringify([cursor - start, ...rows[cursor]]) + "\n";
+      const row = rows[cursor];
+      const value = heat.length ? replayLevel(heat, row[0], row[1]) : undefined;
+      const line =
+        JSON.stringify([
+          cursor - start,
+          ...row,
+          ...(heat.length
+            ? [value === undefined ? null : Math.round(value * 100)]
+            : []),
+        ]) + "\n";
       if (prompt.length + line.length > 12000 && cursor > start) break;
       prompt += line;
       cursor++;

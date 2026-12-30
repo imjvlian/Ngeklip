@@ -23,10 +23,12 @@ internal class YoutubeRanges {
     return true
   }
 
-  fun fetch(context: Context, id: String, video: String, start: Long, end: Long, audio: Boolean = false): Map<String, Any> {
+  fun fetch(context: Context, id: String, video: String, start: Long, end: Long, audio: Boolean = false, language: String? = null, section: Boolean = false): Map<String, Any> {
     val job = Job(id)
     fun fail(reason: String) = mapOf("status" to reason)
-    if (!id.matches(Regex("[a-zA-Z0-9_-]{1,80}")) || !validYoutubeRange(video,start,end)) return fail("invalid")
+    if (!id.matches(Regex("[a-zA-Z0-9_-]{1,80}")) ||
+        !(if (section) audio && validYoutubeRange(video,0,1) && start >= 0 &&
+          end in (start+1)..604800000L && end-start <= 3600000 else validYoutubeRange(video,start,end))) return fail("invalid")
     if (!active.compareAndSet(null,job)) return fail("busy")
     val root = File(context.cacheDir, "ngeklip-youtube")
     val work = File(root, UUID.randomUUID().toString())
@@ -49,17 +51,32 @@ internal class YoutubeRanges {
       job.stopped?.let { return fail(it) }
       val file = File(work, if (audio) "speech.m4a" else "segment.mp4")
       val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$video")
-      request.addCommands(if (audio) youtubeAudioArguments(file.absolutePath) else youtubeArguments(start,end,file.absolutePath))
+      if (language != null) {
+        request.addCommands(signalArguments(work,language))
+        // Metadata is printed before caption downloads. A missing track must not lose valid replay data.
+        val attempt = runCatching { YoutubeDL.execute(request,id) }
+        job.stopped?.let { return fail(it) }
+        val result = readSignals(work)
+        if (attempt.isFailure && !result.containsKey("duration") && !result.containsKey("cues"))
+          return fail(youtubeFailure(attempt.exceptionOrNull()?.message.orEmpty()))
+        return result
+      }
+      request.addCommands(when {
+        section -> youtubeSectionAudio(file.absolutePath,start,end)
+        audio -> youtubeAudioArguments(file.absolutePath)
+        else -> youtubeArguments(start,end,file.absolutePath)
+      })
       YoutubeDL.execute(request, id)
       job.stopped?.let { return fail(it) }
       if (!file.isFile || file.length() <= 16) return fail(if (audio) "audio" else "format")
+      if (audio && file.length() > 128L * 1024 * 1024) return fail("audio")
       val reader = MediaMetadataRetriever()
       val duration = try {
         reader.setDataSource(file.path)
         if (reader.extractMetadata(if (audio) MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO else MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return fail("format")
         reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return fail("format")
       } finally { reader.release() }
-      if (duration <= 0 || (if (audio) duration > 3600000 else kotlin.math.abs(duration - (end-start)) > 250)) return fail("duration")
+      if (duration <= 0 || (if (audio && !section) duration > 3600000 else kotlin.math.abs(duration - (end-start)) > 250)) return fail("duration")
       job.stopped?.let { return fail(it) }
       val folder = if (audio) File(context.cacheDir,"ngeklip-speech") else File(context.filesDir,"ngeklip-imports")
       folder.mkdirs()

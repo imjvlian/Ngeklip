@@ -3,8 +3,8 @@ package expo.modules.nativevideo
 internal fun validYoutubeRange(video: String, start: Long, end: Long) =
   video.matches(Regex("[a-zA-Z0-9_-]{11}")) && start >= 0 && end > start && end-start <= 300000
 
+private fun seconds(ms: Long) = "${ms/1000}.${(ms%1000).toString().padStart(3,'0')}"
 internal fun youtubeArguments(start: Long, end: Long, output: String): List<String> {
-  fun seconds(ms: Long) = "${ms/1000}.${(ms%1000).toString().padStart(3,'0')}"
   return listOf("--ignore-config","--no-playlist","--no-cache-dir","--no-progress",
     "--socket-timeout","20","--retries","1","--fragment-retries","1",
     "--match-filter","!is_live & availability = public",
@@ -34,3 +34,11 @@ internal fun youtubeAudioArguments(output: String) = listOf(
   "--match-filter", "!is_live & availability = public & duration <= 3600",
   "--max-filesize", "128M", "-f", "ba[ext=m4a]", "-o", output
 )
+
+internal fun youtubeSectionAudio(output: String, start: Long, end: Long): List<String> {
+  require(start >= 0 && end in (start+1)..604800000L && end-start <= 3600000)
+  return listOf("--ignore-config","--no-playlist","--no-cache-dir","--no-progress",
+    "--socket-timeout","20","--retries","1","--fragment-retries","1",
+    "--match-filter","!is_live & availability = public","--max-filesize","128M",
+    "--download-sections","*${seconds(start)}-${seconds(end)}","-f","ba[ext=m4a]","-o",output)
+}

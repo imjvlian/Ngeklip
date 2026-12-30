@@ -198,13 +198,15 @@ Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya 
 
 ### Dari tautan YouTube ke proyek AI di Android
 
-1. Di **Pengaturan → Penyedia AI**, simpan kunci dan pilih model transkripsi serta analisis momen.
+1. Di **Pengaturan → Penyedia AI**, simpan kunci dan pilih model analisis momen. Model transkripsi diperlukan jika ingin memakai audio saat caption tidak tersedia atau membuat subtitle di editor.
 2. Buka **Beranda → YouTube**, tempel tautan video publik, lalu ketuk **Analisis dengan AI**.
-3. Pilih target durasi (15, 30 atau 60 detik) dan jumlah maksimal (1, 3 atau 5 klip). Tinjau alamat penyedia dan simulasi tarif. Nyatakan bahwa kamu memiliki hak atau izin membuat klip dan mengirim data tersebut, lalu ketuk **Setuju dan analisis**.
+3. Pilih bahasa caption atau biarkan otomatis. Kosongkan waktu untuk video penuh hingga 1 jam. Untuk video panjang, pilih rentang hingga 1 jam dengan format `mm:ss` atau `hh:mm:ss`. Aktifkan izin transkripsi audio bila diperlukan. Pilih target durasi (15, 30 atau 60 detik) dan jumlah maksimal (1, 3 atau 5 klip). Tinjau alamat penyedia dan simulasi tarif. Nyatakan bahwa kamu memiliki hak atau izin membuat klip dan mengirim data tersebut, lalu ketuk **Setuju dan analisis**.
 4. Tetap buka aplikasi. Tinjau waktu, skor dan alasan setiap rekomendasi. Ketuk **Pratinjau** untuk memutar potongan sumber sebelum penambahan subtitle. Perkiraan biaya muncul jika tarif model tersedia. Tagihan akhir ditentukan penyedia.
-5. Pilih hasil yang diinginkan dan ketuk **Impor jadi proyek**. Setiap pilihan menjadi proyek terpisah dengan subtitle yang bisa diedit. Impor memakai kembali video pratinjau yang masih ada di cache.
+5. Pilih hasil yang diinginkan dan ketuk **Impor jadi proyek**. Setiap pilihan menjadi proyek terpisah. Caption YouTube hanya dipakai untuk mencari momen. Untuk membuat subtitle, transkripsikan audio klip dari editor Ngeklip lalu pilih **Auto Caption → Buat subtitle dari transkrip**. Jika analisis sudah menggunakan transkripsi audio Ngeklip, klip memakai bagian transkrip tersebut. Impor memakai kembali video pratinjau yang masih ada di cache.
 
-Analisis menggunakan **audio lengkap** sementara dari YouTube (maksimal 1 jam dan 128 MB). HP mengirim audio per bagian ke penyedia transkripsi, menghapus salinan sementara setelah transkripsi, lalu mengirim teks bertanda waktu ke penyedia analisis. Video diambil per rentang saat pratinjau atau impor. Menutup panel membersihkan pratinjau yang tidak diimpor.
+Aplikasi meminta metadata dan caption bertiming lewat yt-dlp tanpa mengunduh video. Mode otomatis memprioritaskan trek asli bertanda `-orig`, lalu Indonesia dan Inggris. AI menerima teks dan waktu pada rentang terpilih. Saat tersedia, data **Most Replayed** memberi petunjuk tambahan per frasa. Grafik dan nilai 0–100 menunjukkan intensitas relatif pemutaran ulang, bukan jumlah penonton.
+
+Tanpa caption yang dapat dipakai, aplikasi berhenti kecuali pengguna telah mengizinkan transkripsi audio. Pengambilan audio dibatasi hingga 1 jam dan 128 MB. Untuk rentang khusus, waktu hasil tetap mengacu ke video asal. Salinan audio sementara dihapus setelah transkripsi. Video hanya diambil per rentang saat pratinjau atau impor. Menutup panel membersihkan pratinjau yang tidak diimpor.
 
 Jika analisis teks terputus, biarkan panel terbuka. Setujui kembali untuk melanjutkan dari bagian yang gagal tanpa mengirim ulang audio. Mengganti target durasi atau jumlah klip akan mengulang analisis teks. Jika transkripsi belum selesai, percobaan berikutnya mengulang pengambilan audio dan transkripsi. Permintaan yang sudah masuk mungkin tetap ditagih.
 

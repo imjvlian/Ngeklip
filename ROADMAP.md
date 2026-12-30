@@ -356,6 +356,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Verifikasi APK rilis ARM64 lokal dengan tanda tangan debug. Checksum yt-dlp sesuai versi yang dikunci, Python dan FFmpeg tersedia, dan ekstraksi pustaka native aktif.
 - [ ] Uji kuota, batas permintaan dan pembersihan otomatis setelah kegagalan di APK rilis.
 
+## Analisis YouTube · Caption dan Most Replayed
+
+- [x] A · Dahulukan caption bertiming untuk penentuan momen. Minta izin terpisah sebelum beralih ke audio. Subtitle editor hanya memakai transkrip Ngeklip.
+- [x] B · Pilih rentang hingga 1 jam dan pertahankan waktu sumber untuk pratinjau serta impor.
+- [x] C · Tampilkan grafik dan puncak relatif Most Replayed jika tersedia.
+- [x] D · Sertakan minat putar ulang per frasa sebagai petunjuk sekunder. Tetap analisis teks jika data tidak ada.
+- [x] Uji fixture lokal yt-dlp, batas rentang, penggunaan ulang transkrip, dan impor tanpa menyimpan caption YouTube ke trek subtitle.
+- [ ] Verifikasi di HP dengan video publik berizin dan model asli. Periksa ketersediaan caption, sinkronisasi rentang serta grafik.
+
 ## Tahap 22 · Pilihan dan pratinjau klip AI YouTube
 
 - [x] Samakan pilihan durasi 15, 30 atau 60 detik dan batas 1, 3 atau 5 klip dengan panel analisis editor.

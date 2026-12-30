@@ -3,8 +3,15 @@ import { File, Paths } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Switch, Text, View } from "react-native";
+import { AppState, Switch, Text, TextInput, View } from "react-native";
 import { api, errors, accountModels } from "../ai-client";
+import {
+  parseWindow,
+  replayBars,
+  replayLevel,
+  type Signals,
+  type CaptionLanguage,
+} from "../youtube-signals";
 import { clock } from "../clip";
 import { CandidateVideo, previewFiles, removeClip } from "./youtube-preview";
 import { MomentOptions, EstimateCard, Processing } from "./youtube-analysis-ui";
@@ -26,6 +33,17 @@ import { Button, useAppearance } from "./ui";
 import { projectsChanged } from "./use-projects";
 
 const native = requireOptionalNativeModule<{
+  youtubeSignals?: (
+    id: string,
+    video: string,
+    language: CaptionLanguage,
+  ) => Promise<Signals>;
+  youtubeSectionAudio?: (
+    id: string,
+    video: string,
+    start: number,
+    end: number,
+  ) => Promise<Result>;
   youtubeAudio?: (id: string, video: string) => Promise<Result>;
   fetchYoutube: (
     id: string,
@@ -47,6 +65,10 @@ function problem(e: unknown) {
     const code = e.message;
     if (code === "cancelled")
       return "Dibatalkan. Permintaan yang sudah terkirim mungkin tetap ditagih.";
+    if (code === "range")
+      return "Periksa batas waktu video. Pilih rentang maksimal 1 jam.";
+    if (code === "captions")
+      return "Caption bertiming tidak tersedia di rentang ini. Coba bahasa lain atau izinkan transkripsi audio.";
     if (code === "empty") return "Belum ada momen yang bisa diimpor.";
     if (code === "missing")
       return "Pilih ulang model transkripsi dan analisis di Pengaturan.";
@@ -75,6 +97,22 @@ export function YoutubeAiPanel({
   const { s, colors } = useAppearance();
   const db = useSQLiteContext();
   const [{ transcription, analysis }] = useState(preferences);
+  const [language, setLanguage] = useState<CaptionLanguage>("auto");
+  const [audioFallback, setFallback] = useState(false);
+  const [from, setFrom] = useState(""),
+    [to, setTo] = useState("");
+  let range: ReturnType<typeof parseWindow>;
+  let invalid = false;
+  try {
+    range = parseWindow(from, to);
+  } catch {
+    invalid = true;
+  }
+  function resetSource() {
+    resume.current = undefined;
+    approve(false);
+    report("");
+  }
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(3);
   const [step, setStep] = useState(0);
@@ -119,7 +157,9 @@ export function YoutubeAiPanel({
       current.current ||
       progress ||
       !approved ||
-      !transcription ||
+      invalid ||
+      !native?.youtubeSignals ||
+      !native.youtubeSectionAudio ||
       !analysis ||
       !client?.transcribe ||
       !client.analyzeMoments ||
@@ -135,7 +175,16 @@ export function YoutubeAiPanel({
       if (!result) {
         setResuming(!!resume.current);
         const output = await analyzeLink(
-          { ref: video, transcription, analysis, target, limit },
+          {
+            ref: video,
+            transcription,
+            analysis,
+            target,
+            limit,
+            language,
+            range,
+            audioFallback,
+          },
           approved,
           {
             statuses: () => client.statuses(),
@@ -155,7 +204,17 @@ export function YoutubeAiPanel({
               show(message);
               setStep(stage);
             },
-            audio: () => native.youtubeAudio!(id, video.providerVideoId),
+            signals: (lang) =>
+              native.youtubeSignals!(id, video.providerVideoId, lang),
+            audio: (section) =>
+              section
+                ? native.youtubeSectionAudio!(
+                    id,
+                    video.providerVideoId,
+                    section.startMs,
+                    section.endMs,
+                  )
+                : native.youtubeAudio!(id, video.providerVideoId),
             removeAudio: (uri) => {
               const file = new File(
                 Paths.cache,
@@ -234,7 +293,9 @@ export function YoutubeAiPanel({
       <>
         <Text style={s.title}>{count} proyek diimpor</Text>
         <Text style={s.hint}>
-          Klip dan subtitle sudah bisa diedit di tab Proyek.
+          {result?.transcript.provider === "youtube"
+            ? "Buka klip di Proyek. Transkripsikan audio klip di editor, lalu pilih Buat subtitle dari transkrip."
+            : "Klip dan subtitle dari transkrip Ngeklip sudah bisa diedit di tab Proyek."}
         </Text>
         <Button active label="Selesai" onPress={done} />
       </>
@@ -299,6 +360,57 @@ export function YoutubeAiPanel({
             {result.items.length} momen · Target {result.plan.target} detik ·{" "}
             {selected.length} dipilih
           </Text>
+          <View style={s.card}>
+            <Text style={s.label}>
+              {result.transcript.provider === "youtube"
+                ? "Caption YouTube · " + result.transcript.model.slice(8)
+                : "Transkripsi audio · " + result.transcript.model}
+            </Text>
+            <Text style={s.time}>
+              {clock(result.plan.range?.startMs ?? 0)} –{" "}
+              {clock(result.plan.range?.endMs ?? result.transcript.duration)}
+            </Text>
+            {result.heat.length ? (
+              <>
+                <Text style={s.label}>Most Replayed</Text>
+                <View
+                  accessible
+                  accessibilityLabel="Minat putar ulang per bagian video"
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "flex-end",
+                    height: 44,
+                    gap: 2,
+                  }}
+                >
+                  {replayBars(
+                    result.heat,
+                    result.plan.range?.startMs ?? 0,
+                    result.plan.range?.endMs ?? result.transcript.duration,
+                  ).map((v, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        flex: 1,
+                        borderRadius: 2,
+                        height: 3 + 40 * (v ?? 0),
+                        backgroundColor:
+                          v === undefined ? colors.border : colors.accent,
+                      }}
+                    />
+                  ))}
+                </View>
+                <Text style={s.hint}>
+                  Batang tinggi menandai bagian yang lebih sering diputar ulang.
+                  AI tetap menilai konteks percakapan.
+                </Text>
+              </>
+            ) : (
+              <Text style={s.hint}>
+                Most Replayed tidak tersedia. Analisis memakai transkrip saja.
+              </Text>
+            )}
+          </View>
           <Text style={s.hint}>
             Pratinjau mengambil potongan video dan memakai kuota. Klip yang
             sudah tersedia dipakai kembali saat impor.
@@ -338,6 +450,13 @@ export function YoutubeAiPanel({
               <Text style={s.time}>
                 {clock(m.start)} – {clock(m.end)}
               </Text>
+              {replayLevel(result.heat, m.start, m.end) !== undefined && (
+                <Text style={s.time}>
+                  Puncak putar ulang relatif ·{" "}
+                  {Math.round(100 * replayLevel(result.heat, m.start, m.end)!)}
+                  /100
+                </Text>
+              )}
               <Text style={s.hint}>{m.reason}</Text>
               <View style={[s.row, { flexWrap: "wrap" }]}>
                 <Button
@@ -355,8 +474,9 @@ export function YoutubeAiPanel({
           ))}
           <EstimateCard estimate={result.estimate} />
           <Text style={s.hint}>
-            Setiap pilihan disimpan sebagai proyek terpisah dengan subtitle
-            otomatis.
+            {result.transcript.provider === "youtube"
+              ? "Setiap klip menjadi proyek terpisah. Caption YouTube hanya untuk analisis. Buat subtitle dari transkripsi audio klip di editor."
+              : "Setiap klip menjadi proyek dengan subtitle dari transkrip Ngeklip."}
           </Text>
           <Button
             label={"Impor jadi proyek (" + selected.length + ")"}
@@ -365,17 +485,99 @@ export function YoutubeAiPanel({
             onPress={() => void run()}
           />
         </>
-      ) : !native?.youtubeAudio || !api?.transcribe || !api.analyzeMoments ? (
+      ) : !native?.youtubeSignals ||
+        !native.youtubeSectionAudio ||
+        !native.youtubeAudio ||
+        !api?.transcribe ||
+        !api.analyzeMoments ? (
         <Text style={s.hint}>
           Perbarui aplikasi Android agar dapat menganalisis tautan.
         </Text>
-      ) : !transcription || !analysis || !momentDestination(analysis) ? (
+      ) : !analysis || !momentDestination(analysis) ? (
         <Text style={s.hint}>
-          Pilih model Transkripsi dan Analisis momen beserta kunci di Pengaturan
-          → Penyedia AI.
+          Pilih model Analisis momen beserta kunci di Pengaturan → Penyedia AI.
         </Text>
       ) : (
         <>
+          <View style={s.card}>
+            <Text style={s.label}>Rentang analisis</Text>
+            <View style={s.row}>
+              <TextInput
+                accessibilityLabel="Mulai"
+                placeholder="Mulai 00:00"
+                placeholderTextColor={colors.muted}
+                style={[s.input, { flex: 1 }]}
+                value={from}
+                autoCorrect={false}
+                maxLength={12}
+                onChangeText={(v) => {
+                  setFrom(v);
+                  resetSource();
+                }}
+              />
+              <TextInput
+                accessibilityLabel="Selesai"
+                placeholder="Selesai"
+                placeholderTextColor={colors.muted}
+                style={[s.input, { flex: 1 }]}
+                value={to}
+                autoCorrect={false}
+                maxLength={12}
+                onChangeText={(v) => {
+                  setTo(v);
+                  resetSource();
+                }}
+              />
+            </View>
+            <Text style={invalid ? s.error : s.hint}>
+              {invalid
+                ? "Isi waktu selesai setelah mulai. Maksimal 1 jam."
+                : range
+                  ? "Durasi pilihan · " + clock(range.endMs - range.startMs)
+                  : "Kosongkan untuk video penuh hingga 1 jam. Gunakan mm:ss atau hh:mm:ss."}
+            </Text>
+            <Text style={s.label}>Caption YouTube</Text>
+            <View style={[s.row, { flexWrap: "wrap" }]}>
+              {(["auto", "id", "en"] as const).map((l) => (
+                <Button
+                  key={l}
+                  active={l === language}
+                  label={
+                    { auto: "Otomatis", id: "Indonesia", en: "Inggris" }[l]
+                  }
+                  onPress={() => {
+                    setLanguage(l);
+                    resetSource();
+                  }}
+                />
+              ))}
+            </View>
+            <Text style={s.hint}>
+              Caption hanya untuk mencari momen. Jika tersedia, hanya teks,
+              waktu dan data putar ulang dalam rentang yang dikirim ke model
+              analisis.
+            </Text>
+            {transcription ? (
+              <View style={s.row}>
+                <Switch
+                  accessibilityLabel="Izinkan transkripsi audio jika caption tidak tersedia"
+                  value={audioFallback}
+                  onValueChange={(v) => {
+                    setFallback(v);
+                    resetSource();
+                  }}
+                />
+                <Text style={[s.label, { flex: 1 }]}>
+                  Izinkan transkripsi audio jika caption tidak tersedia
+                </Text>
+              </View>
+            ) : (
+              <Text style={s.hint}>
+                Tanpa caption, pilih model transkripsi di Pengaturan untuk
+                memakai audio.
+              </Text>
+            )}
+          </View>
           <MomentOptions
             target={target}
             limit={limit}
@@ -391,23 +593,31 @@ export function YoutubeAiPanel({
           <Text style={s.hint}>
             {resume.current
               ? "Transkrip masih tersedia selama layar ini terbuka. Coba lagi tanpa mengirim ulang audio. Mengubah pilihan akan mengulang analisis teks."
-              : "Ngeklip mengambil audio lengkap dari YouTube. Batas video 1 jam dan audio 128 MB. Salinan sementara dihapus setelah transkripsi."}
+              : "Most Replayed membantu memilih momen jika datanya tersedia."}
           </Text>
           <EstimateCard
             sample
-            estimate={sampleEstimate(transcription, analysis)}
-            resuming={!!resume.current}
+            estimate={sampleEstimate(
+              audioFallback ? transcription : undefined,
+              analysis,
+            )}
+            resuming={!!resume.current || !audioFallback}
           />
-          {!resume.current && (
-            <Text style={s.hint}>
-              Transkripsi audio dapat memakai kredit meski analisis teks gratis.
-            </Text>
+          {audioFallback && transcription && (
+            <>
+              {!resume.current && (
+                <Text style={s.hint}>
+                  Transkripsi audio dapat memakai kredit meski analisis teks
+                  gratis.
+                </Text>
+              )}
+              {transcription.audioChat && (
+                <Text style={s.hint}>{audioNotice(transcription.model)}</Text>
+              )}
+              <Text style={s.label}>Audio · {transcription.model}</Text>
+              <Text style={s.hint}>{speechDestination(transcription)}</Text>
+            </>
           )}
-          {transcription.audioChat && (
-            <Text style={s.hint}>{audioNotice(transcription.model)}</Text>
-          )}
-          <Text style={s.label}>Audio · {transcription.model}</Text>
-          <Text style={s.hint}>{speechDestination(transcription)}</Text>
           <Text style={s.label}>Transkrip dan waktu · {analysis.model}</Text>
           <Text style={s.hint}>{momentDestination(analysis)}</Text>
           {momentDestination(analysis) ===
@@ -430,7 +640,9 @@ export function YoutubeAiPanel({
             />
             <Text style={[s.label, { flex: 1 }]}>
               Saya memiliki hak atau izin untuk mengambil dan membuat klip video
-              ini serta mengirim audio dan transkrip ke penyedia AI di atas.
+              ini serta mengirim{" "}
+              {audioFallback ? "audio bila diperlukan, " : ""}transkrip, waktu
+              dan data putar ulang ke penyedia AI di atas.
             </Text>
           </View>
           <Button
@@ -438,7 +650,7 @@ export function YoutubeAiPanel({
             label={
               resume.current ? "Setuju dan lanjutkan" : "Setuju dan analisis"
             }
-            disabled={!approved}
+            disabled={!approved || invalid}
             onPress={() => void run()}
           />
         </>

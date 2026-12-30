@@ -28,10 +28,19 @@ import {
 } from "./transcript.ts";
 import { buildSubtitles } from "./subtitles.ts";
 import { downloadClips, type Result } from "./youtube-clips.ts";
-import type { VODReference } from "./vod";
+import {
+  sourceSignals,
+  type Signals,
+  type Replay,
+  type CaptionLanguage,
+} from "./youtube-signals.ts";
+import type { VODReference, ClipRange } from "./vod";
 export type AnalysisPlan = {
   ref: VODReference;
-  transcription: ModelChoice;
+  transcription?: ModelChoice;
+  range?: ClipRange;
+  language?: CaptionLanguage;
+  audioFallback?: boolean;
   analysis: ModelChoice;
   target: number;
   limit: number;
@@ -50,18 +59,20 @@ type Client = {
 export class FlowError extends Error {}
 export type Estimate = { speech: number | null; analysis: number | null };
 export function sampleEstimate(
-  transcription: ModelChoice,
+  transcription: ModelChoice | undefined,
   analysis: ModelChoice,
 ): Estimate {
   return {
-    speech: estimateCost(
-      transcription.provider,
-      { id: transcription.model },
-      "transcription",
-      60,
-      0,
-      0,
-    ),
+    speech: transcription
+      ? estimateCost(
+          transcription.provider,
+          { id: transcription.model },
+          "transcription",
+          60,
+          0,
+          0,
+        )
+      : 0,
     analysis: estimateCost(
       analysis.provider,
       { id: analysis.model },
@@ -77,6 +88,7 @@ export type ResumePoint = {
   plan: AnalysisPlan;
   transcript: Transcript;
   speechFee: number | null;
+  heat?: Replay[];
   completed: number;
   candidates: Moment[];
 };
@@ -90,7 +102,8 @@ export async function analyzeLink(
     progress: (message: string, step: number) => void;
     resume?: ResumePoint;
     checkpoint?: (point: ResumePoint) => void;
-    audio: () => Promise<Result>;
+    signals?: (language: CaptionLanguage) => Promise<Signals>;
+    audio: (range?: ClipRange) => Promise<Result>;
     removeAudio: (uri: string) => void;
   },
 ) {
@@ -99,12 +112,25 @@ export async function analyzeLink(
   };
   check();
   const { transcription, analysis } = plan;
-  const speechUrl = speechDestination(transcription),
-    textUrl = momentDestination(analysis);
+  const textUrl = momentDestination(analysis);
+  const range = plan.range,
+    offset = range?.startMs ?? 0;
+  if (
+    range &&
+    (!Number.isSafeInteger(offset) ||
+      !Number.isSafeInteger(range.endMs) ||
+      offset < 0 ||
+      range.endMs <= offset ||
+      range.endMs - offset > 3600000 ||
+      range.endMs > 604800000)
+  )
+    throw new FlowError("range");
   if (!textUrl) throw new FlowError("missing");
   async function verify(task: Task) {
     check();
-    const { provider, model } = plan[task];
+    const choice = plan[task];
+    if (!choice) throw new FlowError("missing");
+    const { provider, model } = choice;
     const status = provider.startsWith("custom:")
       ? await client.customStatus(provider)
       : (await client.statuses())[provider];
@@ -114,19 +140,19 @@ export async function analyzeLink(
     check();
     if (result.status !== "ok") throw new FlowError(result.status);
     const entry = result.models.find(
-      (m) => m.id === model && m.route === plan[task].route,
+      (m) => m.id === model && m.route === choice.route,
     );
     if (
       entry &&
-      plan[task].freeOnly &&
+      choice.freeOnly &&
       describeModel(provider, entry, task).price !== "Gratis"
     )
       throw new FlowError("priceChanged");
     if (
       !entry ||
-      entry.protocol !== plan[task].protocol ||
+      entry.protocol !== choice.protocol ||
       (task === "transcription" &&
-        usesAudioChat(provider, entry) !== !!plan[task].audioChat) ||
+        usesAudioChat(provider, entry) !== !!choice.audioChat) ||
       !describeModel(provider, entry, task).supported
     )
       throw new FlowError("missing");
@@ -137,19 +163,68 @@ export async function analyzeLink(
   const reuse =
     previous &&
     previous.plan.ref.canonicalUrl === plan.ref.canonicalUrl &&
-    previous.plan.transcription.provider === transcription.provider &&
-    previous.plan.transcription.route === transcription.route &&
-    previous.plan.transcription.audioChat === transcription.audioChat &&
-    previous.plan.transcription.protocol === transcription.protocol &&
-    previous.plan.transcription.model === transcription.model
+    previous.plan.range?.startMs === range?.startMs &&
+    previous.plan.range?.endMs === range?.endMs &&
+    previous.plan.language === plan.language &&
+    (previous.transcript.provider === "youtube" ||
+      (plan.audioFallback !== false &&
+        previous.plan.transcription?.provider === transcription?.provider &&
+        previous.plan.transcription?.route === transcription?.route &&
+        previous.plan.transcription?.model === transcription?.model &&
+        previous.plan.transcription?.audioChat === transcription?.audioChat &&
+        previous.plan.transcription?.protocol === transcription?.protocol))
       ? previous
       : undefined;
-  const speech = reuse ? undefined : await verify("transcription");
   const model = await verify("analysis");
-  async function transcribe(speech: Model) {
+  let heat: Replay[] = reuse?.heat ?? [];
+  async function obtainTranscript() {
+    check();
+    if (job.signals) {
+      job.progress("Memeriksa caption dan Most Replayed…", 2);
+      const data = await job.signals(plan.language ?? "auto");
+      check();
+      if (data.status === "ok") {
+        let source;
+        try {
+          source = sourceSignals(data, range);
+        } catch {
+          throw new FlowError("range");
+        }
+        heat = source.heat;
+        if (source.cues.length) {
+          if (
+            source.cues.length > 40000 ||
+            JSON.stringify(source.cues).length > 550000
+          )
+            throw new FlowError("large");
+          if (!range && source.duration > 3600000) throw new FlowError("range");
+          job.progress("Menyiapkan caption YouTube…", 3);
+          return {
+            transcript: transcriptSchema.parse({
+              provider: "youtube",
+              model: "caption-" + source.language,
+              timeline: plan.ref.canonicalUrl,
+              duration: source.duration,
+              timing: "segment",
+              cues: source.cues,
+            }),
+            speechFee: 0,
+          };
+        }
+      } else if (
+        plan.audioFallback !== true ||
+        !["format", "failed", "network", "timeout"].includes(data.status)
+      )
+        throw new FlowError("yt-" + data.status);
+      if (!plan.audioFallback) throw new FlowError("captions");
+    }
+    if (!transcription || plan.audioFallback === false)
+      throw new FlowError("captions");
+    const speech = await verify("transcription");
+    const speechUrl = speechDestination(transcription);
     check();
     job.progress("Mengambil audio YouTube…", 2);
-    const file = await job.audio();
+    const file = await job.audio(range);
     if (
       file.status !== "ok" ||
       !file.uri ||
@@ -157,12 +232,16 @@ export async function analyzeLink(
     )
       throw new FlowError("yt-" + file.status);
     const cues: Cue[] = [];
-    const duration = file.duration ?? 0;
+    const original = file.duration ?? 0;
+    const duration = range
+      ? Math.min(original, range.endMs - offset)
+      : original;
     let speechFee: number | null = null;
     const kinds = new Set<Reply["timing"]>();
     try {
       check();
       if (
+        (range && Math.abs(original - (range.endMs - offset)) > 250) ||
         !Number.isSafeInteger(duration) ||
         duration <= 0 ||
         duration > 3600000
@@ -203,7 +282,10 @@ export async function analyzeLink(
         if (result.status === "credit") throw new FlowError("speechCredit");
         if (result.status === "silent") continue;
         if (result.status !== "ok") throw new FlowError(result.status);
-        const batch = timedCues(p, result.rows);
+        const batch = timedCues(
+          { ...p, offset: p.offset + offset },
+          result.rows,
+        );
         size += JSON.stringify(batch).length;
         if (size > 550000 || batch.length + cues.length > 40000)
           throw new FlowError("large");
@@ -218,16 +300,16 @@ export async function analyzeLink(
       provider: transcription.provider,
       model: transcription.model,
       timeline: plan.ref.canonicalUrl,
-      duration,
+      duration: duration + offset,
       cues,
       timing: kinds.size > 1 ? "mixed" : [...kinds][0],
     });
     return { transcript, speechFee };
   }
-  const { transcript, speechFee } = reuse ?? (await transcribe(speech!));
+  const { transcript, speechFee } = reuse ?? (await obtainTranscript());
   check();
   const { duration, cues } = transcript;
-  const batches = momentBatches(phrases(cues), plan.target, plan.limit);
+  const batches = momentBatches(phrases(cues), plan.target, plan.limit, heat);
   const estimate: Estimate = {
     speech: speechFee,
     analysis: momentCost(analysis.provider, model, batches),
@@ -248,6 +330,7 @@ export async function analyzeLink(
       plan,
       transcript,
       speechFee,
+      heat,
       completed: i,
       candidates: [...candidates],
     });
@@ -275,12 +358,13 @@ export async function analyzeLink(
       plan,
       transcript,
       speechFee,
+      heat,
       completed: 0,
       candidates: [],
     });
     throw new FlowError("empty");
   }
-  return { plan, transcript, items, estimate };
+  return { plan, transcript, items, estimate, heat };
 }
 export type LinkResult = Awaited<ReturnType<typeof analyzeLink>>;
 export async function importMoments(
@@ -334,6 +418,10 @@ function captionedProject(
   m: Moment,
   model: ModelChoice,
 ) {
+  const aiOrigin = { provider: model.provider, model: model.model, ...m };
+  // YouTube captions are an analysis aid only. Auto Caption consumes app-generated speech.
+  if (original.provider === "youtube")
+    return projectSchema.parse({ ...doc, aiOrigin });
   const { duration, timeline } = speechPlan(doc);
   const cues = original.cues.flatMap(([a, b, text]) => {
     const start = Math.max(0, a - m.start),
@@ -350,6 +438,6 @@ function captionedProject(
     ...doc,
     transcript,
     subtitles: buildSubtitles(transcript),
-    aiOrigin: { provider: model.provider, model: model.model, ...m },
+    aiOrigin,
   });
 }
