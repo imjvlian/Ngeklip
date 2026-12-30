@@ -199,8 +199,8 @@ export default function Settings() {
           }
         >
           <Text style={s.hint}>
-            Pilihan disimpan di perangkat. Ekspor ke galeri masih dalam
-            pengembangan.
+            Pilihan awal untuk ekspor di aplikasi Android Ngeklip. Kamu bisa
+            mengubahnya saat mengekspor video.
           </Text>
           <Options
             title="Resolusi vertikal 9:16"

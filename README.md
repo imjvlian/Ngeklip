@@ -46,7 +46,7 @@ Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perint
 
 - Ubah nama profil lokal dan tema tanpa akun. Koneksi akun, kunci AI dan pembelian belum aktif.
 - Pilih buffer pemutar Hemat (8 MiB), Seimbang (16 MiB) atau Lancar (32 MiB). Perubahan berlaku saat editor dibuka kembali.
-- Simpan pilihan resolusi, frame rate dan bitrate untuk ekspor mendatang. Renderer belum terhubung.
+- Simpan preferensi resolusi, batas FPS dan bitrate untuk ekspor Android.
 - Buka Penyimpanan untuk melihat jumlah proyek, ukuran salinan impor, cache pemutar dan ruang kosong. Mengosongkan unduhan demo tidak menghapus proyek, suka atau favorit.
 
 ### Tema
@@ -63,6 +63,12 @@ Pakai Node.js 24 dan Expo Go yang mendukung SDK 58. Jalankan `npm ci` lalu `npm 
 4. Gunakan **Belah klip** untuk memisahkan bagian video pada posisi putar. Di **Teks**, tambahkan dan pilih lapisan, geser batas waktu tampil, lalu geser, cubit atau putar teks langsung di kanvas. Simpan sebagai template mengambil gaya lapisan terpilih.
 5. Editor menyimpan perubahan ke proyek yang sama setelah 1,2 detik tanpa edit. **Urungkan** dan **Ulangi** menyimpan hingga 40 langkah selama editor terbuka. **Buang perubahan** hanya membatalkan edit yang belum tersimpan. Simpan proyek dan buka kembali dari beranda. Proyek hanya tersedia di aplikasi yang menyimpannya. Expo Go dan APK pengembangan memiliki penyimpanan terpisah.
 
+## Ekspor ke galeri
+
+Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
+
+Buka **Editor → Ekspor**, pilih 720p atau 1080p, batas 24/30/60 fps dan bitrate otomatis atau 4/8/12 Mbps. Ketuk **Simpan ke galeri** dan biarkan aplikasi terbuka. Perangkat menentukan konfigurasi encoder yang tersedia. FPS sumber yang lebih rendah tidak dinaikkan secara sintetis. Mulai dengan 720p pada HP kelas menengah. Di Android 10 atau lebih baru, hasil disimpan di **Movies/Ngeklip**. Ekspor tautan langsung dapat memakai data hingga sebesar video sumber.
+
 Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal meminta 12 byte pertama dan memeriksa status 206, rentang, ukuran, jenis media serta header ftyp. Jika server mengabaikan Range atau mengalihkan permintaan, pilih tautan langsung lain atau impor video dari galeri. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
 
 ## Progres terhadap spesifikasi
@@ -71,8 +77,8 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | --- | --- | --- |
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, ekstraksi audio, segmen sesuai timestamp dan cache |
-| Render | Belum tersedia | Media3 Transformer, fallback FFmpeg, pemilihan mesin, antrean serial, pemulihan, ekspor galeri dan pembersihan |
-| Editor | Pratinjau 9:16, satu rentang dan teks, simpan dan buka proyek | Timeline multi-track, duplikasi layer dengan aset bersama, audio, gambar, caption bertiming, split, transform, transisi, keyframe, undo/redo dan seluruh tahap lanjutan di §6 |
+| Render | Media3, H.264/AAC, progres, pembatalan dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo | Beberapa sumber video, duplikasi layer video, audio, gambar, transisi, keyframe dan tahap lanjutan di §6 |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |

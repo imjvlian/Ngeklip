@@ -1,0 +1,67 @@
+import { requireOptionalNativeModule } from "expo";
+import { Asset } from "expo-asset";
+import { PermissionsAndroid, Platform } from "react-native";
+import { demo, localSource, projectSchema, type ProjectDocument } from "./clip";
+import { playbackSource } from "./gallery";
+import { textLayers } from "./presets";
+import type { Preferences } from "./preferences";
+import { sections } from "./timeline";
+
+export type ExportSettings = Pick<
+  Preferences,
+  "resolution" | "fps" | "bitrate"
+>;
+export type ExportStatus = {
+  state: "idle" | "running" | "error" | "cancelled" | "done";
+  progress: number;
+  uri?: string;
+  error?: string;
+};
+export const engine = requireOptionalNativeModule<{
+  startExport: (json: string) => Promise<void>;
+  exportStatus: () => Promise<ExportStatus>;
+  cancelExport: () => Promise<void>;
+}>("NativeVideo");
+
+export async function startExport(
+  project: ProjectDocument,
+  settings: ExportSettings,
+) {
+  if (!engine?.startExport)
+    throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
+  const doc = projectSchema.parse(project);
+  if (Platform.OS === "android" && Platform.Version < 29) {
+    const permission = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+    );
+    if (permission !== "granted")
+      throw new Error(
+        "Izinkan penyimpanan agar video bisa disimpan ke galeri.",
+      );
+  }
+  let uri = doc.uri;
+  if (uri === demo) {
+    const asset = await Asset.fromModule(
+      require("../assets/senja.mp4"),
+    ).downloadAsync();
+    if (!asset.localUri) throw new Error("Video Senja gagal dimuat.");
+    uri = asset.localUri;
+  } else if (localSource.safeParse(uri).success) uri = playbackSource(uri);
+  await engine.startExport(
+    JSON.stringify({
+      uri,
+      start: doc.start,
+      end: doc.end,
+      duration: doc.duration,
+      fit: doc.fit,
+      layers: textLayers(doc),
+      segments: sections(doc),
+      resolution: settings.resolution,
+      fps: Number(settings.fps),
+      bitrate:
+        settings.bitrate === "Otomatis"
+          ? 0
+          : parseInt(settings.bitrate, 10) * 1000000,
+    }),
+  );
+}

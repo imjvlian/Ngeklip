@@ -8,7 +8,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 1. Uji **Coba editor** di HP 6–8 GB RAM. Periksa keterbacaan teks, keyboard, respons garis waktu, dan pemulihan proyek.
 2. Validasi pemilihan rentang MP4 dengan dan tanpa HTTP Range.
-3. Ekspor satu klip 9:16 dengan teks. Bandingkan bingkai, posisi teks, waktu potong, dan sinkronisasi audio dengan pratinjau.
+3. Perluas uji ekspor 9:16 ke video galeri dengan audio. Bandingkan bingkai, posisi teks, waktu potong, dan sinkronisasi audio dengan pratinjau.
 
 ## Fase 0 · Fondasi
 
@@ -110,13 +110,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Fase 2 · Render dan galeri
 
-- [ ] Buat jalur Media3 Transformer untuk potong, crop, skala, teks dan ekspor H.264/AAC.
+- [x] Buat jalur Media3 Transformer untuk potong, crop, skala, teks dan ekspor H.264/AAC.
 - [ ] Tentukan kemampuan tiap mesin, integrasikan fallback FFmpeg dan inventarisasikan lisensi codec.
-- [ ] Simpan hasil melalui MediaStore dan pastikan video dapat diputar dari galeri.
-- [ ] Tampilkan progres, pembatalan, kegagalan serta opsi mencoba ulang.
+- [x] Simpan hasil melalui MediaStore. Uji Senja di OPPO CPH2387 dengan dua bagian dan dua teks bergantian. Android memutar MP4 720 × 1280 berdurasi 4,96 detik untuk pilihan 5 detik.
+- [ ] Uji ketepatan durasi, audio sumber, 1080p, video panjang dan perangkat kedua.
+- [x] Tampilkan progres, pembatalan, kegagalan serta opsi mencoba ulang.
 - [ ] Jalankan antrean render serial. Simpan status dan titik pemulihan di SQLite.
 - [ ] Uji WorkManager dan layanan latar depan sesuai jenis pekerjaan. Pulihkan proses yang dihentikan dari tahap aman.
-- [ ] Bersihkan berkas sementara setelah berhasil, gagal atau dibatalkan tanpa menghapus hasil ekspor.
+- [x] Bersihkan berkas sementara saat render selesai, gagal atau dibatalkan. Uji pembatalan Senja tanpa menambah berkas galeri.
+- [ ] Periksa sisa berkas jika proses Android dihentikan paksa.
 
 ## Fase 3 · Editor
 

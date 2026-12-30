@@ -1,3 +1,4 @@
+import { ExportSheet } from "./export-sheet";
 import { editorHistory, initialHistory } from "../history";
 import { SegmentControls } from "./segments";
 import { playbackTime, clipDuration, normalizeTrim } from "../timeline";
@@ -87,6 +88,7 @@ export default function Editor({
       ),
     );
   }
+  const [exporting, setExporting] = useState(false);
   const [makingTemplate, setMakingTemplate] = useState(false);
   const [info, setInfo] = useState("");
   const [fileSize] = useState(() =>
@@ -231,11 +233,16 @@ export default function Editor({
           disabled={saving || store.writing}
           onPress={goBack}
         />
-        <Text style={[s.label, { flexGrow: 1, textAlign: "center" }]}>
-          9:16
-        </Text>
         <Button
+          label="Ekspor"
           active
+          disabled={!ready || saving || status === "error"}
+          onPress={() => {
+            player.pause();
+            setExporting(true);
+          }}
+        />
+        <Button
           label="Simpan proyek"
           disabled={!ready || saving || store.writing || status === "error"}
           onPress={save}
@@ -371,6 +378,7 @@ export default function Editor({
           </>
         )}
       </ScrollView>
+      {exporting && <ExportSheet doc={doc} close={() => setExporting(false)} />}
       {makingTemplate && (
         <TemplateForm
           seed={active}

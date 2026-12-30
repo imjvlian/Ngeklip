@@ -2,13 +2,24 @@ package expo.modules.nativevideo
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.functions.Queues
+import androidx.media3.common.util.UnstableApi
 import java.net.URL
 import java.net.SocketTimeoutException
 import javax.net.ssl.HttpsURLConnection
 
+@UnstableApi
 class NativeVideoModule : Module() {
+  private val exporter = VideoExport()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    AsyncFunction("startExport") { request: String ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      exporter.start(context, request)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("exportStatus") { exporter.status() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("cancelExport") { exporter.cancel() }.runOnQueue(Queues.MAIN)
+    OnDestroy { exporter.dispose() }
     AsyncFunction("probeRange") { uri: String ->
       val connection = URL(uri).openConnection() as HttpsURLConnection
       try {
