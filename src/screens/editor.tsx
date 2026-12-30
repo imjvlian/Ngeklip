@@ -1,3 +1,5 @@
+import { LayerControls, TextOverlays } from "./layer-controls";
+
 import { saveCover } from "../covers";
 import { inspectTracks } from "../video-info";
 import { CaptionControls } from "./caption-controls";
@@ -5,7 +7,12 @@ import { TemplateForm } from "./template-form";
 import { bufferFor, formatSpace } from "../preferences";
 import { usePreferences } from "../preferences-store";
 import { ClipCanvas } from "./clip-canvas";
-import { applyPreset, type CaptionStyle } from "../presets";
+import {
+  applyPreset,
+  textLayers,
+  layerPatch,
+  type CaptionStyle,
+} from "../presets";
 import { Timeline } from "./timeline";
 import { useEvent, useEventListener } from "expo";
 import { useSQLiteContext } from "expo-sqlite";
@@ -63,6 +70,18 @@ export default function Editor({
           duration: 0,
         },
   );
+  const [selected, select] = useState("");
+  const layers = textLayers(doc);
+  const active = layers.find((layer) => layer.id === selected) ?? layers[0];
+  function editText(patch: Partial<CaptionStyle>) {
+    change(
+      layerPatch(
+        layers.map((layer) =>
+          layer.id === active?.id ? { ...layer, ...patch } : layer,
+        ),
+      ),
+    );
+  }
   const [makingTemplate, setMakingTemplate] = useState(false);
   const [info, setInfo] = useState("");
   const [fileSize] = useState(() =>
@@ -133,6 +152,11 @@ export default function Editor({
       duration,
       start,
       end: Math.min(original?.end ?? duration, duration),
+      layers: doc.layers?.map((l) => ({
+        ...l,
+        start: Math.min(l.start, duration - 1),
+        end: Math.min(l.end, duration),
+      })),
     });
     player.currentTime = start / 1000;
     setDirty(!!original && !!preset);
@@ -185,7 +209,20 @@ export default function Editor({
       >
         <ClipCanvas
           doc={doc}
-          change={ready && tab === "Teks" ? change : undefined}
+          hideCaption
+          overlays={
+            ready ? (
+              <TextOverlays
+                player={player}
+                doc={doc}
+                layers={layers}
+                active={active}
+                select={select}
+                change={change}
+                editing={tab === "Teks"}
+              />
+            ) : null
+          }
         >
           <VideoView
             player={player}
@@ -238,15 +275,27 @@ export default function Editor({
                 )}
                 {tab === "Teks" && (
                   <>
-                    <CaptionControls doc={doc} change={change} />
-                    <Button
-                      icon="layers-outline"
-                      label="Simpan sebagai template"
-                      onPress={() => {
-                        player.pause();
-                        setMakingTemplate(true);
-                      }}
+                    <LayerControls
+                      player={player}
+                      doc={doc}
+                      layers={layers}
+                      active={active}
+                      select={select}
+                      change={change}
                     />
+                    {active && (
+                      <>
+                        <CaptionControls doc={active} change={editText} />
+                        <Button
+                          icon="layers-outline"
+                          label="Simpan sebagai template"
+                          onPress={() => {
+                            player.pause();
+                            setMakingTemplate(true);
+                          }}
+                        />
+                      </>
+                    )}
                   </>
                 )}
               </View>
@@ -256,7 +305,7 @@ export default function Editor({
       </ScrollView>
       {makingTemplate && (
         <TemplateForm
-          seed={doc}
+          seed={active}
           close={() => setMakingTemplate(false)}
           saved={() => {
             setMakingTemplate(false);

@@ -2,15 +2,22 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { VideoPlayer, VideoThumbnail } from "expo-video";
 import { memo, useEffect, useRef, useState } from "react";
-import { StyleSheet, View, type GestureResponderEvent } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+} from "react-native";
 import { clock, demo, localSource, type ProjectDocument } from "../clip";
 import {
   dragTarget,
   dragTime,
   sampleTimes,
   type DragTarget,
+  type Segment,
+  windowStart,
 } from "../timeline";
-import { brand, useAppearance } from "./ui";
+import { brand, Button, useAppearance } from "./ui";
 
 const gutter = 20;
 const height = 54;
@@ -86,9 +93,10 @@ const Frames = memo(function Frames({
 
 type Props = {
   player: VideoPlayer;
-  doc: ProjectDocument;
+  doc: ProjectDocument & { segments?: Segment[] };
   now: number;
   trim: boolean;
+  compact?: boolean;
   seek: (ms: number) => void;
   change: (patch: Partial<ProjectDocument>) => void;
 };
@@ -99,14 +107,37 @@ type Drag = {
   lastSeek: number;
 };
 
-export function Timeline({ player, doc, now, trim, seek, change }: Props) {
-  const { colors } = useAppearance();
-  const [width, setWidth] = useState(1);
+export function Timeline({
+  player,
+  doc,
+  now,
+  trim,
+  compact = false,
+  seek,
+  change,
+}: Props) {
+  const { colors, s } = useAppearance();
+  const [viewport, setViewport] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const [start, setStart] = useState(0);
+  const span = doc.duration / zoom;
+  const width = viewport * zoom;
+  const offset = (width * start) / doc.duration;
+  const segments = doc.segments;
   const drag = useRef<Drag | null>(null);
   const [preview, setPreview] = useState<{
     target: DragTarget;
     ms: number;
   } | null>(null);
+  useEffect(() => {
+    if (drag.current) return;
+    if (now < start || now > start + span)
+      setStart(windowStart(now, doc.duration, zoom));
+  }, [now, start, span, doc.duration, zoom]);
+  function magnify(value: number) {
+    setZoom(value);
+    setStart(windowStart(now, doc.duration, value));
+  }
   const position = (ms: number) => (width * ms) / doc.duration;
   const left = position(preview?.target === "start" ? preview.ms : doc.start);
   const right = position(preview?.target === "end" ? preview.ms : doc.end);
@@ -135,7 +166,7 @@ export function Timeline({ player, doc, now, trim, seek, change }: Props) {
     setPreview(null);
   }
   function begin(event: GestureResponderEvent) {
-    const x = event.nativeEvent.locationX - gutter;
+    const x = event.nativeEvent.locationX - gutter + offset;
     const target = dragTarget(x, width, doc, trim);
     const origin =
       target === "playhead" ? (x * doc.duration) / width : doc[target];
@@ -149,120 +180,204 @@ export function Timeline({ player, doc, now, trim, seek, change }: Props) {
     return true;
   }
   return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel="Posisi video"
-      accessibilityValue={{
-        min: 0,
-        max: doc.duration,
-        now: time,
-        text: clock(time),
-      }}
-      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-      onAccessibilityAction={(e) =>
-        seek(time + (e.nativeEvent.actionName === "increment" ? 100 : -100))
-      }
-      onLayout={(e) =>
-        setWidth(Math.max(1, e.nativeEvent.layout.width - 2 * gutter))
-      }
-      onStartShouldSetResponder={() => true}
-      onResponderGrant={begin}
-      onResponderMove={(e) => update(e)}
-      onResponderRelease={(e) => update(e, true)}
-      onResponderTerminationRequest={() => false}
-      onResponderTerminate={() => {
-        drag.current = null;
-        setPreview(null);
-      }}
-      style={{
-        height: height + 18,
-        justifyContent: "center",
-        paddingHorizontal: gutter,
-      }}
-    >
-      <View pointerEvents="none" style={{ height }}>
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            { overflow: "hidden", borderRadius: trim ? 0 : 6 },
-          ]}
-        >
-          <Frames
-            player={player}
-            duration={doc.duration}
-            enabled={doc.uri === demo || localSource.safeParse(doc.uri).success}
+    <View style={{ gap: 6 }}>
+      {trim && !compact && (
+        <View style={[s.row, { gap: 6 }]}>
+          <Button
+            label="−"
+            icon="search-outline"
+            onPress={() => magnify(zoom / 2)}
+            disabled={zoom <= 1}
           />
-          <View style={[styles.shade, { left: 0, width: left }]} />
-          <View style={[styles.shade, { right: 0, width: width - right }]} />
+          <Text style={s.time}>{zoom}×</Text>
+          <Button
+            label="+"
+            icon="search-outline"
+            onPress={() => magnify(zoom * 2)}
+            disabled={zoom >= 8}
+          />
+          {zoom > 1 && (
+            <>
+              <Button
+                label="‹"
+                disabled={start <= 0}
+                onPress={() => seek(Math.round(Math.max(0, start - span / 2)))}
+              />
+              <Button
+                label="›"
+                disabled={start + span >= doc.duration}
+                onPress={() =>
+                  seek(Math.round(Math.min(doc.duration, start + 1.5 * span)))
+                }
+              />
+            </>
+          )}
+        </View>
+      )}
+      {zoom > 1 && (
+        <Text style={[s.time, { textAlign: "center" }]}>
+          {clock(Math.round(start))} – {clock(Math.round(start + span))}
+        </Text>
+      )}
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Posisi video"
+        accessibilityValue={{
+          min: 0,
+          max: doc.duration,
+          now: time,
+          text: clock(time),
+        }}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(e) =>
+          seek(time + (e.nativeEvent.actionName === "increment" ? 100 : -100))
+        }
+        onLayout={(e) =>
+          setViewport(Math.max(1, e.nativeEvent.layout.width - 2 * gutter))
+        }
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={begin}
+        onResponderMove={(e) => update(e)}
+        onResponderRelease={(e) => update(e, true)}
+        onResponderTerminationRequest={() => false}
+        onResponderTerminate={() => {
+          drag.current = null;
+          setPreview(null);
+        }}
+        style={{
+          height: height + 18,
+          justifyContent: "center",
+          paddingHorizontal: gutter,
+          overflow: "hidden",
+        }}
+      >
+        <View
+          pointerEvents="none"
+          style={{ height, width, transform: [{ translateX: -offset }] }}
+        >
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { overflow: "hidden", borderRadius: trim ? 0 : 6 },
+            ]}
+          >
+            {compact ? (
+              <LinearGradient
+                colors={brand.gradient}
+                style={StyleSheet.absoluteFill}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              />
+            ) : (
+              <Frames
+                player={player}
+                duration={doc.duration}
+                enabled={
+                  doc.uri === demo || localSource.safeParse(doc.uri).success
+                }
+              />
+            )}
+            {segments?.map((part, i) => {
+              const previous = segments[i - 1]?.end ?? doc.start;
+              const gap = position(part.start - previous);
+              return (
+                <View
+                  key={part.start}
+                  style={{
+                    position: "absolute",
+                    left: position(previous),
+                    height,
+                    width: Math.max(2, gap),
+                    backgroundColor: gap > 0 ? "#100C19E8" : "#FFB18F",
+                    borderRightWidth: 2,
+                    borderColor: "#FFB18F",
+                  }}
+                />
+              );
+            })}
+            {segments?.length && segments[segments.length - 1].end < doc.end ? (
+              <View
+                style={{
+                  position: "absolute",
+                  left: position(segments[segments.length - 1].end),
+                  height,
+                  width: position(doc.end - segments[segments.length - 1].end),
+                  backgroundColor: "#100C19E8",
+                }}
+              />
+            ) : null}
+            <View style={[styles.shade, { left: 0, width: left }]} />
+            <View style={[styles.shade, { right: 0, width: width - right }]} />
+            <View
+              style={{
+                position: "absolute",
+                left,
+                width: right - left,
+                height,
+                borderColor: brand.pink,
+                borderTopWidth: 3,
+                borderBottomWidth: 3,
+              }}
+            />
+          </View>
+          {trim &&
+            (["start", "end"] as const).map((target) => (
+              <View
+                key={target}
+                style={[
+                  styles.handle,
+                  target === "start"
+                    ? {
+                        left: left - gutter,
+                        borderTopLeftRadius: 7,
+                        borderBottomLeftRadius: 7,
+                      }
+                    : {
+                        left: right,
+                        borderTopRightRadius: 7,
+                        borderBottomRightRadius: 7,
+                      },
+                  {
+                    backgroundColor:
+                      preview?.target === target ? "white" : brand.pink,
+                  },
+                ]}
+              >
+                <View
+                  style={{
+                    width: 3,
+                    height: 20,
+                    borderRadius: 2,
+                    backgroundColor: "#45102D",
+                  }}
+                />
+              </View>
+            ))}
           <View
             style={{
               position: "absolute",
-              left,
-              width: right - left,
-              height,
-              borderColor: brand.pink,
-              borderTopWidth: 3,
-              borderBottomWidth: 3,
-            }}
-          />
-        </View>
-        {trim &&
-          (["start", "end"] as const).map((target) => (
-            <View
-              key={target}
-              style={[
-                styles.handle,
-                target === "start"
-                  ? {
-                      left: left - gutter,
-                      borderTopLeftRadius: 7,
-                      borderBottomLeftRadius: 7,
-                    }
-                  : {
-                      left: right,
-                      borderTopRightRadius: 7,
-                      borderBottomRightRadius: 7,
-                    },
-                {
-                  backgroundColor:
-                    preview?.target === target ? "white" : brand.pink,
-                },
-              ]}
-            >
-              <View
-                style={{
-                  width: 3,
-                  height: 20,
-                  borderRadius: 2,
-                  backgroundColor: "#45102D",
-                }}
-              />
-            </View>
-          ))}
-        <View
-          style={{
-            position: "absolute",
-            left: position(time) - 2,
-            top: -6,
-            bottom: -6,
-            width: 4,
-            backgroundColor: "white",
-            borderWidth: 1,
-            borderColor: "#271335",
-            borderRadius: 3,
-          }}
-        >
-          <View
-            style={{
-              alignSelf: "center",
-              top: -3,
-              width: 12,
-              height: 8,
+              left: position(time) - 2,
+              top: -6,
+              bottom: -6,
+              width: 4,
+              backgroundColor: "white",
+              borderWidth: 1,
+              borderColor: "#271335",
               borderRadius: 3,
-              backgroundColor: colors.text,
             }}
-          />
+          >
+            <View
+              style={{
+                alignSelf: "center",
+                top: -3,
+                width: 12,
+                height: 8,
+                borderRadius: 3,
+                backgroundColor: colors.text,
+              }}
+            />
+          </View>
         </View>
       </View>
     </View>

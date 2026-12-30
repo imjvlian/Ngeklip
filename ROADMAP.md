@@ -141,7 +141,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Gunakan dokumen editor berversi dengan validasi Zod, autosave dan riwayat undo/redo.
 - [ ] Buat timeline multi-track dengan beberapa klip, split, trim dan pengaturan urutan layer.
 - [ ] Duplikasi layer video dengan referensi aset yang sama, transformasi independen dan audio duplikat dibisukan secara default.
-- [ ] Tambahkan track audio, pengaturan volume, gambar, beberapa teks dan caption bertiming.
+- [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
+- [ ] Tambahkan track audio, pengaturan volume dan gambar.
 - [ ] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
 - [ ] Cocokkan komposisi pratinjau dengan hasil ekspor, termasuk saat beberapa video aktif.
 

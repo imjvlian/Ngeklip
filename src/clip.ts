@@ -57,9 +57,19 @@ export const templateSchema = z.strictObject({
   }),
 });
 
+const layerSchema = z.object({
+  ...captionFields,
+  caption: z.string().max(80),
+  id: z.string().min(1).max(64),
+  start: z.int().nonnegative(),
+  end: z.int().positive(),
+});
+export type TextLayer = z.infer<typeof layerSchema>;
+
 export const projectSchema = z
   .object({
     uri: z.union([z.literal(demo), localSource, source]),
+    layers: z.array(layerSchema).max(32).optional(),
     fileName: z.string().max(255).optional(),
     start: z.int().nonnegative(),
     end: z.int().positive(),
@@ -68,7 +78,13 @@ export const projectSchema = z
     fit: z.enum(["contain", "cover"]),
     ...captionFields,
   })
-  .refine((d) => d.start < d.end && d.end <= d.duration);
+  .refine((d) => d.start < d.end && d.end <= d.duration)
+  .refine(
+    (d) =>
+      !d.layers ||
+      (d.layers.every((l) => l.start < l.end && l.end <= d.duration) &&
+        new Set(d.layers.map((l) => l.id)).size === d.layers.length),
+  );
 
 export type ProjectDocument = z.infer<typeof projectSchema>;
 
