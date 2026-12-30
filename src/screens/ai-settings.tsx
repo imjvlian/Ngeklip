@@ -27,6 +27,18 @@ const builtins = {
   openai: ["OpenAI", "api.openai.com", "Uji akses daftar model OpenAI."],
 } as const;
 type Id = string;
+const recommendations: Partial<Record<Id, { task: string; reason: string }>> = {
+  groq: {
+    task: "Transkripsi",
+    reason:
+      "Whisper di Groq menyediakan waktu per kata dan segmen untuk menyusun subtitle.",
+  },
+  openrouter: {
+    task: "Analisis momen",
+    reason:
+      "OpenRouter memberi pilihan beberapa model untuk mencari bagian menarik dalam transkrip dengan satu kunci.",
+  },
+};
 type Status = "empty" | "saved" | "locked";
 const messages = {
   verified: "Koneksi berhasil. Akses ke setiap model dapat berbeda.",
@@ -199,6 +211,7 @@ export function AiSettings() {
       </Text>
       {(Object.keys(providers) as Id[]).map((id) => {
         const [name, host, detail] = providers[id];
+        const recommendation = recommendations[id];
         const isCustom = id.startsWith("custom:");
         const state = states[id],
           result = checks[id],
@@ -244,6 +257,33 @@ export function AiSettings() {
               />
               <View style={{ flex: 1 }}>
                 <Text style={s.label}>{name}</Text>
+                {recommendation && (
+                  <View
+                    style={{
+                      alignSelf: "flex-start",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                      backgroundColor: colors.button,
+                      borderRadius: 10,
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      marginVertical: 4,
+                    }}
+                  >
+                    <Ionicons name="star" size={13} color={colors.accent} />
+                    <Text
+                      style={{
+                        color: colors.accent,
+                        fontWeight: "700",
+                        fontSize: 12,
+                        flexShrink: 1,
+                      }}
+                    >
+                      Direkomendasikan · {recommendation.task}
+                    </Text>
+                  </View>
+                )}
                 <Text style={s.hint}>
                   {isCustom ? "Kustom · " : ""}
                   {status}
@@ -257,6 +297,9 @@ export function AiSettings() {
             </Pressable>
             {open && (
               <>
+                {recommendation && (
+                  <Text style={s.hint}>{recommendation.reason}</Text>
+                )}
                 <Text style={s.hint}>
                   {detail} Saat diuji, kunci dikirim langsung ke {host} tanpa
                   audio, video, atau transkrip.

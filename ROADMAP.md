@@ -243,6 +243,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ### Tahap 20A · Kunci API pribadi dan koneksi
 
 - [x] Tawarkan OpenRouter, Groq, Google Gemini dan OpenAI di Pengaturan. Bedakan status kunci lokal dan hasil verifikasi koneksi dalam sesi.
+- [x] Tandai rekomendasi sesuai tugas dan tampilkan alasannya. Verifikasi kedua tag di OPPO CPH2387 dengan mode Ikuti sistem · Gelap setelah sinkronisasi konfigurasi Expo ke Android.
 - [x] Masukkan kunci melalui dialog Android yang dilindungi dari tangkapan layar. Sediakan penggantian dan penghapusan tanpa fitur membaca kembali kunci di UI atau JavaScript.
 - [x] Enkripsi kunci API dengan AES-256-GCM. Gunakan kunci enkripsi non-ekspor per penyedia dari Android Keystore. Simpan hasil enkripsi di direktori privat di luar cadangan.
 - [x] Uji koneksi melalui HTTPS langsung ke endpoint tetap penyedia terpilih. Blokir pengalihan dan kembalikan hanya status ke UI. Jangan teruskan kredensial ke server Ngeklip, Supabase, analitik, log, laporan crash, proyek atau templat.

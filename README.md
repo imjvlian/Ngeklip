@@ -48,6 +48,8 @@ Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perint
 
 ### Penyedia AI di Android
 
+Tag **Direkomendasikan** menandai Groq untuk transkripsi bertiming dan OpenRouter untuk analisis momen. Ketuk nama penyedia untuk membaca alasannya. Tag ini tidak memilih penyedia secara otomatis.
+
 Di **Pengaturan → Penyedia AI**, pilih OpenRouter, Groq, Google Gemini atau OpenAI. Pilih **Tambah kunci** untuk memasukkan kunci pribadi di dialog Android. Gunakan kunci khusus dengan izin dan batas pengeluaran seperlunya. Gunakan kunci dummy pada build pengembangan.
 
 - **Tersimpan** berarti Android dapat membuka salinan lokal yang dienkripsi dengan AES-256-GCM. Kunci enkripsi per penyedia disimpan di Android Keystore. Berkas terenkripsi berada di direktori privat yang dikecualikan dari pencadangan Android.
@@ -71,6 +73,8 @@ Setiap Base URL memiliki kunci terpisah, termasuk jika alamatnya sama dengan lay
 ### Tema
 
 Buka **Pengaturan → Tampilan**. Pilih **Ikuti sistem** (bawaan), **Terang**, atau **Gelap**. Pilihan tersimpan di perangkat dan berlaku di semua tab serta editor. Warna teks pada video tetap mengikuti setelan proyek.
+
+Jika build Android lama selalu terang, jalankan `npx expo prebuild --platform android --no-clean --no-install` lalu build ulang APK. Pastikan resource `expo_system_ui_user_interface_style` bernilai `automatic`.
 
 ## Mencoba UI
 
