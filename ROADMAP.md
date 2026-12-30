@@ -241,7 +241,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Fase 4 · AI opsional
 
 - [ ] Integrasikan minimal dua penyedia melalui adapter BYOK dan uji koneksi.
-- [ ] Simpan kunci dengan Android Keystore. Sediakan penggantian dan penghapusan kunci.
+- [ ] Pengguna memasukkan API key milik sendiri per penyedia (BYOK). Enkripsi di perangkat dengan AES-GCM dan kunci enkripsi non-ekspor dari Android Keystore. Simpan hasil enkripsi di penyimpanan privat yang dikecualikan dari cadangan.
+- [ ] Masukkan dan gunakan API key di modul native. Setelah disimpan, tampilkan hanya status koneksi. Sediakan penggantian dan penghapusan tanpa fitur membaca kembali kunci di UI atau JavaScript.
+- [ ] Kirim permintaan langsung dari perangkat melalui HTTPS ke endpoint resmi penyedia yang dipilih. Jangan teruskan kredensial ke server Ngeklip, Supabase, analitik, log, laporan crash, proyek atau templat. Tolak pengalihan ke tujuan lain.
+- [ ] Uji dengan kunci dummy untuk memastikan tidak ada salinan plaintext yang tersimpan, akses admin ke kunci, atau pengiriman ke luar penyedia. Uji penghapusan dan pemulihan saat kunci Keystore tidak tersedia.
 - [ ] Jelaskan data yang dikirim dan minta persetujuan sebelum mengirim audio ke penyedia AI.
 - [ ] Bagi audio panjang, buat transkrip bertiming, nilai momen dan tampilkan kandidat untuk ditinjau.
 - [ ] Validasi timestamp serta uji kunci salah, pembatasan permintaan dan kegagalan penyedia.
