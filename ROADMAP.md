@@ -125,6 +125,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Terapkan palet ikon Ngeklip pada tombol, timeline dan aksen beranda.
 - [x] Buat [kanvas 9:16](src/screens/editor.tsx) dengan pilihan Isi layar dan Pas di layar.
 - [x] Tambahkan pemutaran rentang, penanda awal dan akhir, serta langkah 0,1 detik.
+- [x] Tampilkan hingga delapan thumbnail di timeline galeri dan demo. Geser posisi putar dan batas potong. Pertahankan skala waktu untuk tautan MP4.
+- [x] Verifikasi pemuatan delapan frame demo Senja di Expo Go Android dan uji logika batas potong otomatis.
+- [ ] Uji gestur, ketepatan posisi dan performa timeline pada video galeri panjang di HP kelas menengah.
 - [x] Tambahkan satu teks dengan pilihan posisi, ukuran dan warna.
 - [x] Simpan, buka dan perbarui proyek. Konfirmasi sebelum membuang perubahan.
 - [x] Batasi buffer pratinjau, pisahkan pembaruan waktu dari kanvas dan muat daftar proyek bertahap.

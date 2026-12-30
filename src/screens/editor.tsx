@@ -6,12 +6,12 @@ import { bufferFor, formatSpace } from "../preferences";
 import { usePreferences } from "../preferences-store";
 import { ClipCanvas } from "./clip-canvas";
 import { applyPreset, type CaptionStyle } from "../presets";
-import { LinearGradient } from "expo-linear-gradient";
+import { Timeline } from "./timeline";
 import { useEvent, useEventListener } from "expo";
 import { useSQLiteContext } from "expo-sqlite";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 import { usePreventRemove } from "expo-router";
 import {
   clock,
@@ -23,7 +23,7 @@ import {
 } from "../clip";
 import { localFile, playbackSource } from "../gallery";
 import { saveProject } from "../database/migrations";
-import { Button, brand, useAppearance } from "./ui";
+import { Button, useAppearance } from "./ui";
 
 type Props = {
   preset?: CaptionStyle;
@@ -279,17 +279,19 @@ function Transport({
   change: (patch: Partial<ProjectDocument>) => void;
   showTrim: boolean;
 }) {
-  const { s, colors } = useAppearance();
-  const [width, setWidth] = useState(1);
+  const { s } = useAppearance();
   const duration = doc.duration;
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: false });
   const { currentTime } = useEvent(player, "timeUpdate", {
-    currentTime: 0,
+    currentTime: doc.start / 1000,
     bufferedPosition: 0,
     currentLiveTimestamp: null,
     currentOffsetFromLive: null,
   });
-  const now = Math.min(doc.duration, Math.round(currentTime * 1000));
+  const now = Math.max(
+    0,
+    Math.min(doc.duration, Math.round(currentTime * 1000)),
+  );
 
   function seek(ms: number) {
     player.pause();
@@ -313,47 +315,23 @@ function Transport({
           {clock(now)} / {clock(doc.duration)}
         </Text>
       </View>
-      <Pressable
-        accessibilityLabel="Pilih waktu video"
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onPress={(e) =>
-          seek(Math.round((e.nativeEvent.locationX / width) * duration))
-        }
-        style={{ height: 36, justifyContent: "center" }}
-      >
-        <View
-          pointerEvents="none"
-          style={{ height: 15, backgroundColor: colors.track, borderRadius: 4 }}
-        >
-          <LinearGradient
-            colors={brand.gradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{
-              left: (width * doc.start) / duration,
-              width: (width * (doc.end - doc.start)) / duration,
-              height: 15,
-
-              borderRadius: 4,
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              left: (width * now) / duration - 1,
-              top: -7,
-              height: 29,
-              width: 3,
-              backgroundColor: colors.text,
-            }}
-          />
-        </View>
-      </Pressable>
+      <Timeline
+        doc={doc}
+        player={player}
+        now={now}
+        trim={showTrim}
+        seek={seek}
+        change={change}
+      />
       {showTrim && (
         <View style={s.card}>
+          <Text style={s.hint}>
+            Geser pegangan merah muda untuk memotong klip.
+          </Text>
           <Text style={s.time}>
             {clock(doc.start)} — {clock(doc.end)}
           </Text>
+          <Text style={s.hint}>Durasi klip · {clock(doc.end - doc.start)}</Text>
           <View style={s.row}>
             <Button label="−0,1 dtk" onPress={() => seek(now - 100)} />
             <Button label="+0,1 dtk" onPress={() => seek(now + 100)} />
