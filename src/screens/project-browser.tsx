@@ -104,6 +104,7 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
             <ProjectCover
               key={p.data.uri + p.updatedAt}
               uri={p.data.uri}
+              durationMs={p.data.duration}
               size={grid ? 30 : 23}
             />
             <Text

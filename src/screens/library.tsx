@@ -68,7 +68,11 @@ export default function Library({
           alignItems: "center",
         }}
       >
-        <ProjectCover key={p.data.uri + p.updatedAt} uri={p.data.uri} />
+        <ProjectCover
+          key={p.data.uri + p.updatedAt}
+          uri={p.data.uri}
+          durationMs={p.data.duration}
+        />
       </View>
       <View>
         <Text numberOfLines={1} style={s.label}>

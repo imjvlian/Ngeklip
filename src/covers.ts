@@ -1,8 +1,10 @@
+import { createVideoPlayer } from "expo-video";
+import { coverTimes, createCoverQueue } from "./cover-queue";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import type { VideoPlayer } from "expo-video";
 import { localSource } from "./clip";
-import { imports } from "./gallery";
+import { imports, localFile } from "./gallery";
 
 export function coverFile(uri: string) {
   const key = localSource.parse(uri);
@@ -17,12 +19,12 @@ export async function saveCover(
 ) {
   if (!localSource.safeParse(uri).success) return;
   const target = coverFile(uri);
-  if (target.exists) return;
-  const [frame] = await player.generateThumbnailsAsync(
-    Math.min(1, durationMs / 2000),
-    { maxWidth: 384, maxHeight: 384 },
-  );
-  if (!frame) return;
+  if (target.exists && target.size > 0) return;
+  const [frame] = await player.generateThumbnailsAsync(coverTimes(durationMs), {
+    maxWidth: 384,
+    maxHeight: 384,
+  });
+  if (!frame) throw new Error("No video frame");
   try {
     const context = ImageManipulator.manipulate(frame);
     try {
@@ -32,7 +34,13 @@ export async function saveCover(
           format: SaveFormat.JPEG,
           compress: 0.78,
         });
-        await new File(jpeg.uri).move(target);
+        const temporary = new File(jpeg.uri);
+        if (!localFile(uri).exists || (target.exists && target.size > 0)) {
+          temporary.delete();
+          return;
+        }
+        if (target.exists) target.delete();
+        await temporary.move(target);
       } finally {
         image.release();
       }
@@ -42,4 +50,25 @@ export async function saveCover(
   } finally {
     frame.release();
   }
+}
+
+const enqueue = createCoverQueue();
+
+// Older projects can lack a JPEG. Use at most one temporary player for the list.
+export function restoreCover(uri: string, durationMs: number) {
+  return enqueue(uri, async () => {
+    const source = localFile(uri);
+    if (!source.exists) throw new Error("Local video unavailable");
+    const target = coverFile(uri);
+    if (target.exists && target.size > 0) return;
+    const player = createVideoPlayer({
+      uri: source.uri,
+      contentType: "progressive",
+    });
+    try {
+      await saveCover(player, uri, durationMs);
+    } finally {
+      player.release();
+    }
+  });
 }

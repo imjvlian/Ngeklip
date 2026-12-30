@@ -1,3 +1,4 @@
+import { ProjectCover } from "../screens/project-cover";
 import { personalKey } from "../database/templates";
 import { useMyTemplates } from "../screens/use-my-templates";
 import { community } from "../community";
@@ -169,7 +170,23 @@ function Detail({ item }: { item: Preset }) {
                 onPress={() => open(project)}
                 style={[s.row, s.card]}
               >
-                <Ionicons name="film-outline" size={22} color={colors.accent} />
+                <View
+                  style={{
+                    width: 54,
+                    height: 42,
+                    overflow: "hidden",
+                    borderRadius: 8,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <ProjectCover
+                    key={project.data.uri + project.updatedAt}
+                    uri={project.data.uri}
+                    durationMs={project.data.duration}
+                    size={22}
+                  />
+                </View>
                 <Text style={[s.label, { flex: 1 }]} numberOfLines={1}>
                   {project.name}
                 </Text>
