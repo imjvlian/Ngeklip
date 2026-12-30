@@ -234,7 +234,7 @@ export default function Settings() {
         <Section
           icon="sparkles-outline"
           title="Penyedia AI"
-          summary="Kunci pribadi dan uji koneksi"
+          summary="Model, kunci pribadi dan uji koneksi"
         >
           <AiSettings />
         </Section>

@@ -76,5 +76,11 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return try { testEndpoint(provider, token) } finally { token.fill(0) }
   }
 
+  fun models(task: String): Map<String, Any> {
+    val token = try { synchronized(lock) { decrypt() } }
+      catch (_: Exception) { return catalogResult("locked") }
+    return try { fetchCatalog(provider, task, token) } finally { token.fill(0) }
+  }
+
   private companion object { val lock = Any() }
 }

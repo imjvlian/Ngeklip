@@ -1,3 +1,11 @@
+import { ModelSettings } from "./model-settings";
+import {
+  forgetProvider,
+  readModels,
+  modelPreferenceKey,
+  type ModelPreferences,
+} from "../model-preferences";
+import type { Model, Task } from "../ai-models";
 import { requireOptionalNativeModule } from "expo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
@@ -55,6 +63,10 @@ const messages = {
 };
 type Result = keyof typeof messages;
 const native = requireOptionalNativeModule<{
+  models?: (
+    id: string,
+    task: Task,
+  ) => Promise<{ status: string; models: Model[] }>;
   customStatus?: (id: string) => Promise<Status | "invalid">;
   statuses: () => Promise<Record<Id, Status>>;
   prompt: (id: Id, dark: boolean) => Promise<"saved" | "cancelled" | "failed">;
@@ -64,6 +76,7 @@ const native = requireOptionalNativeModule<{
 
 export function AiSettings() {
   const { s, scheme, colors } = useAppearance();
+  const [choices, setChoices] = useState<ModelPreferences>({});
   const [custom, setCustom] = useState<CustomProvider[]>([]);
   const [adding, setAdding] = useState(false);
   const [newName, setName] = useState("");
@@ -111,6 +124,7 @@ export function AiSettings() {
       setCustom(list);
     }
     setStates(next);
+    setChoices(readModels(Storage.getItemSync(modelPreferenceKey)));
   }
   useEffect(() => {
     void run("Memeriksa perangkat…", refresh);
@@ -158,11 +172,39 @@ export function AiSettings() {
       select(id);
     });
   }
+  function clearSelections(id: string) {
+    const next = forgetProvider(
+      readModels(Storage.getItemSync(modelPreferenceKey)),
+      id,
+    );
+    Storage.setItemSync(modelPreferenceKey, JSON.stringify(next));
+    setChoices(next);
+  }
+  async function loadModels(id: string, task: Task): Promise<Model[]> {
+    if (
+      !service.models ||
+      !Object.hasOwn(providers, id) ||
+      (id !== "openrouter" && states[id] !== "saved")
+    )
+      throw new Error("Tambahkan kunci penyedia ini di Pengaturan.");
+    const response = await service.models(id, task).catch(() => null);
+    if (!response) throw new Error("Katalog tidak dapat dimuat. Coba lagi.");
+    if (response.status !== "ok") {
+      if (response.status === "locked") await refresh().catch(() => {});
+      throw new Error(
+        Object.hasOwn(messages, response.status) &&
+          response.status !== "verified"
+          ? messages[response.status as Result]
+          : "Katalog tidak dapat dibaca.",
+      );
+    }
+    return response.models;
+  }
   function removeCustom(id: Id) {
     Alert.alert(
       "Hapus penyedia kustom?",
       providers[id][0] +
-        " beserta kunci lokalnya akan dihapus. Kunci di akun penyedia tetap berlaku.",
+        " beserta kunci lokal dan pilihan modelnya akan dihapus. Kunci di akun penyedia tetap berlaku.",
       [
         { text: "Batal", style: "cancel" },
         {
@@ -171,6 +213,7 @@ export function AiSettings() {
           onPress: () =>
             void run("Menghapus…", async () => {
               await service.remove(id);
+              clearSelections(id);
               Storage.setItemSync(
                 storageKey,
                 JSON.stringify(custom.filter((item) => customId(item) !== id)),
@@ -185,8 +228,10 @@ export function AiSettings() {
   }
   function change(id: Id, remove = false) {
     void run(remove ? "Menghapus…" : "Menunggu penyimpanan…", async () => {
-      if (remove) await service.remove(id);
-      else {
+      if (remove) {
+        await service.remove(id);
+        clearSelections(id);
+      } else {
         const result = await service.prompt(id, scheme === "dark");
         if (result === "cancelled") return;
         if (result !== "saved") throw new Error();
@@ -209,6 +254,20 @@ export function AiSettings() {
         Opsional. Kunci pribadi disimpan terenkripsi di perangkat ini dan tidak
         dikirim ke server Ngeklip. Editor tetap berfungsi tanpa AI.
       </Text>
+      {service.models ? (
+        <ModelSettings
+          providers={Object.entries(providers)
+            .filter(([id]) => id === "openrouter" || states[id] === "saved")
+            .map(([id, [name, host]]) => ({ id, name, host }))}
+          choices={choices}
+          changed={setChoices}
+          load={loadModels}
+          disabled={!!busy}
+        />
+      ) : (
+        <Text style={s.hint}>Perbarui APK Android untuk memilih model.</Text>
+      )}
+      <Text style={s.label}>Kunci penyedia</Text>
       {(Object.keys(providers) as Id[]).map((id) => {
         const [name, host, detail] = providers[id];
         const recommendation = recommendations[id];
@@ -353,7 +412,7 @@ export function AiSettings() {
                       onPress={() =>
                         Alert.alert(
                           "Hapus kunci " + name + "?",
-                          "Kunci di perangkat ini akan dihapus. Untuk mencabut kunci di akun penyedia, buka dasbor penyedia.",
+                          "Kunci dan pilihan model penyedia ini di perangkat akan dihapus. Untuk mencabut kunci di akun penyedia, buka dasbor penyedia.",
                           [
                             { text: "Batal", style: "cancel" },
                             {

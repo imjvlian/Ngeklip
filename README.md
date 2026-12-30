@@ -58,6 +58,16 @@ Di **Pengaturan → Penyedia AI**, pilih OpenRouter, Groq, Google Gemini atau Op
 
 Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat yang telah disusupi, papan klip dan keyboard pihak ketiga tetap dapat menimbulkan risiko. Editor lokal tidak memerlukan kunci.
 
+#### Model per tugas
+
+1. Buka **Pengaturan → Penyedia AI → Model per tugas**. Pilih **Transkripsi** atau **Analisis momen**. Tiap tugas memiliki pilihan sendiri.
+2. Pilih penyedia dan tekan **Muat model**. OpenRouter menyediakan katalog publik tanpa kunci. Groq, Gemini, OpenAI dan layanan kustom muncul setelah kuncinya disimpan. Untuk layanan kustom, periksa URL dan konfirmasi sebelum memuat. Permintaan katalog tidak menyertakan media maupun transkrip.
+3. Cari nama atau ID. **Sesuai tugas** menyaring model berdasarkan metadata kemampuan dan ID yang dikenali. Transkripsi perlu dukungan penanda waktu. **Semua** juga menampilkan model yang belum bisa dipilih beserta alasannya. Beberapa layanan kompatibel OpenAI hanya mencantumkan ID, sehingga kemampuan model harus diperiksa lagi saat pemrosesan tersedia.
+4. Buka **Simulasi biaya** untuk mengubah durasi audio atau jumlah token masuk dan keluar. Perkiraan USD berlaku untuk satu permintaan. Tarif berasal dari katalog atau daftar tarif model tertentu. Kuota, biaya tambahan, perubahan tarif dan jumlah potongan audio dapat memengaruhi tagihan. Tarif yang tidak tersedia ditandai terpisah.
+5. Ketuk model lalu **Simpan pilihan**. Hanya ID penyedia dan model yang disimpan untuk setiap tugas. Gunakan **Muat ulang** untuk memeriksa ketersediaan terbaru. Jika model menghilang, pilih penggantinya sendiri. **Hapus pilihan** tidak menghapus kunci. Penghapusan kunci atau penyedia menghapus pilihan terkait.
+
+Rekomendasi transkripsi Groq mengutamakan Whisper Large V3 Turbo untuk waktu per kata dan segmen dengan tarif rendah. Untuk analisis momen, rekomendasi OpenRouter mengutamakan model teks dengan keluaran terstruktur dan tarif dasar gratis. Label ini belum mengukur kualitas hasil pada video pengguna. Pemilihan model belum memulai transkripsi atau analisis.
+
 #### Penyedia kustom
 
 1. Pilih **Tambah penyedia kustom** untuk layanan yang mendukung API kompatibel OpenAI melalui HTTPS dengan autentikasi Bearer.
@@ -146,7 +156,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Kunci pribadi dan uji koneksi empat penyedia bawaan serta penyedia kustom di Android | Pemilihan model, transkripsi dan rekomendasi momen opsional |
+| AI | Kunci pribadi, katalog model per tugas, filter dan simulasi biaya untuk penyedia bawaan serta kustom di Android | Transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |

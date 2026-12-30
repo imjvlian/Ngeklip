@@ -258,11 +258,22 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Uji di OPPO CPH2387 dengan alamat OpenAI sebagai penyedia kustom. Kunci dummy ditolak, konfigurasi bawaan tidak berubah, dan penghapusan penyedia membersihkan berkas kunci uji.
 - [ ] Verifikasi respons sukses layanan pihak ketiga. Bedakan akses daftar model publik dari autentikasi untuk pemrosesan.
 
-### Tahap 20B dan lanjutan · Model dan pemrosesan AI
+### Tahap 20B · Katalog dan pemilihan model
 
-- [ ] Integrasikan minimal dua penyedia melalui adapter BYOK untuk pemrosesan. Prioritaskan Groq untuk transkrip bertiming dan OpenRouter untuk analisis momen. Izinkan pemilihan penyedia dan model terpisah untuk kedua tugas.
-- [ ] Muat daftar model yang kompatibel, simpan hanya preferensi nonrahasia, dan tampilkan estimasi penggunaan serta biaya bila tersedia.
-- [ ] Tampilkan hanya kemampuan yang teruji untuk tiap model. Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks. Aktifkan caption otomatis hanya jika waktu tervalidasi.
+- [x] 20B.1 — muat katalog OpenRouter publik per tugas dan katalog terautentikasi Groq, Gemini serta OpenAI. Tangani halaman Gemini dan batasi ukuran respons.
+- [x] 20B.2 — pisahkan provider dan pilihan model transkripsi dari analisis momen. Jangan mengubah pilihan otomatis.
+- [x] 20B.3 — saring berdasarkan kemampuan dan ID yang dikenali. Jelaskan alasan model yang belum dapat dipilih.
+- [x] 20B.4 — tampilkan label Gratis, Berbayar, Tarif belum diketahui dan Direkomendasikan berdasarkan kemampuan dan tarif yang tersedia.
+- [x] 20B.5 — cari nama atau ID, simulasikan biaya per permintaan dari durasi audio atau jumlah token masuk dan keluar.
+- [x] 20B.6 — muat daftar model penyedia kustom kompatibel OpenAI setelah konfirmasi alamat. Gunakan kunci khusus alamat tersebut.
+- [x] 20B.7 — simpan ID model dan penyedia per tugas di perangkat. Tangani penolakan, gangguan jaringan, batas kuota dan model yang hilang. Hapus pilihan terkait ketika kunci atau penyedia dihapus.
+- [x] Uji katalog publik pada OPPO CPH2387 tanpa kunci atau pengiriman media. Saat pengujian, filter analisis menampilkan 482 dari 491 model dan filter transkripsi bertiming menampilkan 26 dari 40 model.
+- [ ] Uji katalog terautentikasi dengan akun uji berizin dan ukur kemampuan nyata model yang dipilih saat pemrosesan tersedia.
+
+### Tahap 20C dan lanjutan · Pemrosesan AI
+
+- [ ] Integrasikan minimal dua penyedia melalui adapter BYOK untuk pemrosesan. Prioritaskan Groq untuk transkrip bertiming dan OpenRouter untuk analisis momen. Validasi ulang kemampuan dan harga sebelum pemrosesan.
+- [ ] Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks. Aktifkan caption otomatis hanya jika waktu tervalidasi.
 - [ ] Sebelum pemrosesan, tampilkan data yang dikirim dan tujuannya, termasuk kemungkinan penerusan ke penyedia model lewat OpenRouter. Minta persetujuan untuk audio maupun transkrip. Jangan ganti penyedia otomatis tanpa izin.
 - [ ] Bagi audio panjang, buat transkrip bertiming, nilai momen dan tampilkan kandidat untuk ditinjau.
 - [ ] Validasi timestamp serta uji kunci salah, pembatasan permintaan dan kegagalan penyedia.

@@ -40,6 +40,17 @@ class AiCredentialsModule : Module() {
         AiProvider.find(id)?.let { AiVault(context, it).test() } ?: "failed"
       }
     }
+    AsyncFunction("models") Coroutine { id: String, task: String ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        val provider = AiProvider.find(id)
+        when (provider) {
+          null -> catalogResult("failed")
+          AiProvider.ROUTER -> fetchCatalog(provider, task, null)
+          else -> AiVault(context, provider).models(task)
+        }
+      }
+    }
     AsyncFunction("remove") { id: String ->
       val provider = requireNotNull(AiProvider.find(id))
       AiVault(requireNotNull(appContext.reactContext), provider).remove()
