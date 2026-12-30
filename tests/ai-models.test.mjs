@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  firstFilter,
+  preferredProvider,
+  matchesFilter,
   describeModel,
   estimateCost,
   rankedModels,
@@ -286,4 +289,57 @@ test("NVIDIA direct model without pricing is distinct from OpenRouter's zero-rat
   );
   assert.equal(router.price, "Gratis");
   assert.equal(router.recommended, true);
+});
+
+test("connected OpenCode wins over an unconnected public catalog, saved provider still wins", () => {
+  const router = { id: "openrouter", connected: false };
+  const oc = { id: openCodeId, connected: true };
+  const providers = [router, oc, { id: "groq", connected: true }];
+  for (const task of ["analysis", "transcription"]) {
+    assert.equal(preferredProvider(providers, task).id, openCodeId);
+    assert.equal(preferredProvider(providers, task, "groq").id, "groq");
+    assert.equal(
+      preferredProvider([{ ...router, connected: true }, oc], task, openCodeId)
+        .id,
+      openCodeId,
+    );
+  }
+  assert.equal(firstFilter("groq"), "fit");
+});
+test("the initial tab only shows compatible zero-rate models, even when all offers are paid", () => {
+  for (const id of ["openrouter", openCodeId]) {
+    const rows = rankedModels(
+      id,
+      [
+        { ...text, id: "zero", prompt: 0, completion: 0 },
+        {
+          ...text,
+          id: "premium",
+          ...(id === openCodeId
+            ? { paidText: true }
+            : { prompt: 0, completion: 0, request: 1 }),
+        },
+        { ...text, id: "unknown-free" },
+        { ...text, id: "image", prompt: 0, completion: 0, output: ["image"] },
+      ],
+      "analysis",
+    );
+    const list = (filter) =>
+      rows
+        .filter((row) => matchesFilter(row, filter))
+        .map((row) => row.model.id);
+    assert.equal(firstFilter(id), "free");
+    assert.deepEqual(list(firstFilter(id)), ["zero"]);
+    assert.deepEqual(list("paid"), ["premium"]);
+    assert.deepEqual(list("unknown"), ["unknown-free"]);
+    assert.equal(list("all").length, 4);
+    assert.deepEqual(
+      rankedModels(
+        id,
+        [{ ...whisper, audioSecond: 0.001, methods: ["word"] }],
+        "transcription",
+      ).filter((row) => matchesFilter(row, firstFilter(id))),
+      [],
+    );
+  }
 });

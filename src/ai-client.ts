@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
 import type { Model } from "./ai-models";
 export const api = requireOptionalNativeModule<{
+  publicOpenCodeCatalog?: boolean;
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;
   models: (

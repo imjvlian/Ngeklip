@@ -1,3 +1,4 @@
+import { openCodeId } from "../ai-models";
 import { MomentOptions } from "./youtube-analysis-ui";
 import { CreateClips } from "./create-clips";
 import type { ProjectDocument } from "../clip";
@@ -303,7 +304,8 @@ export function MomentPanel({
                 active
                 disabled={stage !== "idle"}
                 onPress={() =>
-                  provider.startsWith("custom:")
+                  provider.startsWith("custom:") &&
+                  !(provider === openCodeId && api?.publicOpenCodeCatalog)
                     ? Alert.alert(
                         "Periksa katalog kustom?",
                         "Kunci akan dikirim ke " +

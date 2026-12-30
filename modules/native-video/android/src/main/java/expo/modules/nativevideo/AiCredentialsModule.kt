@@ -24,6 +24,7 @@ class AiCredentialsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AiCredentials")
+    Constant("publicOpenCodeCatalog") { true }
     AsyncFunction("statuses") Coroutine { ->
       val context = requireNotNull(appContext.reactContext)
       withContext(Dispatchers.IO) {
@@ -48,7 +49,8 @@ class AiCredentialsModule : Module() {
         when (provider) {
           null -> catalogResult("failed")
           AiProvider.ROUTER -> fetchCatalog(provider, task, null)
-          else -> AiVault(context, provider).models(task)
+          else -> if (provider.id == OPEN_CODE_ID) fetchCatalog(provider, task, null)
+                  else AiVault(context, provider).models(task)
         }
       }
     }

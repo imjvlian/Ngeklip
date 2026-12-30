@@ -61,7 +61,7 @@ Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat 
 #### Model per tugas
 
 1. Buka **Pengaturan → Penyedia AI → Model per tugas**. Pilih **Transkripsi** atau **Analisis momen**. Tiap tugas memiliki pilihan sendiri.
-2. Pilih penyedia dan tekan **Muat model**. OpenRouter menyediakan katalog publik tanpa kunci. Groq, Gemini, OpenAI dan layanan kustom muncul setelah kuncinya disimpan. Untuk layanan kustom, periksa URL dan konfirmasi sebelum memuat. Permintaan katalog tidak menyertakan media maupun transkrip.
+2. Jika kunci OpenRouter atau OpenCode sudah tersimpan, membuka pemilih model untuk penyedia tersebut otomatis memuat katalog publik tanpa mengirim kunci, media atau transkrip. Kamu juga dapat menjelajahi OpenRouter tanpa kunci melalui **Muat model**. Untuk penyedia kustom, periksa URL dan konfirmasi sebelum memuat.
 3. Cari nama atau ID. **Sesuai tugas** menyaring model berdasarkan metadata kemampuan dan ID yang dikenali. Transkripsi perlu dukungan penanda waktu. **Semua** juga menampilkan model yang belum bisa dipilih beserta alasannya. Beberapa layanan kompatibel OpenAI hanya mencantumkan ID, sehingga kemampuan model harus diperiksa lagi saat pemrosesan tersedia.
 4. Buka **Simulasi biaya** untuk mengubah durasi audio atau jumlah token masuk dan keluar. Perkiraan USD berlaku untuk satu permintaan. Tarif berasal dari katalog atau daftar tarif model tertentu. Kuota, biaya tambahan, perubahan tarif dan jumlah potongan audio dapat memengaruhi tagihan. Tarif yang tidak tersedia ditandai terpisah.
 5. Ketuk model lalu **Simpan pilihan**. Hanya ID penyedia dan model yang disimpan untuk setiap tugas. Gunakan **Muat ulang** untuk memeriksa ketersediaan terbaru. Jika model menghilang, pilih penggantinya sendiri. **Hapus pilihan** tidak menghapus kunci. Penghapusan kunci atau penyedia menghapus pilihan terkait.
@@ -70,7 +70,7 @@ Rekomendasi transkripsi Groq mengutamakan Whisper Large V3 Turbo untuk waktu per
 
 #### Model gratis dan kuota
 
-Setelah memuat katalog, pilih **Gratis** untuk melihat model yang sesuai tugas dan bertarif nol menurut data yang tersedia. Model ini juga muncul lebih dulu di **Sesuai tugas**. Pilihan tersimpan tetap sama sampai kamu menggantinya. Periksa kembali tarif, kuota dan kebijakan data sebelum mengirim transkrip.
+OpenRouter dan OpenCode selalu membuka tab **Gratis** terlebih dahulu. Hanya model yang sesuai tugas dan bertarif nol yang muncul. Jika tidak ada yang cocok, aplikasi tetap pada tab ini. Pilih **Berbayar** jika ingin menggunakan kredit atau **Tarif belum pasti** untuk memeriksa model tanpa informasi harga yang memadai. Aplikasi meminta konfirmasi sebelum menyimpan pilihan berbayar atau bertarif belum pasti. Saldo akun tidak dibaca. Pilihan tersimpan tetap sama sampai kamu menggantinya.
 
 - Untuk analisis momen, cek [Nemotron 3.5 Super VL di OpenRouter](https://openrouter.ai/nvidia/nemotron-3.5-super-vl%3Afree) atau `deepseek-v4.1-flash-free` dan `hy4-flash-free` di [OpenCode](https://opencode.ai/docs/console/models/). Model gratis OpenCode dapat berubah.
 - [NVIDIA NIM](https://docs.api.nvidia.com/nim/reference/llm-apis) memakai endpoint chat langsung. Katalog yang hanya mengembalikan ID tidak membuktikan tarif nol. Penyedia kustom bisa menampilkan tarif nol jika katalog mencantumkan biaya prompt dan completion nol tanpa biaya permintaan.

@@ -78,6 +78,7 @@ const messages = {
 };
 type Result = keyof typeof messages;
 const native = requireOptionalNativeModule<{
+  publicOpenCodeCatalog?: boolean;
   models?: (
     id: string,
     task: Task,
@@ -277,7 +278,15 @@ export function AiSettings() {
         <ModelSettings
           providers={Object.entries(providers)
             .filter(([id]) => id === "openrouter" || states[id] === "saved")
-            .map(([id, [name, host]]) => ({ id, name, host }))}
+            .map(([id, [name, host]]) => ({
+              id,
+              name,
+              host,
+              connected: states[id] === "saved",
+              publicCatalog:
+                id === "openrouter" ||
+                (id === openCodeId && !!service.publicOpenCodeCatalog),
+            }))}
           choices={choices}
           changed={setChoices}
           load={loadModels}

@@ -84,6 +84,17 @@ class AiCatalogTest {
     assertEquals(listOf("text"),entry["input"])
     row.getJSONObject("cost").getJSONObject("text").getJSONObject("input").put("price",1)
     assertNull(catalogModel(provider,row,key)!!["prompt"])
+    assertEquals(true,catalogModel(provider,row,null)!!["paidText"])
+    collectCatalog(provider,"analysis",null) { url ->
+      assertEquals("https://opencode.ai/inference/openai/v1/models",url)
+      JSONObject("""{"data":[]}""")
+    }
+    assertThrows(IllegalArgumentException::class.java) {
+      collectCatalog(provider,"analysis",key) { error("public catalog must not send credentials") }
+    }
+    assertThrows(IllegalArgumentException::class.java) {
+      collectCatalog(custom,"analysis",null) { error("unrelated host") }
+    }
     val voice = JSONObject("""{"id":"whisper-large-v3-turbo","api":{"transcriptions":{}},"cost":{"audio":{"input":{"unit":"minute","price":0.0002}}}}""")
     assertEquals(0.0002/60,catalogModel(provider,voice,key)!!["audioSecond"])
   }

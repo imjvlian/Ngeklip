@@ -1,3 +1,4 @@
+import { openCodeId } from "../ai-models";
 import { SubtitleControls } from "./subtitle-controls";
 import { api, errors } from "../ai-client";
 import { MomentPanel } from "./moment-panel";
@@ -246,7 +247,10 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
             active
             disabled={stage !== "idle"}
             onPress={() => {
-              if (provider.startsWith("custom:"))
+              if (
+                provider.startsWith("custom:") &&
+                !(provider === openCodeId && api?.publicOpenCodeCatalog)
+              )
                 Alert.alert(
                   "Periksa katalog kustom?",
                   "Kunci akan dikirim ke " +

@@ -4,6 +4,7 @@ import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val OPEN_CODE_ID = "custom:https://opencode.ai/inference/openai/v1"
 private const val MAX_MODELS = 2000
 private const val MAX_PAGES = 10
 private val modelId = Regex("[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,191}")
@@ -70,16 +71,19 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
   supported.filter(::safe).takeIf { it.isNotEmpty() }?.let { model["methods"] = it }
 
   // OpenCode reports text costs separately. Only zero is independent of the token unit.
-  if (provider.id == "custom:https://opencode.ai/inference/openai/v1") {
+  if (provider.id == OPEN_CODE_ID) {
     val api = row.optJSONObject("api")
     val cost = row.optJSONObject("cost")
     if (api?.optJSONObject("chat-completions") != null) {
       model["input"] = listOf("text")
       model["output"] = listOf("text")
       val text = cost?.optJSONObject("text")
-      if (text?.optJSONObject("input")?.price("price") == 0.0 &&
-          text.optJSONObject("output")?.price("price") == 0.0 &&
-          (text.optJSONObject("request") == null || text.optJSONObject("request").price("price") == 0.0)) {
+      val inputRate = text?.optJSONObject("input")?.price("price")
+      val outputRate = text?.optJSONObject("output")?.price("price")
+      val fee = if (text?.has("request") == true) text.optJSONObject("request")?.price("price") else 0.0
+      if (listOfNotNull(inputRate, outputRate, fee).any { it > 0.0 }) {
+        model["paidText"] = true
+      } else if (inputRate == 0.0 && outputRate == 0.0 && fee == 0.0) {
         model["prompt"] = 0.0
         model["completion"] = 0.0
       }
@@ -113,7 +117,7 @@ internal fun collectCatalog(
   request: (String) -> JSONObject
 ): Map<String, Any> {
   require(task == "transcription" || task == "analysis")
-  require((provider == AiProvider.ROUTER) == (secret == null))
+  require((provider == AiProvider.ROUTER || provider.id == OPEN_CODE_ID) == (secret == null))
   val models = linkedMapOf<String, Map<String, Any>>()
   fun append(rows: JSONArray) {
     require(rows.length() <= MAX_MODELS)

@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Keyboard,
   Modal,
@@ -13,6 +14,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   rankedModels,
+  firstFilter,
+  preferredProvider,
+  matchesFilter,
+  type CatalogProvider,
+  type ModelFilter,
   estimateCost,
   type Model,
   type Task,
@@ -21,7 +27,7 @@ import { Button, useAppearance } from "./ui";
 
 type Props = {
   task: Task;
-  providers: { id: string; name: string; host: string }[];
+  providers: CatalogProvider[];
   current?: { provider: string; model: string };
   load: (provider: string) => Promise<Model[]>;
   save: (provider: string, model: string) => void;
@@ -76,11 +82,10 @@ export function ModelPicker({
   const { colors, s } = useAppearance();
   const { top, bottom } = useSafeAreaInsets();
   const audio = task === "transcription";
-  const [providerId, setProvider] = useState(current?.provider);
-  const provider =
-    providers.find((p) => p.id === providerId) ??
-    providers.find((p) => p.id === (audio ? "groq" : "openrouter")) ??
-    providers[0];
+  const [providerId, setProvider] = useState(
+    () => preferredProvider(providers, task, current?.provider)?.id,
+  );
+  const provider = providers.find((p) => p.id === providerId) ?? providers[0];
   const [catalog, setCatalog] = useState<{ id: string; models: Model[] }>();
   const [choice, setChoice] = useState(
     current?.provider === provider?.id ? current?.model : undefined,
@@ -89,7 +94,9 @@ export function ModelPicker({
   const pending = useRef(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"fit" | "free" | "all">("fit");
+  const [filter, setFilter] = useState<ModelFilter>(() =>
+    firstFilter(providerId ?? ""),
+  );
   const [editing, setEditing] = useState(false);
   const [minutes, setMinutes] = useState("10");
   const [input, setInput] = useState("2000");
@@ -103,11 +110,10 @@ export function ModelPicker({
   const results = useMemo(() => {
     const query = search.trim().toLowerCase();
     return models.filter(
-      ({ model, supported, price }) =>
-        (filter === "all" ||
-          (supported && (filter !== "free" || price === "Gratis"))) &&
-        (model.id.toLowerCase().includes(query) ||
-          model.name?.toLowerCase().includes(query)),
+      (item) =>
+        matchesFilter(item, filter) &&
+        (item.model.id.toLowerCase().includes(query) ||
+          item.model.name?.toLowerCase().includes(query)),
     );
   }, [models, filter, search]);
   const selected = results.find(
@@ -128,7 +134,7 @@ export function ModelPicker({
     setCatalog(undefined);
     setError("");
     setSearch("");
-    setFilter("fit");
+    setFilter(firstFilter(id));
     setChoice(id === current?.provider ? current.model : undefined);
   }
 
@@ -154,6 +160,30 @@ export function ModelPicker({
     }
   }
 
+  const autoLoad = useEffectEvent(() => {
+    void fetchModels();
+  });
+  useEffect(() => {
+    if (provider?.connected && provider.publicCatalog) autoLoad();
+  }, [provider?.id, provider?.connected, provider?.publicCatalog]);
+  function saveSelection() {
+    if (!selected || busy) return;
+    const apply = () => save(provider.id, selected.model.id);
+    if (selected.price === "Gratis") return apply();
+    Alert.alert(
+      selected.price === "Berbayar"
+        ? "Pilih model berbayar?"
+        : "Tarif belum diketahui",
+      selected.model.id +
+        " dapat memakai kredit saat dijalankan. Periksa saldo dan tarif di " +
+        provider.name +
+        ". Menyimpan pilihan tidak memotong saldo.",
+      [
+        { text: "Batal", style: "cancel" },
+        { text: "Simpan pilihan", onPress: apply },
+      ],
+    );
+  }
   const header = (
     <View style={{ gap: 12 }}>
       <View style={s.card}>
@@ -173,7 +203,7 @@ export function ModelPicker({
         {provider ? (
           <>
             <Text style={s.hint}>
-              {provider.id === "openrouter"
+              {provider.publicCatalog
                 ? "Katalog publik dapat dimuat tanpa kunci dari "
                 : "Kunci penyedia akan dikirim ke "}
               <Text style={{ color: colors.text, fontWeight: "700" }}>
@@ -299,27 +329,41 @@ export function ModelPicker({
               </Pressable>
             )}
           </View>
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            <Button
-              label="Sesuai tugas"
-              active={filter === "fit"}
-              onPress={() => setFilter("fit")}
-            />
-            <Button
-              label="Gratis"
-              active={filter === "free"}
-              onPress={() => setFilter("free")}
-            />
-            <Button
-              label="Semua"
-              active={filter === "all"}
-              onPress={() => setFilter("all")}
-            />
+          <View style={[s.row, { flexWrap: "wrap", gap: 6 }]}>
+            {(
+              (firstFilter(provider.id) === "free"
+                ? ["free", "paid", "unknown", "all"]
+                : ["fit", "free", "paid", "all"]) as ModelFilter[]
+            ).map((key) => (
+              <Button
+                key={key}
+                label={
+                  {
+                    fit: "Sesuai tugas",
+                    free: "Gratis",
+                    paid: "Berbayar",
+                    unknown: "Tarif belum pasti",
+                    all: "Semua",
+                  }[key]
+                }
+                active={key === filter}
+                onPress={() => setFilter(key)}
+              />
+            ))}
           </View>
           <Text style={s.hint}>
-            {results.length} dari {models.length} model · Tarif nol diurutkan
-            lebih dulu. Kuota dan tarif penyedia bisa berubah.
+            {results.length} dari {models.length} model ·{" "}
+            {filter === "free"
+              ? "Hanya model sesuai tugas dengan tarif nol. Kuota dan tarif dapat berubah."
+              : filter === "paid"
+                ? "Gunakan jika punya kredit. Periksa saldo di penyedia."
+                : filter === "unknown"
+                  ? "Tarif belum dikonfirmasi. Pemakaian bisa dikenai biaya."
+                  : "Periksa tarif sebelum memilih."}
           </Text>
+          {current?.provider === provider.id && (
+            <Text style={s.hint}>Tersimpan · {current.model}</Text>
+          )}
         </>
       )}
     </View>
@@ -359,12 +403,16 @@ export function ModelPicker({
             ready ? (
               <Text style={s.hint}>
                 {filter === "free" && !search.trim()
-                  ? "Tidak ada model sesuai tugas dengan tarif nol yang terkonfirmasi di katalog ini. Kuota gratis akun bisa berbeda."
+                  ? "Belum ada model gratis yang cocok di katalog ini. Coba penyedia lain atau buka Berbayar jika punya kredit."
                   : !models.length
                     ? "Penyedia tidak mengembalikan model."
-                    : search.trim()
-                      ? "Tidak ada hasil. Coba nama atau ID lain."
-                      : "Belum ada model yang sesuai untuk tugas ini. Coba penyedia lain."}
+                    : filter === "paid" && !search.trim()
+                      ? "Tidak ada model berbayar yang sesuai dengan tarif terkonfirmasi."
+                      : filter === "unknown" && !search.trim()
+                        ? "Tidak ada model sesuai tugas dengan tarif yang belum pasti."
+                        : search.trim()
+                          ? "Tidak ada hasil. Coba nama atau ID lain."
+                          : "Belum ada model yang sesuai untuk tugas ini. Coba penyedia lain."}
               </Text>
             ) : undefined
           }
@@ -476,7 +524,7 @@ export function ModelPicker({
                 label="Simpan pilihan"
                 icon="checkmark"
                 disabled={busy}
-                onPress={() => save(provider.id, selected.model.id)}
+                onPress={saveSelection}
               />
             </View>
           </View>

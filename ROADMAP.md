@@ -273,6 +273,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 - [x] Dahulukan model sesuai tugas yang bertarif nol dan tambahkan filter Gratis. Baca harga katalog OpenCode, OpenRouter dan penyedia kustom. Pisahkan kuota akun dari tarif model.
 - [x] Tambahkan NVIDIA NIM dan dukungan analisis teks Nemotron. Periksa katalog publik ketiga penyedia tanpa kunci atau media pribadi.
+- [x] Muat katalog publik OpenRouter atau OpenCode otomatis saat membuka pemilih penyedia yang sudah terhubung. Mulai dari model gratis sesuai tugas. Pisahkan opsi berbayar dan tarif belum pasti dengan konfirmasi sebelum menyimpan.
 - [ ] Ukur kualitas hasil JSON dan pemilihan momen bahasa Indonesia dengan akun uji yang diizinkan.
 
 ### Tahap 20C · Transkripsi otomatis

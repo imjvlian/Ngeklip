@@ -9,6 +9,7 @@ export type Model = {
   input?: string[];
   output?: string[];
   methods?: string[];
+  paidText?: boolean;
   request?: number;
   prompt?: number;
   completion?: number;
@@ -203,6 +204,47 @@ function rates(
   return null;
 }
 
+export type CatalogProvider = {
+  id: string;
+  name: string;
+  host: string;
+  connected: boolean;
+  publicCatalog: boolean;
+};
+export type ModelFilter = "free" | "paid" | "unknown" | "fit" | "all";
+export function firstFilter(id: string): ModelFilter {
+  return id === "openrouter" || id === openCodeId ? "free" : "fit";
+}
+export function preferredProvider(
+  providers: CatalogProvider[],
+  task: Task,
+  selected?: string,
+) {
+  return (
+    providers.find((p) => p.id === selected && p.connected) ??
+    providers.find((p) => p.connected && firstFilter(p.id) === "free") ??
+    providers.find(
+      (p) => p.id === (task === "transcription" ? "groq" : "openrouter"),
+    ) ??
+    providers[0]
+  );
+}
+export function matchesFilter(row: Description, filter: ModelFilter) {
+  if (filter === "all") return true;
+  return (
+    row.supported &&
+    (filter === "fit" ||
+      row.price ===
+        (
+          {
+            free: "Gratis",
+            paid: "Berbayar",
+            unknown: "Belum diketahui",
+          } as const
+        )[filter])
+  );
+}
+
 export function rankedModels(provider: string, models: Model[], task: Task) {
   return models
     .map((model) => ({ model, ...describeModel(provider, model, task) }))
@@ -224,11 +266,17 @@ export function describeModel(
   const cost = match.supported ? rates(provider, model, task) : null;
   return {
     ...match,
-    price: !cost
-      ? "Belum diketahui"
-      : cost.some((r) => r > 0) || (model.request ?? 0) > 0
+    price:
+      match.supported &&
+      task === "analysis" &&
+      provider === openCodeId &&
+      model.paidText
         ? "Berbayar"
-        : "Gratis",
+        : !cost
+          ? "Belum diketahui"
+          : cost.some((r) => r > 0) || (model.request ?? 0) > 0
+            ? "Berbayar"
+            : "Gratis",
   };
 }
 

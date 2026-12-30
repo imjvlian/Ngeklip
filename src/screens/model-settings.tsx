@@ -2,7 +2,12 @@ import { useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Storage from "expo-sqlite/kv-store";
-import { describeModel, type Model, type Task } from "../ai-models";
+import {
+  type CatalogProvider,
+  describeModel,
+  type Model,
+  type Task,
+} from "../ai-models";
 import {
   availableChoice,
   updateChoice,
@@ -15,9 +20,9 @@ import { ModelPicker } from "./model-picker";
 import { useAppearance } from "./ui";
 
 const labels = { transcription: "Transkripsi", analysis: "Analisis momen" };
-type Provider = { id: string; name: string; host: string };
+
 type Props = {
-  providers: Provider[];
+  providers: CatalogProvider[];
   choices: ModelPreferences;
   changed: (next: ModelPreferences) => void;
   load: (id: string, task: Task) => Promise<Model[]>;
@@ -79,7 +84,11 @@ export function ModelSettings({
     const request = ++active.current;
     const provider = providers.find((p) => p.id === id);
     if (!provider || !task) throw new Error("Penyedia tidak tersedia.");
-    if (id.startsWith("custom:") && !(await confirmHost(provider.host)))
+    if (
+      !provider.publicCatalog &&
+      id.startsWith("custom:") &&
+      !(await confirmHost(provider.host))
+    )
       throw new Error("");
     if (request !== active.current) throw new Error("");
     latest.current = undefined;
@@ -117,9 +126,9 @@ export function ModelSettings({
     <>
       <Text style={s.label}>Model per tugas</Text>
       <Text style={s.hint}>
-        Jelajahi katalog publik OpenRouter tanpa kunci. Untuk penyedia lain,
-        tambahkan kuncinya di bawah. Memilih model tidak mengirim media atau
-        menjalankan AI.
+        OpenRouter dan OpenCode menampilkan model gratis yang sesuai lebih dulu.
+        Pilih Berbayar jika ingin memakai kredit. Membuka katalog tidak mengirim
+        media atau menjalankan AI.
       </Text>
       {(Object.keys(labels) as Task[]).map((job) => {
         const current = choices[job];
