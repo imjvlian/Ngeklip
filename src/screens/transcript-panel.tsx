@@ -1,5 +1,6 @@
 import { SubtitleControls } from "./subtitle-controls";
-import { requireOptionalNativeModule } from "expo";
+import { api, errors } from "../ai-client";
+import { MomentPanel } from "./moment-panel";
 import Storage from "expo-sqlite/kv-store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -26,35 +27,6 @@ import {
 } from "../transcript";
 import { Button, useAppearance } from "./ui";
 
-const api = requireOptionalNativeModule<{
-  statuses: () => Promise<Record<string, string>>;
-  customStatus: (id: string) => Promise<string>;
-  models: (
-    id: string,
-    job: string,
-  ) => Promise<{ status: string; models: Model[] }>;
-  transcribe?: (spec: string) => Promise<{ status: string; rows?: unknown }>;
-  cancelSpeech: (id: string) => Promise<boolean>;
-}>("AiCredentials");
-const errors: Record<string, string> = {
-  invalid: "Permintaan ditolak. Periksa kunci, model dan format audio.",
-  denied: "Izin akses model ditolak.",
-  credit: "Saldo penyedia tidak cukup.",
-  limited: "Batas permintaan tercapai. Coba lagi nanti.",
-  locked: "Tambahkan kembali kunci di Pengaturan.",
-  timeout:
-    "Waktu tunggu habis. Periksa penggunaan di akun sebelum mencoba lagi.",
-  network: "Koneksi terputus. Periksa jaringan dan penggunaan akun.",
-  redirect: "Pengalihan alamat diblokir.",
-  unavailable: "Penyedia sedang bermasalah.",
-  response: "Teks atau penanda waktu tidak valid. Coba model lain.",
-  decode: "Audio MP4 tidak dapat dibaca.",
-  busy: "Transkripsi lain masih berlangsung.",
-  silent: "Tidak ada ucapan bertiming. Periksa trek suara dan rentang video.",
-  large: "Transkrip terlalu besar untuk disimpan. Pangkas rentang video.",
-  missing:
-    "Model tidak lagi mendukung transkripsi bertiming. Pilih model lain.",
-};
 function preference() {
   try {
     return readModels(Storage.getItemSync(modelPreferenceKey)).transcription;
@@ -189,6 +161,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
       model.methods?.includes("segment") && !model.methods.includes("word")
         ? "segment"
         : "word";
+    const kinds = new Set<"word" | "segment" | undefined>();
     let budget = 0;
     try {
       for (const [index, part] of plan.parts.entries()) {
@@ -210,6 +183,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         if (response.status === "silent") continue;
         if (response.status !== "ok") return fail(id, response.status);
         const batch = timedCues(part, response.rows);
+        if (batch.length) kinds.add(response.timing);
         budget += JSON.stringify(batch).length;
         if (cues.length + batch.length > 40000 || budget > 550000)
           return fail(id, "large");
@@ -221,6 +195,11 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         model: model.id,
         duration: plan.duration,
         timeline: plan.timeline,
+        timing: kinds.has(undefined)
+          ? undefined
+          : kinds.size > 1
+            ? "mixed"
+            : [...kinds][0],
         cues,
       });
       change({ transcript });
@@ -284,6 +263,17 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         </>
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
+      {doc.transcript &&
+        !stale &&
+        doc.transcript.duration === plan?.duration && (
+          <MomentPanel
+            transcript={doc.transcript}
+            rows={rows}
+            change={(transcript) => change({ transcript })}
+            seek={seek}
+            pause={pause}
+          />
+        )}
       <SubtitleControls
         timeline={plan?.timeline}
         duration={plan?.duration}
@@ -296,7 +286,14 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         <>
           <Text style={s.label}>Transkrip proyek</Text>
           <Text style={s.hint}>
-            {doc.transcript.provider} · {doc.transcript.model}
+            {doc.transcript.provider} · {doc.transcript.model} ·{" "}
+            {doc.transcript.timing === "word"
+              ? "Waktu per kata"
+              : doc.transcript.timing === "segment"
+                ? "Waktu per segmen"
+                : doc.transcript.timing === "mixed"
+                  ? "Waktu per kata dan segmen"
+                  : "Bertiming"}
           </Text>
           {stale && (
             <Text style={s.error}>
@@ -340,7 +337,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
             onPress={() =>
               Alert.alert(
                 "Hapus transkrip proyek?",
-                "Salinan di penyedia mengikuti kebijakan mereka.",
+                "Rekomendasi momen juga akan dihapus. Salinan di penyedia mengikuti kebijakan mereka.",
                 [
                   { text: "Batal" },
                   {
@@ -403,8 +400,8 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                   </Text>
                   <Text style={s.hint}>
                     Transkrip disimpan di proyek setelah seluruh proses berhasil
-                    dan menggantikan hasil sebelumnya. Tetap buka aplikasi
-                    hingga selesai.
+                    dan menggantikan transkrip serta rekomendasi momen
+                    sebelumnya. Tetap buka aplikasi hingga selesai.
                   </Text>
                   <View style={s.row}>
                     <Switch

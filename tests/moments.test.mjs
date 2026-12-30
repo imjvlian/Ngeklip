@@ -1,0 +1,121 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  analysisSchema,
+  decodeMoments,
+  momentBatches,
+  momentCost,
+  momentDestination,
+  rankMoments,
+} from "../src/moments.ts";
+import { transcriptSchema } from "../src/transcript.ts";
+const rows = [
+  [0, 1100, "Senja."],
+  [2200, 4000, "Sampai jumpa!"],
+];
+const [batch] = momentBatches(rows, 30, 3);
+const raw = {
+  first: 1,
+  last: 1,
+  score: 92,
+  hook: "Senja",
+  reason: "Penutup kuat.",
+};
+const item = decodeMoments(batch, [raw], 4000)[0];
+test("routes model choices to the reviewed text endpoint", () => {
+  const url = (provider, model = "text") =>
+    momentDestination({ provider, model });
+  assert.equal(url("gemini", "../other"), "");
+  assert.equal(
+    url("openrouter"),
+    "https://openrouter.ai/api/v1/chat/completions",
+  );
+  assert.equal(
+    url("custom:https://opencode.ai/inference/openai/v1"),
+    "https://opencode.ai/inference/openai/v1/chat/completions",
+  );
+  assert.equal(url("unknown"), "");
+});
+test("times come from transcript, never the model", () => {
+  assert.deepEqual([item.start, item.end], [2200, 4000]);
+  assert.deepEqual(
+    decodeMoments(batch, [{ ...raw, start: -50, end: 9999 }], 4000),
+    [item],
+  );
+  for (const patch of [
+    { first: 0.5 },
+    { first: -1 },
+    { last: 2 },
+    { last: 0 },
+    { hook: " " },
+    { score: 101 },
+    { reason: "x".repeat(241) },
+  ]) {
+    assert.throws(() => decodeMoments(batch, [{ ...raw, ...patch }], 4000));
+  }
+  assert.throws(() => decodeMoments(batch, [raw], 3999));
+});
+test("chunking covers original phrases and keeps absolute output times", () => {
+  const data = Array.from({ length: 900 }, (_, i) => [
+    i * 200,
+    i * 200 + 199,
+    "🌇".repeat(42),
+  ]);
+  const batches = momentBatches(data, 15, 1);
+  assert.ok(batches.length > 1);
+  assert.deepEqual(
+    batches.flatMap((b) => b.rows),
+    data,
+  );
+  for (const b of batches) {
+    assert.ok(b.prompt.length <= 12000);
+    assert.equal(
+      decodeMoments(b, [{ ...raw, first: 0, last: 0 }], 180000)[0].start,
+      b.rows[0][0],
+    );
+  }
+  const model = { id: "text", input: ["text"], output: ["text"] };
+  assert.equal(momentCost("openrouter", model, batches), null);
+  assert.equal(
+    momentCost(
+      "openrouter",
+      { ...model, prompt: 0, completion: 0, request: 1 },
+      batches,
+    ),
+    batches.length,
+  );
+});
+test("rank unique recommendations across batches before applying limit", () => {
+  const lower = { ...item, score: 88, start: 2000 };
+  const first = { ...item, start: 0, end: 1100, score: 80 };
+  assert.deepEqual(rankMoments([lower, first, item], 3), [item, first]);
+  assert.deepEqual(rankMoments([lower, first, item], 1), [item]);
+});
+test("persist review state with model and validate source boundaries", () => {
+  const source = {
+    provider: "groq",
+    model: "whisper",
+    duration: 4000,
+    cues: rows,
+    timeline: "timeline",
+  };
+  const analysis = analysisSchema.parse({
+    provider: "openrouter",
+    model: "text",
+    target: 30,
+    limit: 1,
+    items: [{ ...item, saved: true }],
+  });
+  assert.equal(
+    transcriptSchema.parse({ ...source, analysis }).analysis.items[0].saved,
+    true,
+  );
+  assert.equal(
+    transcriptSchema.safeParse({
+      ...source,
+      analysis: { ...analysis, items: [{ ...item, start: 1600 }] },
+    }).success,
+    false,
+  );
+  assert.equal(transcriptSchema.safeParse(source).success, true);
+});

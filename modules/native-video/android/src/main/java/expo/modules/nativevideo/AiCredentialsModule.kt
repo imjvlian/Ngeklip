@@ -56,6 +56,22 @@ class AiCredentialsModule : Module() {
       speech.get()?.takeIf { it.id == id }?.cancel()
       true
     }
+    AsyncFunction("analyzeMoments") Coroutine { raw: String ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        val spec = org.json.JSONObject(raw)
+        val job = SpeechJob(spec.getString("id"))
+        if (!speech.compareAndSet(null, job)) return@withContext mapOf<String,Any>("status" to "busy")
+        try {
+          val provider = requireNotNull(AiProvider.find(spec.getString("provider")))
+          val model = spec.getString("model")
+          require(spec.getString("destination") == momentEndpoint(provider, model))
+          AiVault(context, provider).analyze(job, model, spec.getString("prompt"))
+        } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
+          catch (_: Exception) { mapOf<String,Any>("status" to "failed") }
+          finally { speech.compareAndSet(job, null) }
+      }
+    }
     AsyncFunction("transcribe") Coroutine { raw: String ->
       val context = requireNotNull(appContext.reactContext)
       withContext(Dispatchers.IO) {

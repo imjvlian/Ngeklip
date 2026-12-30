@@ -158,6 +158,15 @@ Gunakan **Sebelumnya**, **Lihat** dan **Berikutnya** untuk memeriksa teks. Ubah 
 
 Subtitle tersimpan terpisah dari transkrip dan teks manual. Menghapus transkrip tetap menyisakan subtitle. Membuat ulang subtitle mengganti koreksi tetapi mempertahankan gaya. Setelah potongan atau kecepatan berubah, buat ulang dari transkrip terbaru atau hapus subtitle sebelum ekspor. Teks yang terlihat menyatu dengan video MP4.
 
+### Analisis momen
+
+1. Pilih model teks di **Pengaturan → Penyedia AI → Analisis momen**. Penyedia analisis boleh berbeda dari penyedia transkripsi.
+2. Di editor dengan transkrip yang masih sesuai, buka **AI → Cari momen menarik**. Atur target 15, 30 atau 60 detik dan maksimal 1, 3 atau 5 rekomendasi. Durasi aktual mengikuti batas frasa.
+3. Ketuk **Periksa model analisis** untuk memeriksa katalog dan tarif. Tinjau tujuan dan estimasi penggunaan. Aktifkan persetujuan lalu ketuk **Kirim dan analisis**. Penyedia menerima transkrip asli, nomor dan waktu frasa, serta instruksi. Video, audio, alamat sumber dan perubahan subtitle tetap lokal. OpenRouter dapat meneruskan teks ke penyedia model.
+4. Tinjau judul, alasan dan skor dari model. **Awal** dan **Akhir** memindahkan posisi video. **Tandai** menyimpan pilihan di proyek tanpa memotong video. Rekomendasi tersimpan bersama transkrip dan identitas model. Menghapus atau mengganti transkrip juga menghapus rekomendasi terkait.
+
+Transkrip panjang dibagi menjadi beberapa permintaan. Setiap bagian dinilai terpisah sehingga momen yang melintasi batas bagian bisa terlewat. Ngeklip mengurutkan hasil dan menyaring rentang yang sangat bertumpuk. Estimasi biaya menggunakan tarif katalog atau tarif bawaan jika tersedia. Pembatalan dan kegagalan mempertahankan hasil lama. Permintaan yang sudah dikirim mungkin tetap ditagih. Pengujian lokal menggunakan respons simulasi.
+
 ## Ekspor ke galeri
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
@@ -176,7 +185,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks dan Auto Caption hingga ekspor | Verifikasi penyedia dengan kunci aktif dan rekomendasi momen |
+| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan tinjauan momen | Verifikasi penyedia dengan kunci aktif dan pembuatan klip dari pilihan |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |

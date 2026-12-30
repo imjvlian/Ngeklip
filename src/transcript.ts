@@ -1,3 +1,4 @@
+import { analysisSchema } from "./moments.ts";
 import { z } from "zod";
 import type { ProjectDocument } from "./clip";
 import { sections, clipDuration } from "./timeline.ts";
@@ -16,13 +17,23 @@ export const transcriptSchema = z
     model: z.string().min(1).max(192),
     timeline: z.string().max(16000),
     duration: z.int().positive(),
+    timing: z.enum(["word", "segment", "mixed"]).optional(),
+    analysis: analysisSchema.optional(),
     cues: z.array(cue).min(1).max(40000),
   })
-  .refine((t) =>
-    t.cues.every(
-      ([start, end], i) =>
-        start < end && end <= t.duration && (!i || start >= t.cues[i - 1][0]),
-    ),
+  .refine(
+    (t) =>
+      (!t.analysis ||
+        t.analysis.items.every(
+          (m) =>
+            m.end <= t.duration &&
+            t.cues.some((c) => c[0] === m.start) &&
+            t.cues.some((c) => c[1] === m.end),
+        )) &&
+      t.cues.every(
+        ([start, end], i) =>
+          start < end && end <= t.duration && (!i || start >= t.cues[i - 1][0]),
+      ),
   );
 export type Transcript = z.infer<typeof transcriptSchema>;
 export type SpeechPart = {

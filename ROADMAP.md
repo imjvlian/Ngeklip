@@ -289,13 +289,20 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Sinkronkan pratinjau dan ekspor Android. Cegah ekspor subtitle kedaluwarsa setelah perubahan potongan atau kecepatan.
 - [x] Uji OPPO CPH2387 dengan transkrip simulasi dan Senja 720p 24 fps. Periksa dua frasa, perpindahan ke 2,2 detik dan jeda kosong pada MP4.
 
-### Tahap 20E dan lanjutan · Analisis momen
+### Tahap 20E · Analisis momen
 
-- [ ] Integrasikan analisis momen melalui model teks pilihan pengguna. Validasi ulang kemampuan dan harga sebelum pemrosesan.
-- [ ] Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks.
-- [ ] Sebelum pemrosesan, tampilkan data yang dikirim dan tujuannya, termasuk kemungkinan penerusan ke penyedia model lewat OpenRouter. Minta persetujuan untuk audio maupun transkrip. Jangan ganti penyedia otomatis tanpa izin.
-- [ ] Nilai momen dari transkrip bertiming dan tampilkan kandidat untuk ditinjau.
-- [ ] Validasi timestamp serta uji kunci salah, pembatasan permintaan dan kegagalan penyedia.
+- [x] Integrasikan analisis momen melalui model teks pilihan pengguna. Validasi ulang kemampuan dan harga sebelum pemrosesan.
+- [x] Bedakan waktu per segmen, waktu per kata dan analisis teks. Tolak teks tanpa waktu untuk rekomendasi klip.
+- [x] Sebelum pemrosesan, tampilkan data yang dikirim dan tujuannya, termasuk kemungkinan penerusan ke penyedia model lewat OpenRouter. Minta persetujuan untuk audio maupun transkrip. Jangan ganti penyedia otomatis tanpa izin.
+- [x] Nilai momen dari transkrip bertiming dan tampilkan kandidat untuk ditinjau.
+- [x] Validasi rentang berdasarkan nomor frasa, urutkan skor dan singkirkan hasil yang sangat bertumpuk. Simulasikan respons tidak valid dan pemetaan status HTTP 401, 429 dan 503.
+- [x] Simpan sumber model dan pilihan pengguna bersama transkrip. Pertahankan hasil lama jika analisis gagal atau dibatalkan.
+- [x] Uji lokal di OPPO CPH2387 dengan dua frasa simulasi. Verifikasi batal, izin, satu permintaan, penandaan dan navigasi batas waktu.
+
+### Tahap 20F dan lanjutan · Pembuatan klip dan verifikasi
+
+- [ ] Buat klip dari rekomendasi yang dipilih tanpa mengubah proyek sumber.
+- [ ] Verifikasi penyedia dengan kunci aktif dan data uji yang disetujui, termasuk kegagalan layanan serta batas penggunaan.
 - [ ] Pastikan alur lokal dari impor hingga ekspor tetap berjalan tanpa internet, akun komunitas atau kunci AI.
 
 ## Fase 5 · Komunitas dan templat

@@ -55,10 +55,21 @@ internal class SpeechJob(val id: String) {
       tail = "\r\n--$boundary--\r\n".toByteArray()
     }
     val body = if (gemini) Base64.encode(wav,Base64.NO_WRAP) else wav
+    return try {
+      post(provider, speechEndpoint(provider), secret, contentType, body, head, tail) {
+        speechRows(it, gemini, secret)
+      }
+    } finally { if (gemini) body.fill(0) }
+  }
+
+  fun post(provider: AiProvider, endpoint: String, secret: String, contentType: String,
+           body: ByteArray, head: ByteArray = byteArrayOf(), tail: ByteArray = byteArrayOf(),
+           parse: (JSONObject) -> Map<String, Any>): Map<String, Any> {
+    val gemini = provider == AiProvider.GEMINI
     try {
       for (attempt in 0..2) {
         checkActive()
-        val connection = URL(speechEndpoint(provider)).openConnection() as HttpsURLConnection
+        val connection = URL(endpoint).openConnection() as HttpsURLConnection
         active = connection
         try {
           connection.instanceFollowRedirects = false
@@ -108,7 +119,7 @@ internal class SpeechJob(val id: String) {
             text.toString()
           }
           checkActive()
-          return try { speechRows(parseProviderJson(response), gemini, secret) }
+          return try { parse(parseProviderJson(response)) }
             catch (_: Exception) { throw SpeechFailure("response") }
         } finally {
           active = null
@@ -118,12 +129,12 @@ internal class SpeechJob(val id: String) {
       throw SpeechFailure("limited")
     } catch (_: SocketTimeoutException) { throw SpeechFailure("timeout") }
       catch (_: java.io.IOException) { throw SpeechFailure("network") }
-      finally { if (gemini) body.fill(0) }
   }
 }
 
 internal fun speechRows(json: JSONObject, gemini: Boolean, secret: String): Map<String, Any> {
   val rows = mutableListOf<Map<String,Any>>()
+  var timing = "word"
   fun add(entry: JSONObject, word: Boolean) {
     val raw = entry.opt(if (word && !gemini) "word" else "text") as? String ?: error("text")
     val text = raw.trim()
@@ -154,9 +165,10 @@ internal fun speechRows(json: JSONObject, gemini: Boolean, secret: String): Map<
   } else {
     val words = json.optJSONArray("words")
     val useWords = words != null && words.length()>0
+    if (!useWords) timing = "segment"
     val data = if(useWords) words else json.optJSONArray("segments")
     if (data != null) for (i in 0 until data.length()) add(data.getJSONObject(i),useWords)
     if (rows.isEmpty()) require(data != null && json.optString("text").isBlank())
   }
-  return mapOf("status" to "ok","rows" to rows)
+  return mapOf("status" to "ok","rows" to rows,"timing" to timing)
 }

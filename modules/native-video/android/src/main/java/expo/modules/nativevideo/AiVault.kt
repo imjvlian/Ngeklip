@@ -82,6 +82,19 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return try { fetchCatalog(provider, task, token) } finally { token.fill(0) }
   }
 
+  fun analyze(job: SpeechJob, model: String, prompt: String): Map<String, Any> {
+    val url = momentEndpoint(provider, model)
+    val body = momentBody(provider, model, prompt).toString().toByteArray()
+    val token = try { synchronized(lock) { decrypt() } }
+      catch (_: Exception) { throw SpeechFailure("locked") }
+    return try {
+      val secret = String(token, Charsets.US_ASCII)
+      job.post(provider, url, secret, "application/json", body) {
+        momentResponse(it, provider == AiProvider.GEMINI, secret)
+      }
+    } finally { token.fill(0); body.fill(0) }
+  }
+
   fun transcribe(job: SpeechJob, model: String, timing: String, wav: ByteArray): Map<String, Any> {
     val token = try { synchronized(lock) { decrypt() } }
       catch (_: Exception) { throw SpeechFailure("locked") }

@@ -29,7 +29,9 @@ class SpeechTest {
     val segments=speechRows(JSONObject("""{"segments":[{"start":0.15,"end":1.25,"text":"Halo"}]}"""),false,"secret")
     assertEquals(listOf(mapOf("start" to 150L,"end" to 1250L,"text" to "Halo")),segments["rows"])
     val words=speechRows(JSONObject("""{"words":[{"start":0.15,"end":1.25,"word":"Halo"}]}"""),false,"secret")
-    assertEquals(segments,words)
+    assertEquals(segments["rows"],words["rows"])
+    assertEquals("segment",segments["timing"])
+    assertEquals("word",words["timing"])
     val annotations=JSONObject("""{"steps":[{"content":[{"annotations":[{"type":"word_info","text":"Halo","start_offset":"0.15s","end_offset":"1.25s"}]}]}]}""")
     assertEquals(words,speechRows(annotations,true,"secret"))
     for (json in listOf("""{"text":"no time"}""","""{"words":[{"start":1,"end":0.8,"word":"Hello"}]}""","""{"segments":[{"start":0,"end":1,"text":"a secret"}]}""")){
