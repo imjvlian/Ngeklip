@@ -1,10 +1,10 @@
+import { ProjectCover } from "./project-cover";
 import { useScrollToTop } from "expo-router";
 import { useOpenEditor } from "./use-open-editor";
 import { useProjects } from "./use-projects";
 import ProjectBrowser from "./project-browser";
 import { useRef } from "react";
 import {
-  Image,
   ActivityIndicator,
   Keyboard,
   Pressable,
@@ -13,8 +13,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { clock, demo, localSource } from "../clip";
+
+import { clock } from "../clip";
 import { useAppearance } from "./ui";
 import { HomeHeader, SectionTitle, DemoRow } from "./home";
 import SourceSheet from "./source-sheet";
@@ -59,28 +59,17 @@ export default function Library({
       onPress={() => open(p)}
       style={[s.card, { width: 178, gap: 8, padding: 12 }]}
     >
-      {p.data.uri === demo ? (
-        <Image source={require("../../assets/senja.jpg")} style={cover} />
-      ) : (
-        <View
-          style={{
-            ...cover,
-            backgroundColor: colors.button,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Ionicons
-            name={
-              localSource.safeParse(p.data.uri).success
-                ? "film-outline"
-                : "link"
-            }
-            color={colors.accent}
-            size={24}
-          />
-        </View>
-      )}
+      <View
+        style={{
+          ...cover,
+          overflow: "hidden",
+          backgroundColor: colors.button,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <ProjectCover key={p.data.uri + p.updatedAt} uri={p.data.uri} />
+      </View>
       <View>
         <Text numberOfLines={1} style={s.label}>
           {p.name}

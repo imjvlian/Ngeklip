@@ -1,3 +1,4 @@
+import { coverFile } from "../covers";
 import { useState, useRef } from "react";
 import {
   Alert,
@@ -69,6 +70,8 @@ export default function ProjectActions({
           try {
             const file = localFile(uri);
             if (file.exists) file.delete();
+            const cover = coverFile(uri);
+            if (cover.exists) cover.delete();
           } catch {
             Alert.alert(
               "Proyek dihapus",

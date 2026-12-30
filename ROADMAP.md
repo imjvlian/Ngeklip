@@ -34,7 +34,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tampilkan logo transparan, tombol Proyek Baru, pilihan sumber dan akses cepat Galeri serta Tautan.
 - [x] Tampilkan tiga proyek terbaru dengan durasi, rasio, waktu edit dan akses ke semua proyek.
 - [x] Sediakan tiga contoh gaya teks lokal yang bisa dibuka dengan video Senja dan disimpan sebagai proyek.
-- [ ] Tambahkan thumbnail untuk video pengguna, Supporter dan status antrean saat layanan terkait siap.
+- [x] Tampilkan thumbnail video galeri di Beranda serta daftar dan grid Proyek setelah proyek disimpan.
+- [ ] Tambahkan Supporter dan status antrean saat layanan terkait siap.
 - [ ] Hubungkan Klip AI dan YouTube sesuai fase 4 dan §21.
 
 ### Proyek

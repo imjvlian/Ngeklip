@@ -1,3 +1,4 @@
+import { saveCover } from "../covers";
 import { inspectTracks } from "../video-info";
 import { CaptionControls } from "./caption-controls";
 import { TemplateForm } from "./template-form";
@@ -150,6 +151,8 @@ export default function Editor({
         JSON.stringify(projectSchema.parse(doc)),
         Date.now(),
       );
+      // A missing thumbnail must never turn a successful save into a failed project.
+      await saveCover(player, uri, doc.duration).catch(() => undefined);
       finish(true);
     } catch {
       setError("Proyek gagal disimpan. Periksa ruang penyimpanan.");

@@ -1,3 +1,4 @@
+import { ProjectCover } from "./project-cover";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useScrollToTop } from "expo-router";
 import Storage from "expo-sqlite/kv-store";
@@ -5,14 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Keyboard,
   Pressable,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { clock, demo, localSource } from "../clip";
+import { clock } from "../clip";
 import { sortLabels, type SortKey } from "../database/projects";
 import type { Project } from "../editor-session";
 import { Button, useAppearance } from "./ui";
@@ -101,22 +101,11 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
               },
             ]}
           >
-            {p.data.uri === demo ? (
-              <Image
-                source={require("../../assets/senja.jpg")}
-                style={{ width: "100%", height: "100%" }}
-              />
-            ) : (
-              <Ionicons
-                name={
-                  localSource.safeParse(p.data.uri).success
-                    ? "film-outline"
-                    : "link"
-                }
-                size={grid ? 30 : 23}
-                color={colors.accent}
-              />
-            )}
+            <ProjectCover
+              key={p.data.uri + p.updatedAt}
+              uri={p.data.uri}
+              size={grid ? 30 : 23}
+            />
             <Text
               style={{
                 position: "absolute",
