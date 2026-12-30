@@ -287,6 +287,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Validasi waktu per kata atau segmen, sesuaikan dengan timeline dan kecepatan, simpan transkrip beserta asal model di proyek dan sediakan navigasi melalui teks. Tandai perubahan timeline.
 - [x] Uji lokal di OPPO CPH2387 menggunakan MP4 sintetis 68 detik, 64 detik terpilih, tiga bagian dan kecepatan 2×. Respons simulasi ketiga mengarah ke 31.060 ms. Uji pembatalan sebelum dan sesudah persetujuan, tanpa mengunggah audio.
 - [x] Periksa katalog publik OpenCode Console lewat Base URL kompatibel OpenAI. Whisper Large v3 Turbo tercantum dengan dukungan WAV.
+- [x] Urutkan berdasarkan tarif nol dan kemampuan tugas, termasuk model multimodal. Bedakan kuota gratis, langganan dan tarif berbayar.
+- [x] Tambahkan chat audio untuk editor dan YouTube. Validasi waktu per frasa dan uji respons simulasi, termasuk penolakan tarif berubah serta jalur NIM, OpenRouter dan OpenCode.
+- [ ] Ukur akurasi bahasa Indonesia dan sinkronisasi chat audio dengan audio sintetis pada workspace yang diizinkan.
 - [ ] Verifikasi pengiriman dengan akun uji berizin dan rekaman ucapan. Periksa biaya aktual, batas antarbagian, timestamp, kondisi jaringan serta respons layanan kustom termasuk OpenCode.
 
 - [x] Rekomendasikan OpenCode Console untuk transkripsi Whisper dan pertahankan kunci dari alamat kustom yang sama.

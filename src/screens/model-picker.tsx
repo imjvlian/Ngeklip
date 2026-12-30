@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   modelKey,
+  usesAudioChat,
   rankedModels,
   firstFilter,
   preferredProvider,
@@ -188,12 +189,20 @@ export function ModelPicker({
     const apply = () => save(provider.id, selected.model);
     if (selected.price === "Gratis") return apply();
     Alert.alert(
-      selected.price === "Berbayar"
-        ? "Pilih model berbayar?"
-        : "Tarif belum diketahui",
-      (isFusion(provider.id, selected.model.id)
-        ? "Fusion dapat menagih beberapa panggilan. "
-        : "") +
+      selected.access === "Langganan"
+        ? "Gunakan kuota langganan?"
+        : selected.access === "Kuota Gratis"
+          ? "Periksa kuota paket gratis"
+          : selected.price === "Berbayar"
+            ? "Pilih model berbayar?"
+            : "Tarif belum diketahui",
+      (selected.access === "Kuota Gratis"
+        ? "Kuota tersisa tidak terbaca. Tarif standar berlaku pada akun berbayar. "
+        : selected.access === "Langganan"
+          ? "Periksa batas paket Go. "
+          : isFusion(provider.id, selected.model.id)
+            ? "Fusion dapat menagih beberapa panggilan. "
+            : "") +
         selected.model.id +
         " dapat memakai kredit saat dijalankan. Periksa saldo dan tarif di " +
         provider.name +
@@ -551,8 +560,15 @@ export function ModelPicker({
                 )}
                 <View style={[s.row, { flexWrap: "wrap" }]}>
                   {!!model.source && <Text style={s.time}>{model.source}</Text>}
-                  {audio && provider.id === "groq" && supported && (
-                    <Text style={s.hint}>Kuota paket gratis tersedia</Text>
+                  {audio && supported && (
+                    <Text style={s.time}>
+                      {usesAudioChat(provider.id, model)
+                        ? "Chat audio"
+                        : "Transkripsi"}
+                    </Text>
+                  )}
+                  {item.access && supported && (
+                    <Text style={s.hint}>{item.access}</Text>
                   )}
                   {supported && recommended && (
                     <Text
@@ -576,11 +592,15 @@ export function ModelPicker({
                   >
                     {!supported
                       ? "Tidak sesuai tugas"
-                      : price === "Belum diketahui"
-                        ? isFusion(provider.id, model.id)
-                          ? "Tarif dinamis"
-                          : "Tarif belum diketahui"
-                        : price}
+                      : item.access === "Langganan"
+                        ? "Cek kuota paket"
+                        : price === "Belum diketahui"
+                          ? isFusion(provider.id, model.id)
+                            ? "Tarif dinamis"
+                            : "Tarif belum diketahui"
+                          : item.access === "Kuota Gratis"
+                            ? "Tarif standar " + price.toLowerCase()
+                            : price}
                   </Text>
                   {cost !== null && price !== "Gratis" && (
                     <Text style={s.time}>≈ {usd(cost)}</Text>
@@ -588,6 +608,7 @@ export function ModelPicker({
                 </View>
                 {(active ||
                   !supported ||
+                  (audio && usesAudioChat(provider.id, model) && recommended) ||
                   model.unverified ||
                   isFusion(provider.id, model.id)) &&
                   !!detail && <Text style={s.hint}>{detail}</Text>}

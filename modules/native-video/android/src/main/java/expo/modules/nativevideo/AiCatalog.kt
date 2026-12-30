@@ -52,6 +52,18 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
   val output = architecture.optJSONArray("output_modalities")
   val outputs = output.modalities().filter(::safe)
   if (input.isNotEmpty()) model["input"] = input
+  val prices = row.optJSONObject("pricing")
+  if ("audio" in input && "text" in outputs && prices != null) {
+    val keys = listOf("audio", "input_audio", "audio_input").filter { prices.has(it) }
+    if (keys.isNotEmpty()) {
+      val fees = keys.mapNotNull { prices.price(it) }
+      model["audioCharge"] = when {
+        fees.any { it > 0 } -> "paid"
+        fees.size == keys.size -> "zero"
+        else -> "unknown"
+      }
+    }
+  }
   if (outputs.isNotEmpty()) model["output"] = outputs
 
   val supported = mutableSetOf<String>()
@@ -91,8 +103,23 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
       if (format != "chat-completions") {
         model["protocol"] = if (format == "interactions") "generate-content" else format
       }
-      model["input"] = listOf("text")
+      if (kind == "chat" && media?.optJSONArray("input") == null) model["unverified"] = true
+      val audioInput = media?.optJSONArray("input").items().filterIsInstance<String>()
+        .any { it in setOf("audio","audio/wav","audio/x-wav","audio/wave") }
+      model["input"] = if (audioInput) listOf("text","audio") else listOf("text")
+      if (audioInput) {
+        val fee = cost?.optJSONObject("audio")?.optJSONObject("input")?.price("price")
+        model["audioCharge"] = when (fee) {
+          null -> "unknown"
+          0.0 -> "zero"
+          else -> "paid"
+        }
+      }
       model["output"] = listOf("text")
+      val features = api?.optJSONObject(format)?.optJSONObject("capabilities")
+      if (features?.optJSONObject("structured_outputs")?.optBoolean("supported") == true ||
+          row.optJSONObject("capabilities")?.optJSONObject("structured_outputs")?.optBoolean("supported") == true)
+        model["methods"] = listOf("structured_outputs")
       val text = cost?.optJSONObject("text")
       val inputRate = text?.optJSONObject("input")?.price("price")
       val outputRate = text?.optJSONObject("output")?.price("price")
@@ -126,7 +153,6 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
   }
   // The dedicated STT catalog has no guaranteed billing unit. Never infer seconds from token rates.
   if (provider == AiProvider.ROUTER && "text" in outputs && "transcription" !in outputs) {
-    val prices = row.optJSONObject("pricing")
     if (prices?.has("request") != true || prices.price("request") != null) prices?.price("prompt")?.let { model["prompt"] = it }
     prices?.price("completion")?.let { model["completion"] = it }
     prices?.price("request")?.let { model["request"] = it }
@@ -183,8 +209,11 @@ internal fun collectCatalog(
 
   when (provider) {
     AiProvider.ROUTER -> {
-      val path = if (task == "transcription") "models/user?output_modalities=transcription" else "models/user"
+      val path = if (task == "transcription") "models/user?output_modalities=transcription,text" else "models/user"
       append(request("https://openrouter.ai/api/v1/$path").getJSONArray("data"))
+      if (task == "transcription") models.entries.removeAll { (_, model) ->
+        "audio" !in (model["input"] as? List<*>).orEmpty() && "transcription" !in (model["output"] as? List<*>).orEmpty()
+      }
     }
     AiProvider.GEMINI -> {
       val seen = mutableSetOf<String>()

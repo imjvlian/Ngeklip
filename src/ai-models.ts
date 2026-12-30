@@ -19,6 +19,7 @@ export type Model = {
   prompt?: number;
   completion?: number;
   audioSecond?: number;
+  audioCharge?: "zero" | "paid" | "unknown";
 };
 
 type Description = {
@@ -44,6 +45,45 @@ export const isFusion = (provider: string, id: string) =>
   provider === "openrouter" &&
   /^openrouter\/fusion(-[a-z0-9-]+)?(:[a-z0-9-]+)?$/.test(id);
 
+const omni = (id: string) => /(^|\/)nemotron-3-nano-omni(?:-|:|$)/i.test(id);
+export function usesAudioChat(provider: string, model: Model) {
+  if (
+    model.unsupportedApi ||
+    model.protocol === "messages" ||
+    isFusion(provider, model.id) ||
+    model.methods?.some((m) =>
+      ["word", "segment", "transcriptions", "timestamp_granularities"].includes(
+        m,
+      ),
+    )
+  )
+    return false;
+  if (model.output?.includes("transcription")) return false;
+  if (
+    omni(model.id) &&
+    ((provider === nvidiaId && !model.input?.length && !model.output?.length) ||
+      (provider === openCodeId &&
+        model.unverified &&
+        model.source &&
+        /nvidia|(^|-)nim($|-)/i.test(model.source)))
+  )
+    return true;
+  return !!(
+    model.input?.includes("audio") &&
+    model.output?.includes("text") &&
+    (model.input.includes("text") ||
+      omni(model.id) ||
+      provider === "openrouter")
+  );
+}
+export function audioNotice(id: string) {
+  return (
+    (omni(id)
+      ? "Endpoint gratis NVIDIA melarang data pribadi, termasuk suara orang. Gunakan audio sintetis atau jalur yang mengizinkan rekaman ini. "
+      : "") + "Chat audio memperkirakan waktu. Periksa sinkronisasi subtitle."
+  );
+}
+
 function capability(provider: string, model: Model, task: Task): Capability {
   if (model.unsupportedApi)
     return unavailable("Jenis API model ini tidak sesuai tugas.");
@@ -56,12 +96,19 @@ function capability(provider: string, model: Model, task: Task): Capability {
 
   if (task === "transcription") {
     if (
-      (input.length && !input.includes("audio")) ||
+      (input.length &&
+        !input.includes("audio") &&
+        !usesAudioChat(provider, model)) ||
       (output.length &&
         !output.some((o) => o === "text" || o === "transcription"))
     )
       return unavailable(
         "Format masukan atau keluaran tidak cocok untuk transkripsi.",
+      );
+    if (usesAudioChat(provider, model))
+      return available(
+        audioNotice(id),
+        omni(id) || methods.includes("structured_outputs"),
       );
     if (
       provider === openCodeId &&
@@ -152,9 +199,9 @@ function capability(provider: string, model: Model, task: Task): Capability {
       model.completion === 0 &&
       (model.request ?? 0) === 0
     ) {
-      const preferred = ["deepseek-v4.1-flash-free", "hy4-flash-free"].includes(
-        id,
-      );
+      const preferred =
+        methods.includes("structured_outputs") ||
+        ["deepseek-v4.1-flash-free", "hy4-flash-free"].includes(id);
       return available(
         preferred
           ? "Chat untuk analisis transkrip. Penawaran gratis OpenCode dapat berakhir."
@@ -167,8 +214,7 @@ function capability(provider: string, model: Model, task: Task): Capability {
       structured
         ? "Katalog mencantumkan keluaran terstruktur untuk daftar momen."
         : "Menerima dan menghasilkan teks.",
-      provider === "openrouter" &&
-        structured &&
+      structured &&
         model.prompt === 0 &&
         model.completion === 0 &&
         (model.request ?? 0) === 0,
@@ -224,6 +270,20 @@ function rates(
   if (isFusion(provider, model.id) && !model.id.endsWith(":free")) return null;
   if (model.request !== undefined && !validRate(model.request)) return null;
   if (task === "transcription") {
+    if (usesAudioChat(provider, model)) {
+      const freeAudio =
+        model.audioCharge === "zero" ||
+        (provider === "openrouter" &&
+          model.audioCharge === undefined &&
+          model.id.endsWith(":free"));
+      return freeAudio &&
+        !model.paidText &&
+        model.prompt === 0 &&
+        model.completion === 0 &&
+        (model.request ?? 0) === 0
+        ? [0, 0]
+        : null;
+    }
     if (model.audioSecond !== undefined)
       return validRate(model.audioSecond) ? [model.audioSecond, 0] : null;
     if (provider === "groq") {
@@ -328,14 +388,61 @@ export function searchModels(
   });
 }
 
+export function accessLabel(provider: string, model: Model, task: Task) {
+  if (model.route?.startsWith("go/")) return "Langganan";
+  if (
+    provider === "groq" &&
+    task === "transcription" &&
+    /^whisper-large-v3(-turbo)?$/.test(model.id)
+  )
+    return "Kuota Gratis";
+  return undefined;
+}
+
+function taskScore(provider: string, model: Model, task: Task) {
+  const methods = model.methods ?? [];
+  if (task === "transcription") {
+    if (
+      methods.includes("word") ||
+      omni(model.id) ||
+      /^whisper-(large-v3(-turbo)?|1)$/.test(model.id)
+    )
+      return 4;
+    if (
+      methods.includes("segment") ||
+      methods.includes("timestamp_granularities")
+    )
+      return 3;
+    return methods.includes("structured_outputs") ||
+      methods.includes("transcriptions")
+      ? 2
+      : 1;
+  }
+  return methods.includes("structured_outputs")
+    ? 4
+    : isFusion(provider, model.id)
+      ? 3
+      : model.input?.includes("text")
+        ? 2
+        : 1;
+}
 export function rankedModels(provider: string, models: Model[], task: Task) {
   return models
-    .map((model) => ({ model, ...describeModel(provider, model, task) }))
+    .map((model) => ({
+      model,
+      score: taskScore(provider, model, task),
+      access: accessLabel(provider, model, task),
+      ...describeModel(provider, model, task),
+    }))
     .sort(
       (a, b) =>
         Number(b.supported) - Number(a.supported) ||
         Number(b.price === "Gratis") - Number(a.price === "Gratis") ||
+        Number(b.access === "Kuota Gratis") -
+          Number(a.access === "Kuota Gratis") ||
+        b.score - a.score ||
         Number(b.recommended) - Number(a.recommended) ||
+        Number(!!a.model.unverified) - Number(!!b.model.unverified) ||
         Number(isFusion(provider, b.model.id)) -
           Number(isFusion(provider, a.model.id)) ||
         a.model.id.localeCompare(b.model.id),
@@ -349,20 +456,30 @@ export function describeModel(
 ): Description {
   const match = capability(provider, model, task);
   const cost = match.supported ? rates(provider, model, task) : null;
+  const paidChat =
+    task === "transcription" &&
+    usesAudioChat(provider, model) &&
+    (model.audioCharge === "paid" ||
+      model.paidText ||
+      [model.prompt, model.completion, model.request].some(
+        (x) => validRate(x) && x > 0,
+      ));
   return {
     ...match,
     price:
-      match.supported &&
-      task === "analysis" &&
-      provider === openCodeId &&
-      !model.route?.startsWith("go/") &&
-      model.paidText
+      match.supported && !model.route?.startsWith("go/") && paidChat
         ? "Berbayar"
-        : !cost
-          ? "Belum diketahui"
-          : cost.some((r) => r > 0) || (model.request ?? 0) > 0
-            ? "Berbayar"
-            : "Gratis",
+        : match.supported &&
+            task === "analysis" &&
+            provider === openCodeId &&
+            !model.route?.startsWith("go/") &&
+            model.paidText
+          ? "Berbayar"
+          : !cost
+            ? "Belum diketahui"
+            : cost.some((r) => r > 0) || (model.request ?? 0) > 0
+              ? "Berbayar"
+              : "Gratis",
   };
 }
 

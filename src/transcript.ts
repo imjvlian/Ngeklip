@@ -1,4 +1,6 @@
-import { analysisSchema } from "./moments.ts";
+import type { ModelChoice } from "./model-preferences";
+import { nvidiaId, openCodeId } from "./ai-models.ts";
+import { momentDestination, analysisSchema } from "./moments.ts";
 import { z } from "zod";
 import type { ProjectDocument } from "./clip";
 import { sections, clipDuration } from "./timeline.ts";
@@ -46,7 +48,7 @@ export type SpeechPart = {
   speed: ProjectDocument["speed"];
 };
 
-export function speechPlan(doc: ProjectDocument) {
+export function speechPlan(doc: ProjectDocument, audioChat = false) {
   const parts: SpeechPart[] = [];
   let offset = 0,
     ms = 0;
@@ -67,7 +69,7 @@ export function speechPlan(doc: ProjectDocument) {
   for (const source of sources) {
     let sourceOffset = 0;
     for (const { start, end } of source.ranges) {
-      const count = Math.ceil((end - start) / 60000);
+      const count = Math.ceil((end - start) / (audioChat ? 20000 : 60000));
       if (count + parts.length > 4096) throw new RangeError();
       for (let i = 0; i < count; i++) {
         const from = start + Math.floor(((end - start) * i) / count);
@@ -159,6 +161,22 @@ export function phrases(cues: Cue[]) {
     } else rows.push([start, end, text]);
   }
   return rows;
+}
+export function speechDestination(choice: ModelChoice) {
+  if (!choice.audioChat) return destination(choice.provider, choice.route);
+  return choice.provider === "openrouter"
+    ? "https://openrouter.ai/api/v1/responses"
+    : momentDestination(choice);
+}
+export function nimAudio(choice: ModelChoice, model: Model) {
+  return (
+    !!choice.audioChat &&
+    !choice.protocol &&
+    (choice.provider === nvidiaId ||
+      (choice.provider === openCodeId &&
+        choice.route?.startsWith("custom/") &&
+        /nvidia|(^|-)nim($|-)/i.test(model.source ?? "")))
+  );
 }
 export function destination(provider: string, route?: string) {
   if (route) {

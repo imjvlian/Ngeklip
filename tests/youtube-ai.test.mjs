@@ -303,3 +303,49 @@ test("402 distinguishes transcription from analysis", async () => {
     await assert.rejects(run(), reason);
   }
 });
+
+test("a chat audio selection uses the reviewed endpoint and rejects a lost audio capability", async () => {
+  const { job, client, calls } = setup();
+  const selected = {
+    ...plan,
+    transcription: {
+      model: "vendor/omni:free",
+      provider: "openrouter",
+      audioChat: true,
+      freeOnly: true,
+    },
+  };
+  const old = client.models;
+  let input = ["text", "audio"];
+  client.models = async (p, t) =>
+    t === "analysis"
+      ? old(p, t)
+      : {
+          status: "ok",
+          models: [
+            {
+              id: selected.transcription.model,
+              input,
+              output: ["text"],
+              prompt: 0,
+              completion: 0,
+              audioCharge: "zero",
+            },
+          ],
+        };
+  const send = client.transcribe;
+  client.transcribe = async (raw) => {
+    const spec = JSON.parse(raw);
+    assert.equal(spec.destination, "https://openrouter.ai/api/v1/responses");
+    assert.equal(spec.freeOnly, true);
+    assert.equal(spec.audioChat, true);
+    return send(raw);
+  };
+  await analyzeLink(selected, true, client, job);
+  input = ["text"];
+  await assert.rejects(
+    analyzeLink(selected, true, client, job),
+    /priceChanged|missing/,
+  );
+  assert.equal(calls.filter((x) => x === "audio").length, 1);
+});

@@ -5,6 +5,7 @@ import Storage from "expo-sqlite/kv-store";
 import {
   type CatalogProvider,
   describeModel,
+  usesAudioChat,
   type Model,
   type Task,
 } from "../ai-models";
@@ -126,8 +127,8 @@ export function ModelSettings({
     <>
       <Text style={s.label}>Model per tugas</Text>
       <Text style={s.hint}>
-        Daftar mengikuti akses API yang terhubung. Tarif transkripsi audio dan
-        analisis teks terpisah. Model gratis tetap mengikuti kuota akun.
+        Model gratis diutamakan per penyedia. Rekomendasi mengikuti kemampuan
+        model. Kuota dan tarif audio bisa berbeda dari teks.
       </Text>
       {(Object.keys(labels) as Task[]).map((job) => {
         const current = choices[job];
@@ -165,6 +166,7 @@ export function ModelSettings({
                     ? (provider?.name ?? "Penyedia tidak tersedia") +
                       " · " +
                       current.model +
+                      (current.audioChat ? " · Chat audio" : "") +
                       (current.freeOnly ? " · Gratis saat dipilih" : "")
                     : "Pilih model"}
                 </Text>
@@ -225,6 +227,8 @@ export function ModelSettings({
             persist(task, {
               provider,
               model,
+              ...(task === "transcription" &&
+                usesAudioChat(provider, item) && { audioChat: true as const }),
               ...(route && { route }),
               ...(protocol && { protocol }),
               ...(describeModel(provider, item, task).price === "Gratis" && {

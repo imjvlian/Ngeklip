@@ -1,6 +1,7 @@
 import {
   estimateCost,
   describeModel,
+  usesAudioChat,
   type Model,
   type Task,
 } from "./ai-models.ts";
@@ -20,7 +21,8 @@ import {
   timedCues,
   transcriptSchema,
   phrases,
-  destination,
+  speechDestination,
+  nimAudio,
   type Cue,
   type Transcript,
 } from "./transcript.ts";
@@ -97,7 +99,7 @@ export async function analyzeLink(
   };
   check();
   const { transcription, analysis } = plan;
-  const speechUrl = destination(transcription.provider, transcription.route),
+  const speechUrl = speechDestination(transcription),
     textUrl = momentDestination(analysis);
   if (!textUrl) throw new FlowError("missing");
   async function verify(task: Task) {
@@ -123,6 +125,8 @@ export async function analyzeLink(
     if (
       !entry ||
       entry.protocol !== plan[task].protocol ||
+      (task === "transcription" &&
+        usesAudioChat(provider, entry) !== !!plan[task].audioChat) ||
       !describeModel(provider, entry, task).supported
     )
       throw new FlowError("missing");
@@ -135,6 +139,8 @@ export async function analyzeLink(
     previous.plan.ref.canonicalUrl === plan.ref.canonicalUrl &&
     previous.plan.transcription.provider === transcription.provider &&
     previous.plan.transcription.route === transcription.route &&
+    previous.plan.transcription.audioChat === transcription.audioChat &&
+    previous.plan.transcription.protocol === transcription.protocol &&
     previous.plan.transcription.model === transcription.model
       ? previous
       : undefined;
@@ -162,13 +168,16 @@ export async function analyzeLink(
         duration > 3600000
       )
         throw new FlowError("audio");
-      const { parts } = speechPlan({
-        ...initialStyle,
-        uri: file.uri,
-        start: 0,
-        end: duration,
-        duration,
-      });
+      const { parts } = speechPlan(
+        {
+          ...initialStyle,
+          uri: file.uri,
+          start: 0,
+          end: duration,
+          duration,
+        },
+        transcription.audioChat,
+      );
       speechFee = speechEstimate(transcription.provider, speech, parts);
       const timing =
         speech.methods?.includes("segment") && !speech.methods.includes("word")
@@ -181,6 +190,7 @@ export async function analyzeLink(
         const result = await client.transcribe(
           JSON.stringify({
             ...transcription,
+            nimAudio: nimAudio(transcription, speech),
             id: job.id,
             destination: speechUrl,
             timing,

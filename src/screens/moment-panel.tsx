@@ -198,6 +198,7 @@ export function MomentPanel({
             route: choice.route,
             model: review.model.id,
             protocol: choice.protocol,
+            freeOnly: choice.freeOnly,
             destination,
             prompt: batch.prompt,
           }),

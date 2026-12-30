@@ -72,7 +72,7 @@ private fun textBlocks(blocks: JSONArray, type: String) = buildString {
   }
 }
 
-internal fun momentResponse(json: JSONObject, gemini: Boolean, secret: String, protocol: String = ""): Map<String, Any> {
+internal fun generatedText(json: JSONObject, gemini: Boolean, protocol: String): String {
   val text = if (protocol == "responses") {
     require(json.optString("status", "completed") == "completed")
     val output = json.getJSONArray("output")
@@ -91,6 +91,11 @@ internal fun momentResponse(json: JSONObject, gemini: Boolean, secret: String, p
     }
   } else json.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
   require(text.length in 1..24000)
+  return text
+}
+
+internal fun momentResponse(json: JSONObject, gemini: Boolean, secret: String, protocol: String = ""): Map<String, Any> {
+  val text = generatedText(json, gemini, protocol)
   val clean = text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
   val rows = parseProviderJson(clean).getJSONArray("moments")
   require(rows.length() <= 10)

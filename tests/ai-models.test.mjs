@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   searchModels,
   modelKey,
+  usesAudioChat,
+  accessLabel,
   firstFilter,
   preferredProvider,
   matchesFilter,
@@ -378,5 +380,87 @@ test("workspace search reaches Fusion across prices and separates connection IDs
       "analysis",
     ).price,
     "Belum diketahui",
+  );
+});
+
+test("free audio chats precede paid specialists and account for audio separately", () => {
+  const audio = {
+    id: "lab/omni",
+    input: ["text", "audio"],
+    output: ["text"],
+    prompt: 0,
+    completion: 0,
+    audioCharge: "zero",
+  };
+  const models = rankedModels(
+    openCodeId,
+    [
+      { ...whisper, audioSecond: 0.01 },
+      audio,
+      { ...audio, id: "better", methods: ["structured_outputs"] },
+    ],
+    "transcription",
+  );
+  assert.deepEqual(
+    models.map((row) => row.model.id),
+    ["better", audio.id, whisper.id],
+  );
+  assert.equal(models[0].recommended, true);
+  assert.equal(models[0].price, "Gratis");
+  assert.equal(estimateCost(openCodeId, audio, "transcription", 10, 0, 0), 0);
+  for (const [audioCharge, price] of [
+    ["paid", "Berbayar"],
+    ["unknown", "Belum diketahui"],
+    [undefined, "Belum diketahui"],
+  ]) {
+    assert.equal(
+      describeModel(openCodeId, { ...audio, audioCharge }, "transcription")
+        .price,
+      price,
+    );
+  }
+  assert.equal(
+    usesAudioChat(openCodeId, { ...audio, protocol: "messages" }),
+    false,
+  );
+  assert.equal(
+    usesAudioChat(openCodeId, { ...audio, output: ["transcription"] }),
+    false,
+  );
+  assert.equal(usesAudioChat(openCodeId, { ...audio, input: ["text"] }), false);
+  assert.equal(accessLabel("groq", whisper, "transcription"), "Kuota Gratis");
+  assert.equal(
+    accessLabel(
+      openCodeId,
+      { ...audio, route: "go/openai/v1" },
+      "transcription",
+    ),
+    "Langganan",
+  );
+});
+test("NIM and routed Nemotron Omni support audio without confusing other Nemotron IDs", () => {
+  const id = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+  assert.equal(usesAudioChat(nvidiaId, { id }), true);
+  assert.equal(
+    usesAudioChat(nvidiaId, { id: "nvidia/nemotron-3-nano" }),
+    false,
+  );
+  const candidate = {
+    id: id + ":free",
+    input: ["text", "audio"],
+    output: ["text"],
+    prompt: 0,
+    completion: 0,
+  };
+  const desc = describeModel("openrouter", candidate, "transcription");
+  assert.equal(desc.price, "Gratis");
+  assert.equal(desc.recommended, true);
+  assert.equal(
+    describeModel(
+      "openrouter",
+      { ...candidate, audioCharge: "paid" },
+      "transcription",
+    ).price,
+    "Berbayar",
   );
 });

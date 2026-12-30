@@ -68,7 +68,7 @@ class AiCredentialsModule : Module() {
           val route = spec.optString("route", "")
           val protocol = spec.optString("protocol", "")
           require(spec.getString("destination") == momentEndpoint(provider, model, protocol, route))
-          AiVault(context, provider).analyze(job, model, spec.getString("prompt"), protocol, route)
+          AiVault(context, provider).analyze(job, model, spec.getString("prompt"), protocol, route, spec.optBoolean("freeOnly"))
         } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
           catch (_: Exception) { mapOf<String,Any>("status" to "failed") }
           finally { speech.compareAndSet(job, null) }
@@ -83,13 +83,16 @@ class AiCredentialsModule : Module() {
         try {
           val provider = requireNotNull(AiProvider.find(spec.getString("provider")))
           val route = spec.optString("route", "")
-          require(spec.getString("destination") == speechEndpoint(provider, route))
+          val chat = if (spec.optBoolean("audioChat")) AudioChat(provider,spec.getString("model"),route,
+            spec.optString("protocol",""),spec.optBoolean("nimAudio"),spec.optBoolean("freeOnly"),
+            spec.getLong("end") - spec.getLong("start")) else null
+          require(spec.getString("destination") == (chat?.endpoint ?: speechEndpoint(provider, route)))
           val wav = speechAudio(context, spec.getString("uri"), spec.getLong("start"),
             spec.getLong("end"), job::checkActive)
           if (wav == null) mapOf<String,Any>("status" to "silent")
           else try {
             job.checkActive()
-            AiVault(context,provider).transcribe(job,spec.getString("model"),spec.getString("timing"),wav,route)
+            AiVault(context,provider).transcribe(job,spec.getString("model"),spec.getString("timing"),wav,route,chat)
           } finally { wav.fill(0) }
         } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
           catch (_: Exception) { mapOf<String,Any>("status" to "decode") }

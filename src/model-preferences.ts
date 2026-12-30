@@ -19,6 +19,7 @@ const selection = z.strictObject({
       /^(custom\/conn_[A-Za-z0-9_-]{1,120}|go\/(openai\/v1|google\/v1beta|anthropic\/v1|v1))$/,
     )
     .optional(),
+  audioChat: z.literal(true).optional(),
   freeOnly: z.literal(true).optional(),
   protocol: z.enum(["responses", "messages", "generate-content"]).optional(),
   model: z

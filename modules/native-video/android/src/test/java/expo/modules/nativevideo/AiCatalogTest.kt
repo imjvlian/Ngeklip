@@ -30,7 +30,7 @@ class AiCatalogTest {
 
   @Test fun transcriptionReadsTypedCapabilitiesWithoutGuessingPricingUnits() {
     val catalog = collectCatalog(AiProvider.ROUTER, "transcription", key) { url ->
-      assertEquals("https://openrouter.ai/api/v1/models/user?output_modalities=transcription", url)
+      assertEquals("https://openrouter.ai/api/v1/models/user?output_modalities=transcription,text", url)
       JSONObject("""{"data":[{"id":"openai/whisper-1","input_modalities":[{"type":"audio"}],
         "output_modalities":[{"type":"transcription","supported_parameters":{
           "timestamp_granularities":{"items":{"values":["word","segment","other"]}}

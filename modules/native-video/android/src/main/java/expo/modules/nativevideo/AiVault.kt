@@ -82,9 +82,9 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return try { fetchCatalog(provider, task, token) } finally { token.fill(0) }
   }
 
-  fun analyze(job: SpeechJob, model: String, prompt: String, protocol: String, route: String): Map<String, Any> {
+  fun analyze(job: SpeechJob, model: String, prompt: String, protocol: String, route: String, freeOnly: Boolean): Map<String, Any> {
     val url = momentEndpoint(provider, model, protocol, route)
-    val body = momentBody(provider, model, prompt, protocol).toString().toByteArray()
+    val body = momentBody(provider, model, prompt, protocol).protectFreeRoute(provider,freeOnly).toString().toByteArray()
     val token = try { synchronized(lock) { decrypt() } }
       catch (_: Exception) { throw SpeechFailure("locked") }
     return try {
@@ -95,10 +95,19 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     } finally { token.fill(0); body.fill(0) }
   }
 
-  fun transcribe(job: SpeechJob, model: String, timing: String, wav: ByteArray, route: String): Map<String, Any> {
+  fun transcribe(job: SpeechJob, model: String, timing: String, wav: ByteArray, route: String, chat: AudioChat?): Map<String, Any> {
     val token = try { synchronized(lock) { decrypt() } }
       catch (_: Exception) { throw SpeechFailure("locked") }
-    return try { job.upload(provider, model, timing, wav, token, route) } finally { token.fill(0) }
+    return try {
+      if (chat == null) job.upload(provider, model, timing, wav, token, route)
+      else {
+        val secret = String(token, Charsets.US_ASCII)
+        val body = chat.body(android.util.Base64.encodeToString(wav,android.util.Base64.NO_WRAP)).toString().toByteArray()
+        try {
+          job.post(provider,chat.endpoint,secret,"application/json",body) { chat.parse(it,secret) }
+        } finally { body.fill(0) }
+      }
+    } finally { token.fill(0) }
   }
 
   private companion object { val lock = Any() }

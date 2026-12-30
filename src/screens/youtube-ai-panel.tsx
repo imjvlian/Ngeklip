@@ -10,7 +10,8 @@ import { CandidateVideo, previewFiles, removeClip } from "./youtube-preview";
 import { MomentOptions, EstimateCard, Processing } from "./youtube-analysis-ui";
 import { modelPreferenceKey, readModels } from "../model-preferences";
 import { momentDestination } from "../moments";
-import { destination } from "../transcript";
+import { audioNotice } from "../ai-models";
+import { speechDestination } from "../transcript";
 import type { VODReference } from "../vod";
 import {
   analyzeLink,
@@ -402,10 +403,11 @@ export function YoutubeAiPanel({
               Transkripsi audio dapat memakai kredit meski analisis teks gratis.
             </Text>
           )}
+          {transcription.audioChat && (
+            <Text style={s.hint}>{audioNotice(transcription.model)}</Text>
+          )}
           <Text style={s.label}>Audio · {transcription.model}</Text>
-          <Text style={s.hint}>
-            {destination(transcription.provider, transcription.route)}
-          </Text>
+          <Text style={s.hint}>{speechDestination(transcription)}</Text>
           <Text style={s.label}>Transkrip dan waktu · {analysis.model}</Text>
           <Text style={s.hint}>{momentDestination(analysis)}</Text>
           {momentDestination(analysis) ===

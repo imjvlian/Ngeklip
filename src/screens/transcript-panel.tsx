@@ -1,4 +1,4 @@
-import { openCodeId } from "../ai-models";
+import { openCodeId, usesAudioChat, audioNotice } from "../ai-models";
 import { SubtitleControls } from "./subtitle-controls";
 import { api, errors, accountModels } from "../ai-client";
 import { MomentPanel } from "./moment-panel";
@@ -23,7 +23,8 @@ import {
   transcriptSchema,
   timedCues,
   phrases,
-  destination,
+  speechDestination,
+  nimAudio,
   type Cue,
 } from "../transcript";
 import { Button, useAppearance } from "./ui";
@@ -55,11 +56,11 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   const current = useRef("");
   const plan = useMemo(() => {
     try {
-      return speechPlan(doc);
+      return speechPlan(doc, choice?.audioChat);
     } catch {
       return null;
     }
-  }, [doc]);
+  }, [doc, choice?.audioChat]);
   const rows = useMemo(
     () => phrases(doc.transcript?.cues ?? []),
     [doc.transcript],
@@ -72,7 +73,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     plan.parts.length > 0 &&
     plan.parts.every((p) => localSource.safeParse(p.uri).success);
   const provider = choice?.provider ?? "";
-  const url = choice ? destination(provider, choice.route) : "";
+  const url = choice ? speechDestination(choice) : "";
   const fee =
     plan && model ? speechEstimate(provider, model, plan.parts) : null;
   function stop() {
@@ -143,7 +144,12 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         describeModel(provider, entry, "transcription").price !== "Gratis"
       )
         return fail(id, "priceChanged");
-      if (!entry || !describeModel(provider, entry, "transcription").supported)
+      if (
+        !entry ||
+        entry.protocol !== choice.protocol ||
+        usesAudioChat(provider, entry) !== !!choice.audioChat ||
+        !describeModel(provider, entry, "transcription").supported
+      )
         return fail(id, "missing");
       setModel(entry);
       setStage("consent");
@@ -185,6 +191,10 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
             id,
             provider,
             route: choice.route,
+            protocol: choice.protocol,
+            freeOnly: choice.freeOnly,
+            audioChat: choice.audioChat,
+            nimAudio: nimAudio(choice, model),
             model: model.id,
             destination: url,
             timing,
@@ -409,6 +419,9 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                     {clock(plan.ms)} · {plan.parts.length} bagian · WAV mono 16
                     kHz
                   </Text>
+                  {choice?.audioChat && (
+                    <Text style={s.hint}>{audioNotice(choice.model)}</Text>
+                  )}
                   <Text style={s.hint}>
                     {fee === null
                       ? "Tarif belum tersedia."

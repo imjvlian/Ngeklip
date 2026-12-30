@@ -34,7 +34,7 @@ const builtins = {
   [nvidiaId]: [
     "NVIDIA NIM",
     "integrate.api.nvidia.com/v1/models",
-    "Gunakan kunci NVIDIA untuk analisis teks. Akses uji bergantung pada akun dan kuota. Untuk tarif nol, cek Nemotron di OpenRouter atau OpenCode.",
+    "Gunakan kunci NVIDIA untuk teks atau chat audio Nemotron Omni. Akses uji mengikuti kuota dan izin penggunaan data akun.",
   ],
   groq: ["Groq", "api.groq.com", "Uji akses daftar model Groq."],
   gemini: [
@@ -49,7 +49,7 @@ const recommendations: Partial<Record<Id, { task: string; reason: string }>> = {
   [openCodeId]: {
     task: "Analisis dan transkripsi",
     reason:
-      "Cek DeepSeek Flash dan Hy Flash di filter Gratis. Whisper Large V3 Turbo bertanda waktu memakai saldo Console.",
+      "Cek model gratis dari workspace dan koneksi tambahan. Transkripsi bisa memakai model chat dengan masukan audio.",
   },
   groq: {
     task: "Transkripsi",
@@ -57,9 +57,9 @@ const recommendations: Partial<Record<Id, { task: string; reason: string }>> = {
       "Whisper Large V3 Turbo mendukung waktu per kata. Paket gratis Groq memiliki batas audio. Periksa kuota akun.",
   },
   openrouter: {
-    task: "Analisis momen",
+    task: "Analisis dan transkripsi",
     reason:
-      "Cek Nemotron 3.5 Super VL di filter Gratis. Model yang tersedia mengikuti katalog saat dimuat.",
+      "Model gratis yang sesuai didahulukan. Chat audio seperti Nemotron Omni dapat menghasilkan waktu per frasa jika tersedia di akun.",
   },
 };
 type Status = "empty" | "saved" | "locked";

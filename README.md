@@ -76,6 +76,12 @@ OpenRouter dan OpenCode selalu membuka tab **Gratis** terlebih dahulu. Hanya mod
 - [NVIDIA NIM](https://docs.api.nvidia.com/nim/reference/llm-apis) memakai endpoint chat langsung. Katalog yang hanya mengembalikan ID tidak membuktikan tarif nol. Penyedia kustom bisa menampilkan tarif nol jika katalog mencantumkan biaya prompt dan completion nol tanpa biaya permintaan.
 - Untuk waktu per kata, cek [Whisper Large V3 Turbo](https://console.groq.com/docs/speech-to-text) dan [kuota paket gratis Groq](https://console.groq.com/docs/rate-limits). Tarif standar tetap ditampilkan karena aplikasi tidak membaca sisa kuota akun.
 
+#### Transkripsi dengan chat audio
+
+Model yang menerima audio dan menghasilkan teks dapat digunakan dari editor dan alur YouTube. Pilih **Transkripsi → Sesuai** untuk melihat semua tarif di workspace. [OpenRouter](https://openrouter.ai/docs/guides/overview/multimodal/audio) menggunakan Responses. [NVIDIA NIM](https://docs.nvidia.com/nim/large-language-models/advanced-use-cases/multimodal-input) menggunakan Chat Completions dengan WAV yang disertakan langsung. Koneksi OpenCode mengikuti protokol dari katalog. Periksa izin penggunaan rekaman di endpoint yang dipilih. [Endpoint gratis Nemotron Omni](https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free) melarang data pribadi termasuk suara orang.
+
+Chat audio diminta mengembalikan waktu per frasa. Aplikasi memeriksa urutan, batas waktu dan tumpang tindih. Periksa sinkronisasi saat pratinjau. Jika respons gagal, aplikasi tidak memilih model lain. Untuk permintaan chat OpenRouter yang disimpan gratis, aplikasi menonaktifkan penyedia cadangan dan membatasi harga input, output dan permintaan ke nol. Kuota, tarif audio dan kebijakan di balik koneksi workspace tetap ditentukan oleh penyedia.
+
 #### Penyedia kustom
 
 1. Pilih **Tambah penyedia kustom** untuk layanan yang mendukung API kompatibel OpenAI melalui HTTPS dengan autentikasi Bearer.
@@ -150,10 +156,10 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 
 ## Transkripsi otomatis di Android
 
-1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi dan pilih model transkripsi bertiming. OpenRouter memakai daftar model transkripsi sesuai akses akun.
+1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi dan pilih model transkripsi bertiming. Pemilih mengurutkan model sesuai tugas dalam satu penyedia, dimulai dari tarif nol. Rekomendasi memakai petunjuk seperti dukungan penanda waktu dan keluaran terstruktur. Kualitas bahasa Indonesia belum diukur. **Kuota Gratis** menunjukkan opsi paket, bukan saldo tersisa. **Langganan** menandai jalur Go.
 2. Buka proyek yang memakai MP4 lokal dari galeri, atur potongan dan kecepatan, lalu pilih **AI → Periksa model**. Tahap ini memeriksa ketersediaan model tanpa mengirim audio. Untuk layanan kustom, periksa alamat katalog sebelum melanjutkan.
 3. Periksa alamat tujuan, model, durasi sumber, jumlah bagian dan estimasi biaya jika tersedia. Suara asli video utama dan klip tambahan yang dipertahankan akan dikirim sebelum efek kecepatan dan volume, termasuk sumber yang dibisukan. Musik, rekaman narasi tambahan, PiP dan gambar tidak dikirim. OpenRouter dapat meneruskan audio ke penyedia model.
-4. Aktifkan izin pada dialog dan ketuk **Kirim audio**. Tetap di editor sampai selesai. Aplikasi mengekstrak WAV mono 16 kHz di memori per bagian maksimal 60 detik. Batal atau berpindah aplikasi menghentikan proses. Bagian yang telah dikirim mungkin tetap ditagih dan disimpan sesuai kebijakan penyedia.
+4. Aktifkan izin pada dialog dan ketuk **Kirim audio**. Tetap di editor sampai selesai. Aplikasi mengekstrak WAV mono 16 kHz di memori per bagian maksimal 60 detik untuk transkripsi khusus atau 20 detik untuk chat audio. Batal atau berpindah aplikasi menghentikan proses. Bagian yang telah dikirim mungkin tetap ditagih dan disimpan sesuai kebijakan penyedia.
 5. Ketuk teks untuk melompat ke waktu hasil. Transkrip dan asal model disimpan bersama proyek setelah seluruh proses berhasil. Mengubah urutan, potongan atau kecepatan membuat waktu lama tidak berlaku. Hasil sebelumnya dapat dilihat, dihapus atau diganti dengan transkripsi baru.
 
 Tahap ini mendukung respons bertiming API kompatibel OpenAI, OpenRouter serta anotasi kata Gemini Transcribe 1. Pengujian dengan kunci aktif dan ucapan nyata masih diperlukan. Tautan daring dan demo tanpa suara belum didukung. Penyimpanan dibatasi hingga 40.000 entri dan 550.000 karakter JSON untuk data bertiming per proyek. Potong video jika melampaui batas. Pembuatan subtitle memerlukan transkrip dengan waktu yang valid.

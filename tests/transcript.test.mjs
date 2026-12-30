@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   speechPlan,
+  speechDestination,
+  nimAudio,
   timedCues,
   phrases,
   destination,
@@ -121,4 +123,31 @@ test("OpenCode Console custom base routes Whisper without using Groq pricing", (
     "https://opencode.ai/inference/openai/v1/audio/transcriptions",
   );
   assert.equal(speechEstimate(provider, model, speechPlan(doc).parts), null);
+});
+
+test("chat audio chunks retain the source timeline and use the selected workspace connection", () => {
+  const direct = speechPlan(doc),
+    chat = speechPlan(doc, true);
+  assert.equal(direct.timeline, chat.timeline);
+  assert.equal(chat.ms, direct.ms);
+  assert.ok(chat.parts.every((p) => p.end - p.start <= 20000));
+  assert.equal(
+    chat.parts.reduce((n, p) => n + p.end - p.start, 0),
+    chat.ms,
+  );
+  const choice = {
+    audioChat: true,
+    provider: "custom:https://opencode.ai/inference/openai/v1",
+    model: "omni",
+    route: "custom/conn_test",
+  };
+  assert.equal(
+    speechDestination(choice),
+    "https://opencode.ai/inference/custom/conn_test/chat/completions",
+  );
+  assert.equal(nimAudio(choice, { source: "nvidia-nim" }), true);
+  assert.equal(
+    speechDestination({ provider: "openrouter", model: "a", audioChat: true }),
+    "https://openrouter.ai/api/v1/responses",
+  );
 });
