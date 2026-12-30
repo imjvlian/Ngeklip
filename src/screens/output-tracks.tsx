@@ -1,3 +1,4 @@
+import { audioTracks } from "../audio";
 import { visibleBeats } from "../beats";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -32,6 +33,7 @@ export type TrackActions = {
   seekOutput: (ms: number, next?: ProjectDocument) => void;
   open: (b: Block, reveal?: boolean) => void;
   selected?: string;
+  audioUri?: string;
   pause: () => void;
 };
 type Drag = {
@@ -75,7 +77,10 @@ export function OutputTracks({
   const origin = useRef(0);
   const total = outputDuration(doc);
   const rows = useMemo(() => timelineRows(doc), [doc]);
-  const track = doc.audio?.track;
+  const music = audioTracks(doc.audio);
+  const track =
+    music.find((t) => t.uri === actions.audioUri) ??
+    music.find((t) => t.kind !== "voice");
   const beats = useMemo(() => visibleBeats(track, total), [track, total]);
   const boundaries = useMemo(
     () =>

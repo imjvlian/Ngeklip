@@ -11,33 +11,54 @@ export const audioKey = z
   .regex(
     /^audio:[a-zA-Z0-9_-]{1,90}\.(m4a|mp3|wav|flac|aac|ogg|opus|webm|mp4)$/,
   );
-export const audioSchema = z.object({
-  source: levelSchema,
-  track: levelSchema
-    .extend({
-      uri: audioKey,
-      name: z.string().min(1).max(255),
-      duration: z.int().positive(),
-      inPoint: z.int().nonnegative().optional(),
-      outPoint: z.int().positive().optional(),
-      start: z.int().nonnegative(),
-      beats: z.array(z.int().nonnegative()).max(20000).optional(),
-      beatsHidden: z.boolean().optional(),
-      peaks: z.array(z.number().min(0).max(1)).max(64),
-    })
-    .refine(
-      (t) =>
-        (t.inPoint ?? 0) < (t.outPoint ?? t.duration) &&
-        (t.outPoint ?? t.duration) <= t.duration &&
-        (!t.beats ||
-          t.beats.every(
-            (ms, i, all) => ms < t.duration && (!i || ms > all[i - 1]),
-          )),
-    )
-    .optional(),
-});
+export const MAX_TRACKS = 6;
+const trackSchema = levelSchema
+  .extend({
+    uri: audioKey,
+    kind: z.enum(["music", "voice"]).optional(),
+    name: z.string().min(1).max(255),
+    duration: z.int().positive(),
+    inPoint: z.int().nonnegative().optional(),
+    outPoint: z.int().positive().optional(),
+    start: z.int().nonnegative(),
+    beats: z.array(z.int().nonnegative()).max(20000).optional(),
+    beatsHidden: z.boolean().optional(),
+    peaks: z.array(z.number().min(0).max(1)).max(64),
+  })
+  .refine(
+    (t) =>
+      (t.inPoint ?? 0) < (t.outPoint ?? t.duration) &&
+      (t.outPoint ?? t.duration) <= t.duration &&
+      (!t.beats ||
+        t.beats.every(
+          (ms, i, all) => ms < t.duration && (!i || ms > all[i - 1]),
+        )),
+  );
+export const audioSchema = z
+  .object({
+    source: levelSchema,
+    track: trackSchema.optional(),
+    tracks: z.array(trackSchema).max(MAX_TRACKS).optional(),
+    ducking: z.boolean().optional(),
+  })
+  .refine(
+    (a) =>
+      !(a.track && a.tracks) &&
+      (!a.tracks ||
+        new Set(a.tracks.map((t) => t.uri)).size === a.tracks.length),
+  );
 export type Audio = z.infer<typeof audioSchema>;
 export type Track = NonNullable<Audio["track"]>;
+export function audioTracks(audio?: Audio): Track[] {
+  return audio?.tracks ?? (audio?.track ? [audio.track] : []);
+}
+export function withTracks(audio: Audio, tracks: Track[]): Audio {
+  const { source, ducking } = audio;
+  const mix = ducking === undefined ? { source } : { source, ducking };
+  return tracks.length === 1
+    ? { ...mix, track: tracks[0] }
+    : { ...mix, tracks };
+}
 export function trackLength(t: Track) {
   return (t.outPoint ?? t.duration) - (t.inPoint ?? 0);
 }
@@ -60,12 +81,39 @@ export function gain(levels: Levels, time: number, duration: number) {
     )
   );
 }
+// Follow the voice clip window, independent of player state and seek direction.
+export function duckGain(audio: Audio, time: number, duration: number) {
+  if (!audio.ducking) return 1;
+  let factor = 1;
+  for (const t of audioTracks(audio)) {
+    if (t.kind !== "voice" || t.muted || !t.volume || t.start >= duration)
+      continue;
+    const end = Math.min(duration, t.start + trackLength(t));
+    const distance = Math.max(0, (t.start - time) / 150, (time - end) / 300);
+    factor = Math.min(factor, 0.3 + 0.7 * distance);
+  }
+  return factor;
+}
+export function trackGain(
+  audio: Audio,
+  track: Track,
+  time: number,
+  duration: number,
+) {
+  const length = Math.min(trackLength(track), duration - track.start);
+  return (
+    gain(track, time - track.start, length) *
+    (track.kind === "voice" ? 1 : duckGain(audio, time, duration))
+  );
+}
 export function sourceGain(
   audio: Audio | undefined,
   time: number,
   duration: number,
 ) {
-  return audio ? gain(audio.source, time, duration) : 1;
+  return audio
+    ? gain(audio.source, time, duration) * duckGain(audio, time, duration)
+    : 1;
 }
 export function outputTime(
   segments: readonly { start: number; end: number }[],

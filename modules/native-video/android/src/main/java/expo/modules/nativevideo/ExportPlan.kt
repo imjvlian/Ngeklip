@@ -186,7 +186,7 @@ internal class ExportPlan(json: JSONObject) {
     if (captions.isNotEmpty() || images.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images))))
     }
-    val sequences = overlays.map(::overlaySequence) + mainSequence() + listOfNotNull(mix.track())
+    val sequences = overlays.map(::overlaySequence) + mainSequence() + mix.tracks()
     val builder = Composition.Builder(sequences)
     if (overlays.isNotEmpty()) builder.setVideoCompositorSettings(
       if (blend) TileLayout(width, overlays.size + 1) else PipCompositor(width, overlays)

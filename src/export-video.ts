@@ -1,3 +1,4 @@
+import { audioTracks } from "./audio";
 import { cameraPlan, activeCamera } from "./camera";
 import { hasPipEffect } from "./pip-style";
 import { colorValues } from "./color-grade";
@@ -27,6 +28,7 @@ export const engine = requireOptionalNativeModule<{
   analyzeMotion?: (
     request: string,
   ) => Promise<{ preview?: string; points?: number[][]; lost?: number }>;
+  supportsMultitrack?: boolean;
   supportsCutout?: boolean;
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
@@ -81,12 +83,15 @@ export async function startExport(
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor kecepatan dan keyframe baru.",
     );
-  const track = doc.audio?.track;
+  const tracks = audioTracks(doc.audio);
+  if (!engine.supportsMultitrack && (tracks.length > 1 || doc.audio?.ducking))
+    throw new Error(
+      "Perbarui APK Ngeklip untuk mengekspor beberapa trek atau ducking.",
+    );
   if (
     !engine.supportsOutputTiming &&
     (doc.layers?.some((l) => l.timing === "output") ||
-      track?.inPoint ||
-      track?.outPoint)
+      tracks.some((t) => t.inPoint || t.outPoint))
   )
     throw new Error(
       "Perbarui build Android untuk mengekspor teks lintas klip dan potongan musik.",

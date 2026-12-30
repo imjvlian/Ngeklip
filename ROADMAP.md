@@ -155,7 +155,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
 - [x] Tambahkan audio sumber dan satu trek musik lokal dengan offset, volume, mute serta fade in dan fade out. Ekstraksi ke WAV dan waveform tersedia di build Android.
 - [x] Tambahkan trek gambar.
-- [ ] Dukung lebih banyak trek musik.
+- [x] Dukung lebih banyak trek musik (tahap 19).
 - [x] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
 - [ ] Cocokkan komposisi pratinjau dengan hasil ekspor, termasuk saat beberapa video aktif.
 
@@ -221,6 +221,16 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tahap 18F — stabilisasi gerakan horizontal dan vertikal pada pratinjau dan ekspor.
 - [x] Uji gabungan di OPPO CPH2387 dengan dua video sintetis Senja, masing-masing 3 detik pada 720p 24 fps. Pada 72 frame per video yang diukur di 288 × 512, simpangan RMS penanda terhadap posisi rata-ratanya turun dari 22,76 ke 0,75 px untuk pelacakan dan dari 7,16 ke 2,23 px untuk stabilisasi.
 - [ ] Uji rekaman nyata dengan pan, rotasi, target terhalang dan ekspor 1080p. Evaluasi perluasan batas analisis 30 detik.
+
+### Tahap 19 · Audio multitrack dan narasi
+
+- [x] 19A — sediakan enam trek tambahan untuk musik dan narasi. Pertahankan proyek satu trek dan referensi berkas yang digunakan bersama.
+- [x] 19B — pilih, geser, pangkas, ganti dan hapus setiap trek secara terpisah. Atur volume, bisu, fade in/out dan Beat Sync per trek.
+- [x] 19C — rekam narasi lokal di posisi kursor dengan izin mikrofon saat diminta. Batalkan rekaman saat aplikasi masuk latar belakang.
+- [x] 19D — kurangi musik dan suara video ke 30% selama rentang narasi aktif. Gunakan transisi turun 150 ms dan pulih 300 ms.
+- [x] 19E — terapkan perhitungan volume dan waktu hasil pada pratinjau dan ekspor Android.
+- [x] Uji OPPO CPH2387 dengan tiga trek nada sintetis. Jumlah trek aktif saat pratinjau naik dari satu ke tiga lalu kembali ke nol. Pada dua MP4 Senja 720p 24 fps berdurasi empat detik, amplitudo musik pada 1,8 detik turun dari 0,1408 ke 0,0421 dan dari 0,0703 ke 0,0211 saat ducking aktif. Narasi tetap 0,1054. Rekaman mikrofon terpisah terbaca 2.809 ms dan dihapus.
+- [ ] Uji enam trek serentak dengan audio sumber, video panjang, seek berulang, pembatalan rekaman saat pindah aplikasi dan pengukuran selisih waktu pratinjau terhadap ekspor. Periksa akhir AAC yang terdekode sekitar 42 ms lebih pendek pada kedua sampel.
 
 ### Optimasi setelah fitur editor lebih lengkap
 

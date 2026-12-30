@@ -1,5 +1,5 @@
 import type { ProjectDocument, TextLayer } from "./clip";
-import { trackLength } from "./audio.ts";
+import { audioTracks, withTracks, trackLength } from "./audio.ts";
 import { sections } from "./timeline.ts";
 import { textLayers, layerPatch } from "./presets.ts";
 import {
@@ -84,13 +84,12 @@ export function trackRows(doc: ProjectDocument) {
       end: total,
     },
   ]);
-  const music = doc.audio?.track;
-  if (music)
+  for (const [index, music] of audioTracks(doc.audio).entries())
     rows.push([
       {
         group: "music",
-        index: 0,
-        label: "♫ " + music.name,
+        index,
+        label: (music.kind === "voice" ? "Suara · " : "♫ ") + music.name,
         start: music.start,
         end: music.start + trackLength(music),
       },
@@ -170,12 +169,17 @@ export function shiftBlock(
         pip: doc.pip.map((p, i) => (i === index ? { ...p, offset: time } : p)),
       },
     };
-  if (group === "music" && doc.audio?.track)
+  if (group === "music" && doc.audio && audioTracks(doc.audio)[index])
     return {
       time,
       index,
       patch: {
-        audio: { ...doc.audio, track: { ...doc.audio.track, start: time } },
+        audio: withTracks(
+          doc.audio,
+          audioTracks(doc.audio).map((t, i) =>
+            i === index ? { ...t, start: time } : t,
+          ),
+        ),
       },
     };
   if (group === "text") {

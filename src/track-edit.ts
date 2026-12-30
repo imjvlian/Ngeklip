@@ -1,3 +1,4 @@
+import { audioTracks, withTracks } from "./audio.ts";
 import { speedMap } from "./speed.ts";
 import type { ProjectDocument } from "./clip";
 import { clipDuration, sections } from "./timeline.ts";
@@ -91,7 +92,7 @@ export function trimBlock(
     end = updated.end;
   } else {
     const pip = group === "pip" ? doc.pip?.[index] : undefined;
-    const music = group === "music" ? doc.audio?.track : undefined;
+    const music = group === "music" ? audioTracks(doc.audio)[index] : undefined;
     const from = pip?.start ?? music?.inPoint ?? 0;
     const span = pip ? (pip.duration ?? pip.end) : music?.duration;
     const min = span === undefined ? 0 : Math.max(0, start - from);
@@ -128,15 +129,19 @@ export function trimBlock(
       };
     else if (music && doc.audio)
       patch = {
-        audio: {
-          ...doc.audio,
-          track: {
-            ...music,
-            start,
-            inPoint: from + start - b.start,
-            outPoint: from + end - b.start,
-          },
-        },
+        audio: withTracks(
+          doc.audio,
+          audioTracks(doc.audio).map((t, i) =>
+            i === index
+              ? {
+                  ...music,
+                  start,
+                  inPoint: from + start - b.start,
+                  outPoint: from + end - b.start,
+                }
+              : t,
+          ),
+        ),
       };
     else return null;
   }

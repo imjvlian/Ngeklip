@@ -3,7 +3,13 @@ import { getDocumentAsync } from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import { createVideoPlayer } from "expo-video";
 import { Platform } from "react-native";
-import { audioKey, defaults, type Audio, type Track } from "./audio";
+import {
+  audioTracks,
+  audioKey,
+  defaults,
+  type Audio,
+  type Track,
+} from "./audio";
 import { imports } from "./gallery";
 
 type Inspection = {
@@ -45,20 +51,24 @@ export async function analyzeBeats(key: string) {
   return info.beats;
 }
 export function exportAudio(audio?: Audio) {
-  const track = audio?.track;
-  if (!track || track.muted || !track.volume)
-    return audio ? { source: audio.source } : undefined;
-  const uri = audioSource(track.uri);
-  if (!uri) throw new Error("Salinan audio tidak ditemukan.");
+  if (!audio) return;
+  const tracks = audioTracks(audio)
+    .filter((t) => !t.muted && t.volume)
+    .map((t) => {
+      const uri = audioSource(t.uri);
+      if (!uri) throw new Error("Salinan audio tidak ditemukan: " + t.name);
+      return {
+        ...t,
+        uri,
+        beats: undefined,
+        beatsHidden: undefined,
+        peaks: undefined,
+      };
+    });
   return {
     source: audio.source,
-    track: {
-      ...track,
-      uri,
-      beats: undefined,
-      beatsHidden: undefined,
-      peaks: undefined,
-    },
+    ducking: audio.ducking,
+    ...(tracks.length === 1 ? { track: tracks[0] } : { tracks }),
   };
 }
 
@@ -154,5 +164,36 @@ export async function importAudio(
     for (const file of new Set([temp, imported])) {
       if (file.uri.startsWith(cache) && file.exists) file.delete();
     }
+  }
+}
+
+export async function importRecording(uri: string): Promise<Track> {
+  const temp = new File(uri);
+  if (
+    !temp.uri.startsWith(Paths.cache.uri.replace(/\/+$/, "") + "/") ||
+    !/^voice-[a-zA-Z0-9_-]+\.m4a$/.test(temp.name) ||
+    !temp.exists
+  )
+    throw new Error("Rekaman tidak tersedia.");
+  try {
+    const info = await inspect(temp, false);
+    const key = "audio:" + temp.name;
+    const track: Track = {
+      ...defaults,
+      kind: "voice",
+      name: "Sulih suara",
+      start: 0,
+      uri: key,
+      duration: info.duration,
+      peaks: info.peaks,
+    };
+    imports().create({ idempotent: true, intermediates: true });
+    const target = audioFile(key);
+    if (target.exists || !(info.duration > 0))
+      throw new Error("Rekaman tidak dapat disimpan.");
+    await temp.move(target);
+    return track;
+  } finally {
+    if (temp.uri === uri && temp.exists) temp.delete();
   }
 }

@@ -1,3 +1,4 @@
+import { audioTracks } from "./audio";
 import { imageFile } from "./image-files";
 import { deleteAudio } from "./audio-files";
 import type { SQLiteDatabase } from "expo-sqlite";
@@ -9,7 +10,7 @@ export function projectAssets(doc: ProjectDocument) {
   return [
     doc.uri,
     ...(doc.images ?? []).map((p) => p.uri),
-    ...(doc.audio?.track ? [doc.audio.track.uri] : []),
+    ...audioTracks(doc.audio).map((t) => t.uri),
     ...(doc.clips ?? []).map((c) => c.uri),
     ...(doc.pip ?? []).map((c) => c.uri),
   ].filter(

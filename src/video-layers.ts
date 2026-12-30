@@ -61,6 +61,7 @@ export function needsPreviewClock(doc: ProjectDocument) {
     doc.pip?.length ||
     doc.images?.length ||
     doc.audio?.track ||
+    doc.audio?.tracks?.length ||
     doc.audio?.source.fadeIn ||
     doc.audio?.source.fadeOut,
   );

@@ -14,8 +14,19 @@ import javax.net.ssl.HttpsURLConnection
 @UnstableApi
 class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
+  private val voice = VoiceCapture()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    Constant("supportsMultitrack") { true }
+    OnActivityEntersBackground { voice.pause() }
+    OnActivityEntersForeground { voice.resume() }
+    OnDestroy { voice.pause() }
+    AsyncFunction("startVoice") { id: String ->
+      voice.start(requireNotNull(appContext.reactContext).applicationContext, id)
+    }
+    AsyncFunction("finishVoice") { id: String, save: Boolean ->
+      voice.finish(id, save)
+    }
     Constant("supportsCutout") { true }
     Constant("supportsPipBlend") { true }
     Constant("supportsColor") { true }

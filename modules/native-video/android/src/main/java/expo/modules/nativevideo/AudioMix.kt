@@ -15,31 +15,52 @@ import java.nio.ByteBuffer
 @UnstableApi
 internal class AudioMix(json: JSONObject, private val outputDurationMs: Long) {
   private val audio = json.optJSONObject("audio")
+  private data class Input(val track: JSONObject, val span: ClipRange, val voice: Boolean)
+
+  private val inputs = audio?.let { mix ->
+    val rows = mix.optJSONArray("tracks")
+    val tracks = if (rows == null) listOfNotNull(mix.optJSONObject("track")) else {
+      require(rows.length() <= 6)
+      List(rows.length()) { rows.getJSONObject(it) }
+    }
+    tracks.mapNotNull { track ->
+      val length = track.getLong("duration")
+      val span = audibleSpan(
+        track.getLong("start"), length, track.optLong("inPoint", 0L),
+        track.optLong("outPoint", length), outputDurationMs,
+        track.getBoolean("muted"), track.getDouble("volume")
+      ) ?: return@mapNotNull null
+      Input(track, span, track.optString("kind") == "voice")
+    }
+  }.orEmpty()
+
+  private val voices = if (audio?.optBoolean("ducking") == true) {
+    inputs.filter { it.voice }.map { it.span }
+  } else emptyList()
 
   fun primaryProcessors(offsetMs: Long): List<AudioProcessor> {
-    val source = audio?.optJSONObject("source") ?: return emptyList()
-    return processors(source, offsetMs, outputDurationMs)
+    return processors(audio?.optJSONObject("source"), offsetMs, outputDurationMs, 0L, voices)
   }
 
-  private fun processors(levels: JSONObject, offset: Long, duration: Long): List<AudioProcessor> {
-    val volume = if (levels.getBoolean("muted")) 0.0 else levels.getDouble("volume").coerceIn(0.0, 1.0)
-    val intro = levels.getLong("fadeIn")
-    val outro = levels.getLong("fadeOut")
-    if (volume == 1.0 && intro == 0L && outro == 0L) return emptyList()
-    return listOf(LevelProcessor(volume, intro, outro, offset, duration))
+  private fun processors(
+    levels: JSONObject?, offset: Long, duration: Long, start: Long, duckFor: List<ClipRange>
+  ): List<AudioProcessor> {
+    val volume = if (levels?.getBoolean("muted") == true) 0.0
+      else levels?.getDouble("volume")?.coerceIn(0.0, 1.0) ?: 1.0
+    val envelope = AudioEnvelope(
+      volume, levels?.getLong("fadeIn") ?: 0L, levels?.getLong("fadeOut") ?: 0L,
+      duration, start, duckFor
+    )
+    if (envelope.bypass) return emptyList()
+    return listOf(LevelProcessor(envelope, offset))
   }
 
-  fun track(): EditedMediaItemSequence? {
-    val track = audio?.optJSONObject("track") ?: return null
-    val start = track.getLong("start")
-    val length = track.getLong("duration")
+  fun tracks(): List<EditedMediaItemSequence> = inputs.map { (track, span, voice) ->
+    val start = span.start
+    val duration = span.duration
     val from = track.optLong("inPoint", 0L)
-    val to = track.optLong("outPoint", length)
-    require(from >= 0 && from < to && to <= length)
-    val duration = minOf(to - from, outputDurationMs - start)
-    if (duration <= 0 || track.getBoolean("muted") || track.getDouble("volume") == 0.0) return null
     val uri = Uri.parse(track.getString("uri"))
-    require(uri.scheme in setOf("file", "content") && start >= 0)
+    require(uri.scheme in setOf("file", "content"))
     val clip = MediaItem.ClippingConfiguration.Builder()
       .setStartPositionMs(from)
       .setEndPositionMs(from + duration)
@@ -47,18 +68,17 @@ internal class AudioMix(json: JSONObject, private val outputDurationMs: Long) {
     val media = MediaItem.Builder().setUri(uri).setClippingConfiguration(clip).build()
     val item = EditedMediaItem.Builder(media)
       .setRemoveVideo(true)
-      .setEffects(Effects(processors(track, 0, duration), emptyList()))
+      .setEffects(Effects(processors(track, 0L, duration, start, if (voice) emptyList() else voices), emptyList()))
       .build()
     val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
     if (start > 0) sequence.addGap(start * 1000)
-    return sequence.addItem(item).build()
+    sequence.addItem(item).build()
   }
 }
 
 @UnstableApi
 private class LevelProcessor(
-  private val volume: Double, private val intro: Long, private val outro: Long,
-  private val offset: Long, private val duration: Long
+  private val envelope: AudioEnvelope, private val offset: Long
 ) : BaseAudioProcessor() {
   private var frame = 0L
 
@@ -76,9 +96,7 @@ private class LevelProcessor(
     val format = inputAudioFormat
     while (input.hasRemaining()) {
       val time = offset + frame++ * 1000.0 / format.sampleRate
-      val fadeIn = if (intro > 0) time / intro else 1.0
-      val fadeOut = if (outro > 0) (duration - time) / outro else 1.0
-      val multiplier = (volume * minOf(1.0, fadeIn, fadeOut).coerceAtLeast(0.0)).toFloat()
+      val multiplier = envelope.gain(time)
       repeat(format.channelCount) {
         if (format.encoding == C.ENCODING_PCM_FLOAT) output.putFloat(input.float * multiplier)
         else output.putShort((input.short * multiplier).toInt().toShort())

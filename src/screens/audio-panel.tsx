@@ -14,20 +14,27 @@ import {
 import {
   trackLength,
   defaults,
-  gain,
+  audioTracks,
+  withTracks,
+  MAX_TRACKS,
+  trackGain,
+  type Audio,
   sourceGain,
   type Levels,
   type Track,
 } from "../audio";
 import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
+import { VoiceRecorder } from "./voice-recorder";
 
 function TrackPlayer({
+  audio,
   track,
   time,
   playing,
   duration,
 }: {
+  audio: Audio;
   track: Track;
   time: number;
   playing: boolean;
@@ -47,17 +54,25 @@ function TrackPlayer({
   useEffect(() => {
     const elapsed = time - track.start;
     const length = Math.min(trackLength(track), duration - track.start);
+    const position = (Math.max(0, elapsed) + (track.inPoint ?? 0)) / 1000;
     if (!uri || !playing || elapsed < 0 || elapsed >= length || track.muted) {
       if (player.playing) player.pause();
+      if (
+        uri &&
+        status === "readyToPlay" &&
+        Math.abs(player.currentTime - position) > 0.1
+      )
+        player.currentTime = position;
       return;
     }
     if (status !== "readyToPlay") return;
-    player.volume = gain(track, elapsed, length);
-    const position = (elapsed + (track.inPoint ?? 0)) / 1000;
-    if (!player.playing || Math.abs(player.currentTime - position) > 0.22)
+    player.volume = trackGain(audio, track, time, duration);
+    if (
+      Math.abs(player.currentTime - position) > (player.playing ? 0.18 : 0.03)
+    )
       player.currentTime = position;
     if (!player.playing) player.play();
-  }, [player, track, time, playing, duration, status, uri]);
+  }, [player, audio, track, time, playing, duration, status, uri]);
   return null;
 }
 export function AudioPreview({
@@ -76,16 +91,25 @@ export function AudioPreview({
   useEffect(() => {
     player.volume = volume;
   }, [player, volume]);
-  const track = doc.audio?.track;
-  return track && !track.muted ? (
-    <TrackPlayer
-      key={track.uri}
-      track={track}
-      time={time}
-      duration={duration}
-      playing={playing}
-    />
-  ) : null;
+  const audio = doc.audio;
+  if (!audio) return null;
+  // Prepare shortly before each entry without holding decoders for distant clips.
+  return audioTracks(audio).map((track) =>
+    !track.muted &&
+    track.volume > 0 &&
+    track.start < duration &&
+    time >= track.start - 1000 &&
+    time < track.start + trackLength(track) ? (
+      <TrackPlayer
+        key={track.uri}
+        audio={audio}
+        track={track}
+        time={time}
+        duration={duration}
+        playing={playing}
+      />
+    ) : null,
+  );
 }
 
 function Mixer({
@@ -142,10 +166,23 @@ type Props = {
   onImport: (uri: string) => void;
   pause: () => void;
   seek: (ms: number) => void;
+  current: () => number;
+  selectedUri?: string;
+  onSelect: (uri: string) => void;
 };
-export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
+export function AudioPanel({
+  doc,
+  change,
+  pause,
+  onImport,
+  seek,
+  current,
+  selectedUri,
+  onSelect,
+}: Props) {
   const { s, colors } = useAppearance();
   const [busy, setBusy] = useState(false);
+  const recordingStart = useRef(0);
   const [error, setError] = useState("");
   const mounted = useRef(true);
   useEffect(() => {
@@ -154,30 +191,77 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
       mounted.current = false;
     };
   }, []);
-  const audio = doc.audio ?? { source: defaults };
-  const track = audio.track;
+  const audio: Audio = doc.audio ?? { source: defaults };
+  const tracks = audioTracks(audio);
+  const track = tracks.find((t) => t.uri === selectedUri);
+  const full = tracks.length >= MAX_TRACKS;
   const duration = outputDuration(doc);
   const [every, setEvery] = useState<1 | 2 | 4>(1);
   const beats = visibleBeats(track, duration);
   const cuts = beatCuts(doc, beats, every);
   const joins = alignJoins(doc, beats);
-  const latest = useRef(audio);
-  latest.current = audio;
-  async function pick(extract: boolean) {
-    if (busy) return;
+  const latest = useRef({ audio, duration });
+  latest.current = { audio, duration };
+  function updateTrack(patch: Partial<Track>) {
+    if (!track) return;
+    const mix = latest.current.audio;
+    const items = audioTracks(mix);
+    if (!items.some((t) => t.uri === track.uri)) return;
+    change({
+      audio: withTracks(
+        mix,
+        items.map((t) => (t.uri === track.uri ? { ...t, ...patch } : t)),
+      ),
+    });
+  }
+  function addTrack(added: Track, at: number, replace?: string) {
+    const { audio: mix, duration: total } = latest.current;
+    const items = audioTracks(mix);
+    if (
+      !mounted.current ||
+      (replace
+        ? !items.some((t) => t.uri === replace)
+        : items.length >= MAX_TRACKS)
+    ) {
+      deleteAudio(added.uri);
+      if (mounted.current) setError("Trek berubah. Coba tambahkan audio lagi.");
+      return;
+    }
+    const previous = items.find((t) => t.uri === replace);
+    const entry = {
+      ...added,
+      ...(previous && {
+        kind: previous.kind,
+        volume: previous.volume,
+        muted: previous.muted,
+        fadeIn: previous.fadeIn,
+        fadeOut: previous.fadeOut,
+      }),
+      start: Math.max(0, Math.min(total - 1, Math.round(at))),
+    };
+    const next = replace
+      ? items.map((t) => (t.uri === replace ? entry : t))
+      : [...items, entry];
+    onImport(entry.uri);
+    change({ audio: withTracks(mix, next) });
+    onSelect(entry.uri);
+    seek(entry.start);
+  }
+  function handleRecording(active: boolean) {
+    if (!active) return;
+    pause();
+    setError("");
+    recordingStart.current = current();
+  }
+  async function pick(extract: boolean, replace?: Track) {
+    if (busy || (full && !replace)) return;
     pause();
     setBusy(true);
     setError("");
     try {
       const added = await importAudio(extract);
       if (!added) return;
-      if (!mounted.current) {
-        deleteAudio(added.uri);
-        return;
-      }
-      onImport(added.uri);
-      change({ audio: { ...latest.current, track: added } });
-      seek(0);
+      addTrack(added, replace?.start ?? 0, replace?.uri);
     } catch {
       if (mounted.current)
         setError(
@@ -194,17 +278,10 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
     setError("");
     try {
       const values = await analyzeBeats(track.uri);
-      const current = latest.current.track;
-      if (mounted.current && current?.uri === track.uri) {
-        change({
-          audio: {
-            ...latest.current,
-            track: {
-              ...current,
-              beats: values.filter((t) => t < current.duration),
-              beatsHidden: false,
-            },
-          },
+      if (mounted.current) {
+        updateTrack({
+          beats: values.filter((t) => t < track.duration),
+          beatsHidden: false,
         });
       }
     } catch (e) {
@@ -221,34 +298,35 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
   function shift(ms: number) {
     if (!track) return;
     const start = Math.min(duration - 1, Math.max(0, ms));
-    change({ audio: { ...audio, track: { ...track, start } } });
+    updateTrack({ start });
     seek(start);
   }
   return (
     <>
-      <Text style={s.label}>Audio video</Text>
-      <Mixer
-        value={audio.source}
-        update={(patch) =>
-          change({ audio: { ...audio, source: { ...audio.source, ...patch } } })
-        }
-      />
       <Text style={s.label}>
-        {track ? "Ganti trek tambahan" : "Trek tambahan"}
+        Trek tambahan · {tracks.length}/{MAX_TRACKS}
       </Text>
       <View style={[s.row, { flexWrap: "wrap" }]}>
         <Button
           label="Impor musik"
           icon="musical-notes-outline"
-          disabled={busy}
+          disabled={busy || full}
           onPress={() => pick(false)}
         />
         <Button
           label="Ekstrak dari video"
-          disabled={busy || !supportsExtraction}
+          disabled={busy || full || !supportsExtraction}
           onPress={() => pick(true)}
         />
       </View>
+      <VoiceRecorder
+        disabled={busy || full}
+        onBusy={handleRecording}
+        onRecorded={(added) => addTrack(added, recordingStart.current)}
+      />
+      {full && (
+        <Text style={s.hint}>Hapus satu trek untuk menambah audio.</Text>
+      )}
       {!supportsExtraction && (
         <Text style={s.hint}>
           Ekstraksi dan bentuk gelombang memerlukan aplikasi Android Ngeklip.
@@ -256,11 +334,74 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
       )}
       {busy && <Text style={s.hint}>Membaca audio…</Text>}
       {!!error && <Text style={s.error}>{error}</Text>}
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <Button
+          label="Audio video"
+          active={!track}
+          onPress={() => onSelect("")}
+        />
+        {tracks.map((item, index) => (
+          <Button
+            key={item.uri}
+            icon={
+              item.muted
+                ? "volume-mute"
+                : item.kind === "voice"
+                  ? "mic"
+                  : "musical-notes"
+            }
+            label={
+              String(index + 1) +
+              " · " +
+              (item.name.length > 15 ? item.name.slice(0, 14) + "…" : item.name)
+            }
+            active={track === item}
+            onPress={() => onSelect(item.uri)}
+          />
+        ))}
+      </View>
+      {tracks.some((item) => item.kind === "voice") && (
+        <>
+          <Button
+            label={audio.ducking ? "Ducking aktif" : "Aktifkan ducking"}
+            active={!!audio.ducking}
+            onPress={() =>
+              change({ audio: { ...audio, ducking: !audio.ducking } })
+            }
+          />
+          <Text style={s.hint}>
+            Turunkan musik dan audio video ke 30% dari volumenya selama trek
+            narasi diputar.
+          </Text>
+        </>
+      )}
+      {!track && (
+        <Mixer
+          value={audio.source}
+          update={(patch) =>
+            change({
+              audio: { ...audio, source: { ...audio.source, ...patch } },
+            })
+          }
+        />
+      )}
       {track && (
         <>
           <Text style={s.label} numberOfLines={2}>
             {track.name}
           </Text>
+          <View style={s.row}>
+            <Button
+              label="Musik"
+              active={track.kind !== "voice"}
+              onPress={() => updateTrack({ kind: "music" })}
+            />
+            <Button
+              label="Narasi"
+              active={track.kind === "voice"}
+              onPress={() => updateTrack({ kind: "voice" })}
+            />
+          </View>
           {track.peaks.length > 0 && (
             <View
               style={{
@@ -293,6 +434,30 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
           <Text style={s.hint}>
             Mulai {clock(track.start)} · Durasi {clock(trackLength(track))}
           </Text>
+          {(track.inPoint !== undefined || track.outPoint !== undefined) && (
+            <Button
+              label="Pulihkan potongan audio"
+              onPress={() => {
+                updateTrack({ inPoint: undefined, outPoint: undefined });
+                seek(track.start);
+              }}
+            />
+          )}
+          {track.start >= duration && (
+            <Text style={s.error}>
+              Trek berada di luar klip. Atur ulang waktu mulai.
+            </Text>
+          )}
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            {[-1000, -100, 100, 1000].map((delta) => (
+              <Button
+                key={delta}
+                label={(delta > 0 ? "+" : "") + delta / 1000 + "s"}
+                onPress={() => shift(track.start + delta)}
+              />
+            ))}
+          </View>
+          <Mixer value={track} update={updateTrack} />
           <Text style={s.label}>Beat Sync</Text>
           {track.beats === undefined ? (
             <Button label="Deteksi ketukan" disabled={busy} onPress={detect} />
@@ -309,14 +474,7 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
                     : "Sembunyikan ketukan"
                 }
                 active={!track.beatsHidden}
-                onPress={() =>
-                  change({
-                    audio: {
-                      ...audio,
-                      track: { ...track, beatsHidden: !track.beatsHidden },
-                    },
-                  })
-                }
+                onPress={() => updateTrack({ beatsHidden: !track.beatsHidden })}
               />
               {track.beats.length === 20000 && (
                 <Text style={s.hint}>
@@ -378,49 +536,30 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
               )}
             </>
           )}
-          {(track.inPoint !== undefined || track.outPoint !== undefined) && (
-            <Button
-              label="Pulihkan potongan musik"
-              onPress={() => {
-                change({
-                  audio: {
-                    ...audio,
-                    track: {
-                      ...track,
-                      inPoint: undefined,
-                      outPoint: undefined,
-                    },
-                  },
-                });
-                seek(track.start);
-              }}
-            />
-          )}
-          {track.start >= duration && (
-            <Text style={s.error}>
-              Trek berada di luar klip. Atur ulang waktu mulai.
-            </Text>
-          )}
           <View style={[s.row, { flexWrap: "wrap" }]}>
-            {[-1000, -100, 100, 1000].map((delta) => (
-              <Button
-                key={delta}
-                label={(delta > 0 ? "+" : "") + delta / 1000 + "s"}
-                onPress={() => shift(track.start + delta)}
-              />
-            ))}
-          </View>
-          <Mixer
-            value={track}
-            update={(patch) =>
-              change({ audio: { ...audio, track: { ...track, ...patch } } })
-            }
-          />
-          <View style={s.row}>
             <Button label="Mulai dari nol" onPress={() => shift(0)} />
             <Button
+              label="Mulai di kursor"
+              onPress={() => shift(Math.round(current()))}
+            />
+            <Button
+              label="Ganti audio"
+              disabled={busy}
+              onPress={() => pick(false, track)}
+            />
+            <Button
+              label="Ganti dari video"
+              disabled={busy || !supportsExtraction}
+              onPress={() => pick(true, track)}
+            />
+            <Button
               label="Hapus trek"
-              onPress={() => change({ audio: { source: audio.source } })}
+              disabled={busy}
+              onPress={() => {
+                const next = tracks.filter((item) => item.uri !== track.uri);
+                change({ audio: withTracks(audio, next) });
+                onSelect(next[0]?.uri ?? "");
+              }}
             />
           </View>
         </>

@@ -71,7 +71,7 @@ Di **Gambar**, tambahkan hingga enam foto atau logo. Atur waktu, lebar, posisi, 
 
 Cubit penggaris **Hasil** atau gunakan tombol − dan + untuk mengatur zoom 1× hingga 16×. Ketuk angka zoom untuk kembali ke 1×. Tombol panah menggeser tampilan. Magnet membantu menyelaraskan tepi dengan penanda putar atau batas lapisan lain. Matikan magnet untuk penyesuaian bebas.
 
-Geser pegangan di tepi blok untuk memangkas video, PiP, gambar, teks atau musik. Klip video berikutnya merapat secara otomatis. Untuk mengembalikan rentang musik asli, pilih **Audio → Pulihkan potongan musik**.
+Geser pegangan di tepi blok untuk memangkas video, PiP, gambar, teks atau musik. Klip video berikutnya merapat secara otomatis. Untuk mengembalikan rentang audio asli, pilih **Audio → Pulihkan potongan audio**.
 
 Teks baru dimulai di posisi putar dan dapat melewati sambungan video. Pilih **Teks → Sepanjang hasil** untuk menampilkan lapisan dari awal sampai akhir durasi saat ini. Teks lama tetap mengikuti sumber utama sampai waktunya diedit. Ekspor teks lintas klip dan musik yang dipangkas membutuhkan build Android tahap 14 atau lebih baru.
 
@@ -91,7 +91,12 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 - Koreksi kecerahan, kontras, saturasi, eksposur, suhu, tint, sorotan dan bayangan berlaku sebelum teks dan gambar ditambahkan. Android 13 ke atas menyesuaikan sorotan dan bayangan berdasarkan luminans. Android 12 dan sebelumnya menggunakan pendekatan linear pada pratinjau dan ekspor.
 - Perbarui APK Android untuk mengekspor proyek dengan pengaturan baru.
 
-Di **Audio**, atur suara sumber dan tambahkan satu trek lokal. Geser waktu mulai trek, sesuaikan volume dan atur suara masuk atau keluar perlahan. Ekstraksi WAV dan tampilan gelombang suara memerlukan build Android Ngeklip.
+### Audio multitrack dan narasi
+
+- Di **Audio**, pilih **Impor musik** atau **Ekstrak dari video** untuk menambah hingga enam trek lokal di luar suara video. Ketuk trek di timeline atau panel audio untuk mengatur waktu mulai, potongan, volume, bisu dan fade. Proyek lama dengan satu trek tetap dapat dibuka.
+- Posisikan kursor, pilih **Rekam narasi**, lalu izinkan mikrofon. Video dijeda selama perekaman. Pilih **Selesai** untuk menambahkan rekaman di posisi tadi. **Batal** atau berpindah aplikasi selama perekaman membuang rekaman tersebut.
+- Untuk rekaman yang diimpor, pilih jenis **Narasi**. Pilih **Aktifkan ducking** agar musik dan suara video turun ke 30% dari volume masing-masing selama rentang narasi, termasuk jeda hening. Penurunan dimulai 150 ms sebelum narasi dan volume pulih dalam 300 ms setelahnya. Narasi bisu atau bervolume nol diabaikan.
+- Gunakan APK Android tahap 19 atau lebih baru untuk merekam dan mengekspor campuran beberapa trek. Ekstraksi WAV dan tampilan gelombang suara memerlukan build Android Ngeklip.
 
 ### Beat Sync
 
@@ -117,7 +122,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
-| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Beberapa trek musik dan tahap lanjutan di §6 |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |

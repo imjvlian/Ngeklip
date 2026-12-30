@@ -7,7 +7,7 @@ import { OutputTracks, type TrackActions } from "./output-tracks";
 import { PicturePanel, Pictures } from "./pictures";
 import type { Target } from "./video-layers";
 import { AudioPanel, AudioPreview } from "./audio-panel";
-import { sourceGain } from "../audio";
+import { audioTracks, sourceGain } from "../audio";
 import {
   VideoLayers,
   PrimaryTransform,
@@ -184,6 +184,9 @@ export default function Editor({
     group: "primary",
     index: 0,
   });
+  const [audioUri, setAudioUri] = useState("");
+  const music = audioTracks(doc.audio);
+  const audioIndex = music.findIndex((t) => t.uri === audioUri);
   const [imageIndex, setImageIndex] = useState(0);
   const [selected, select] = useState("");
   const layers = useMemo(() => textLayers(doc), [doc]);
@@ -510,14 +513,19 @@ export default function Editor({
                     actions={{
                       seekOutput,
                       pause,
+                      audioUri,
                       selected:
-                        tab === "Gambar"
-                          ? "images" + imageIndex
-                          : tab === "Bingkai" || tab === "Warna"
-                            ? videoTarget.group + videoTarget.index
-                            : tab === "Teks"
-                              ? "text" + layers.indexOf(active)
-                              : undefined,
+                        tab === "Audio"
+                          ? audioIndex < 0
+                            ? "source0"
+                            : "music" + audioIndex
+                          : tab === "Gambar"
+                            ? "images" + imageIndex
+                            : tab === "Bingkai" || tab === "Warna"
+                              ? videoTarget.group + videoTarget.index
+                              : tab === "Teks"
+                                ? "text" + layers.indexOf(active)
+                                : undefined,
                       open: ({ group, index }, reveal = true) => {
                         if (group === "text") {
                           select(layers[index].id);
@@ -525,9 +533,12 @@ export default function Editor({
                         } else if (group === "images") {
                           setImageIndex(index);
                           choose("Gambar", reveal);
-                        } else if (group === "music" || group === "source")
+                        } else if (group === "music" || group === "source") {
+                          setAudioUri(
+                            group === "music" ? (music[index]?.uri ?? "") : "",
+                          );
                           choose("Audio", reveal);
-                        else {
+                        } else {
                           setVideoTarget({ group, index });
                           choose(tab === "Warna" ? "Warna" : "Bingkai", reveal);
                         }
@@ -569,6 +580,16 @@ export default function Editor({
                       )}
                       {tab === "Audio" && (
                         <AudioPanel
+                          selectedUri={audioUri}
+                          onSelect={setAudioUri}
+                          current={() =>
+                            appended
+                              ? extra!
+                              : primaryToOutput(
+                                  doc,
+                                  Math.round(player.currentTime * 1000),
+                                )
+                          }
                           doc={doc}
                           change={change}
                           pause={pause}
