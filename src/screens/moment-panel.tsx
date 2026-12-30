@@ -1,3 +1,4 @@
+import { MomentOptions } from "./youtube-analysis-ui";
 import { CreateClips } from "./create-clips";
 import type { ProjectDocument } from "../clip";
 import { useEffect, useRef, useState } from "react";
@@ -287,28 +288,12 @@ export function MomentPanel({
             </Text>
           ) : (
             <>
-              <Text style={s.label}>Target durasi</Text>
-              <View style={s.row}>
-                {[15, 30, 60].map((n) => (
-                  <Button
-                    key={n}
-                    label={n + " dtk"}
-                    active={target === n}
-                    onPress={() => setTarget(n)}
-                  />
-                ))}
-              </View>
-              <Text style={s.label}>Jumlah maksimal</Text>
-              <View style={s.row}>
-                {[1, 3, 5].map((n) => (
-                  <Button
-                    key={n}
-                    label={String(n)}
-                    active={limit === n}
-                    onPress={() => setLimit(n)}
-                  />
-                ))}
-              </View>
+              <MomentOptions
+                target={target}
+                limit={limit}
+                onTarget={setTarget}
+                onLimit={setLimit}
+              />
               <Text style={s.hint}>
                 {choice.model} ·{" "}
                 {provider.startsWith("custom:") ? provider.slice(7) : provider}

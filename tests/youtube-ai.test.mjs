@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLink, importMoments } from "../src/youtube-ai.ts";
+import { PreviewFiles } from "../src/youtube-preview-files.ts";
+import {
+  analyzeLink,
+  importMoments,
+  sampleEstimate,
+} from "../src/youtube-ai.ts";
 import { resolveYouTube } from "../src/vod.ts";
 import { projectSchema } from "../src/clip.ts";
 
@@ -139,4 +144,133 @@ test("failed second download or database write leaves no partial files", async (
     );
     assert.deepEqual(removed, fail ? [uri] : [uri, second]);
   }
+});
+
+test("duration, limit, stage progress and catalog fees follow the user selection", async () => {
+  const { job, client } = setup();
+  const stages = [];
+  job.progress = (_, n) => stages.push(n);
+  const models = client.models;
+  client.models = async (...args) => {
+    const data = await models(...args);
+    if (args[1] === "analysis")
+      Object.assign(data.models[0], {
+        prompt: 0,
+        completion: 0,
+        request: 0.001,
+      });
+    return data;
+  };
+  const { items, estimate } = await analyzeLink(
+    { ...plan, target: 60, limit: 1 },
+    true,
+    client,
+    job,
+  );
+  assert.deepEqual(stages, [1, 2, 3, 4]);
+  assert.equal(items.length, 1);
+  assert.equal(estimate.analysis, 0.001);
+  assert.equal(estimate.speech, (0.04 / 3600) * 10);
+  const sample = sampleEstimate(plan.transcription, plan.analysis);
+  assert.equal(sample.speech, (0.04 / 3600) * 60);
+  assert.equal(sample.analysis, null);
+});
+test("resume requires consent and skips completed speech and text requests only for matching settings", async () => {
+  const { client, job, run, calls } = setup();
+  let saved;
+  job.checkpoint = (point) => (saved = point);
+  client.transcribe = async () => ({
+    status: "ok",
+    timing: "segment",
+    rows: Array.from({ length: 4 }, (_, i) => ({
+      start: i * 1000,
+      end: i * 1000 + 950,
+      text: "x".repeat(3200) + ".",
+    })),
+  });
+  let requests = 0;
+  client.analyzeMoments = async () =>
+    ++requests === 2
+      ? { status: "network" }
+      : {
+          status: "ok",
+          rows: [{ first: 0, last: 0, score: 91, hook: "S", reason: "R" }],
+        };
+  await assert.rejects(run(), /network/);
+  assert.equal(saved.completed, 1);
+  const resume = saved;
+  job.resume = resume;
+  await assert.rejects(run(false), /cancelled/);
+  const result = await run();
+  assert.equal(requests, 3);
+  assert.equal(result.items.length, 2);
+  await analyzeLink({ ...plan, target: 15 }, true, client, job);
+  assert.equal(requests, 5);
+  assert.equal(calls.filter((c) => c === "audio").length, 1);
+  await analyzeLink(
+    { ...plan, ref: resolveYouTube("https://youtu.be/12345678901") },
+    true,
+    client,
+    job,
+  );
+  assert.equal(calls.filter((c) => c === "audio").length, 2);
+});
+function filesFixture(afterMove = () => {}) {
+  const disk = new Set();
+  const file = (uri) => ({
+    uri,
+    name: uri.slice(6),
+    get exists() {
+      return disk.has(this.uri);
+    },
+    delete() {
+      disk.delete(this.uri);
+    },
+    async move(target) {
+      assert.ok(disk.delete(this.uri));
+      this.uri = target.uri;
+      disk.add(this.uri);
+      afterMove();
+    },
+  });
+  const cache = new PreviewFiles(
+    file,
+    (name) => file("cache:" + name),
+    (uri) => disk.delete(uri),
+  );
+  const fetch = async () => {
+    disk.add(uri);
+    return { status: "ok", uri, duration: 1900 };
+  };
+  return { cache, fetch, disk };
+}
+test("preview reuses its download and relinquishes ownership on import", async () => {
+  const result = await setup().run();
+  const { cache, fetch, disk } = filesFixture();
+  const path = await cache.prepare(result, 0, fetch, () => false);
+  assert.match(path, /^cache:/);
+  assert.equal(await cache.prepare(result, 0, assert.fail, () => false), path);
+  assert.deepEqual(await cache.take(0, assert.fail), {
+    status: "ok",
+    uri,
+    duration: 1900,
+  });
+  cache.clear();
+  assert.deepEqual([...disk], [uri]);
+});
+test("cancelled or discarded previews clean up, evicted previews download again", async () => {
+  const result = await setup().run();
+  let stop = false;
+  const { cache, fetch, disk } = filesFixture(() => (stop = true));
+  await assert.rejects(
+    cache.prepare(result, 0, fetch, () => stop),
+    /cancelled/,
+  );
+  assert.equal(disk.size, 0);
+  await cache.prepare(result, 0, fetch, () => false);
+  cache.clear();
+  assert.equal(disk.size, 0);
+  await cache.prepare(result, 0, fetch, () => false);
+  disk.clear();
+  assert.equal((await cache.take(0, fetch)).uri, uri);
 });

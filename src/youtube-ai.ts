@@ -1,7 +1,13 @@
-import { describeModel, type Model, type Task } from "./ai-models.ts";
+import {
+  estimateCost,
+  describeModel,
+  type Model,
+  type Task,
+} from "./ai-models.ts";
 import { initialStyle, projectSchema, type ProjectDocument } from "./clip.ts";
 import type { ModelChoice } from "./model-preferences";
 import {
+  momentCost,
   momentDestination,
   momentBatches,
   decodeMoments,
@@ -9,6 +15,7 @@ import {
   type Moment,
 } from "./moments.ts";
 import {
+  speechEstimate,
   speechPlan,
   timedCues,
   transcriptSchema,
@@ -39,6 +46,38 @@ type Client = {
   analyzeMoments: (spec: string) => Promise<Reply>;
 };
 export class FlowError extends Error {}
+export type Estimate = { speech: number | null; analysis: number | null };
+export function sampleEstimate(
+  transcription: ModelChoice,
+  analysis: ModelChoice,
+): Estimate {
+  return {
+    speech: estimateCost(
+      transcription.provider,
+      { id: transcription.model },
+      "transcription",
+      60,
+      0,
+      0,
+    ),
+    analysis: estimateCost(
+      analysis.provider,
+      { id: analysis.model },
+      "analysis",
+      0,
+      1000,
+      2048,
+    ),
+  };
+}
+// Kept only by the open panel. Never persist the full transcript or audio.
+export type ResumePoint = {
+  plan: AnalysisPlan;
+  transcript: Transcript;
+  speechFee: number | null;
+  completed: number;
+  candidates: Moment[];
+};
 export async function analyzeLink(
   plan: AnalysisPlan,
   authorized: boolean,
@@ -46,7 +85,9 @@ export async function analyzeLink(
   job: {
     id: string;
     active: () => boolean;
-    progress: (message: string) => void;
+    progress: (message: string, step: number) => void;
+    resume?: ResumePoint;
+    checkpoint?: (point: ResumePoint) => void;
     audio: () => Promise<Result>;
     removeAudio: (uri: string) => void;
   },
@@ -75,77 +116,116 @@ export async function analyzeLink(
       throw new FlowError("missing");
     return entry;
   }
-  job.progress("Memeriksa kedua model…");
-  const speech = await verify("transcription");
-  await verify("analysis");
-  check();
-  job.progress("Mengambil audio YouTube…");
-  const file = await job.audio();
-  if (
-    file.status !== "ok" ||
-    !file.uri ||
-    !/^speech:yt-[a-f0-9-]{36}\.mp4$/.test(file.uri)
-  )
-    throw new FlowError("yt-" + file.status);
-  const cues: Cue[] = [];
-  const duration = file.duration ?? 0;
-  const kinds = new Set<Reply["timing"]>();
-  try {
+  job.progress("Memeriksa model…", 1);
+  const previous = job.resume;
+  const reuse =
+    previous &&
+    previous.plan.ref.canonicalUrl === plan.ref.canonicalUrl &&
+    previous.plan.transcription.provider === transcription.provider &&
+    previous.plan.transcription.model === transcription.model
+      ? previous
+      : undefined;
+  const speech = reuse ? undefined : await verify("transcription");
+  const model = await verify("analysis");
+  async function transcribe(speech: Model) {
     check();
-    if (!Number.isSafeInteger(duration) || duration <= 0 || duration > 3600000)
-      throw new FlowError("audio");
-    const { parts } = speechPlan({
-      ...initialStyle,
-      uri: file.uri,
-      start: 0,
-      end: duration,
-      duration,
-    });
-    const timing =
-      speech.methods?.includes("segment") && !speech.methods.includes("word")
-        ? "segment"
-        : "word";
-    let size = 0;
-    for (const [i, p] of parts.entries()) {
+    job.progress("Mengambil audio YouTube…", 2);
+    const file = await job.audio();
+    if (
+      file.status !== "ok" ||
+      !file.uri ||
+      !/^speech:yt-[a-f0-9-]{36}\.mp4$/.test(file.uri)
+    )
+      throw new FlowError("yt-" + file.status);
+    const cues: Cue[] = [];
+    const duration = file.duration ?? 0;
+    let speechFee: number | null = null;
+    const kinds = new Set<Reply["timing"]>();
+    try {
       check();
-      job.progress("Transkripsi audio " + (i + 1) + "/" + parts.length);
-      const result = await client.transcribe(
-        JSON.stringify({
-          ...transcription,
-          id: job.id,
-          destination: speechUrl,
-          timing,
-          uri: file.uri,
-          start: p.start,
-          end: p.end,
-        }),
-      );
-      check();
-      if (result.status === "silent") continue;
-      if (result.status !== "ok") throw new FlowError(result.status);
-      const batch = timedCues(p, result.rows);
-      size += JSON.stringify(batch).length;
-      if (size > 550000 || batch.length + cues.length > 40000)
-        throw new FlowError("large");
-      if (batch.length) kinds.add(result.timing);
-      cues.push(...batch);
+      if (
+        !Number.isSafeInteger(duration) ||
+        duration <= 0 ||
+        duration > 3600000
+      )
+        throw new FlowError("audio");
+      const { parts } = speechPlan({
+        ...initialStyle,
+        uri: file.uri,
+        start: 0,
+        end: duration,
+        duration,
+      });
+      speechFee = speechEstimate(transcription.provider, speech, parts);
+      const timing =
+        speech.methods?.includes("segment") && !speech.methods.includes("word")
+          ? "segment"
+          : "word";
+      let size = 0;
+      for (const [i, p] of parts.entries()) {
+        check();
+        job.progress("Transkripsi audio " + (i + 1) + "/" + parts.length, 3);
+        const result = await client.transcribe(
+          JSON.stringify({
+            ...transcription,
+            id: job.id,
+            destination: speechUrl,
+            timing,
+            uri: file.uri,
+            start: p.start,
+            end: p.end,
+          }),
+        );
+        check();
+        if (result.status === "silent") continue;
+        if (result.status !== "ok") throw new FlowError(result.status);
+        const batch = timedCues(p, result.rows);
+        size += JSON.stringify(batch).length;
+        if (size > 550000 || batch.length + cues.length > 40000)
+          throw new FlowError("large");
+        if (batch.length) kinds.add(result.timing);
+        cues.push(...batch);
+      }
+    } finally {
+      job.removeAudio(file.uri);
     }
-  } finally {
-    job.removeAudio(file.uri);
+    if (!cues.length) throw new FlowError("silent");
+    const transcript = transcriptSchema.parse({
+      ...transcription,
+      timeline: plan.ref.canonicalUrl,
+      duration,
+      cues,
+      timing: kinds.size > 1 ? "mixed" : [...kinds][0],
+    });
+    return { transcript, speechFee };
   }
-  if (!cues.length) throw new FlowError("silent");
-  const transcript = transcriptSchema.parse({
-    ...transcription,
-    timeline: plan.ref.canonicalUrl,
-    duration,
-    cues,
-    timing: kinds.size > 1 ? "mixed" : [...kinds][0],
-  });
+  const { transcript, speechFee } = reuse ?? (await transcribe(speech!));
+  check();
+  const { duration, cues } = transcript;
   const batches = momentBatches(phrases(cues), plan.target, plan.limit);
-  const candidates: Moment[] = [];
-  for (const [i, batch] of batches.entries()) {
+  const estimate: Estimate = {
+    speech: speechFee,
+    analysis: momentCost(analysis.provider, model, batches),
+  };
+  const same =
+    reuse &&
+    reuse.plan.target === plan.target &&
+    reuse.plan.limit === plan.limit &&
+    reuse.plan.analysis.provider === analysis.provider &&
+    reuse.plan.analysis.model === analysis.model;
+  const candidates: Moment[] = same ? [...reuse.candidates] : [];
+  const start = same ? reuse.completed : 0;
+  for (let i = start; i < batches.length; i++) {
+    const batch = batches[i];
+    job.checkpoint?.({
+      plan,
+      transcript,
+      speechFee,
+      completed: i,
+      candidates: [...candidates],
+    });
     check();
-    job.progress("Analisis momen " + (i + 1) + "/" + batches.length);
+    job.progress("Analisis momen " + (i + 1) + "/" + batches.length, 4);
     const result = await client.analyzeMoments(
       JSON.stringify({
         ...analysis,
@@ -162,8 +242,17 @@ export async function analyzeLink(
     candidates.filter((m) => m.end - m.start <= 300000),
     plan.limit,
   );
-  if (!items.length) throw new FlowError("empty");
-  return { plan, transcript, items };
+  if (!items.length) {
+    job.checkpoint?.({
+      plan,
+      transcript,
+      speechFee,
+      completed: 0,
+      candidates: [],
+    });
+    throw new FlowError("empty");
+  }
+  return { plan, transcript, items, estimate };
 }
 export type LinkResult = Awaited<ReturnType<typeof analyzeLink>>;
 export async function importMoments(
