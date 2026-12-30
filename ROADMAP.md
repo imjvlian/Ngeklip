@@ -309,6 +309,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Verifikasi lanjutan fase 4
 
+- [x] Uji terpadu OPPO CPH2387 dari respons simulasi transkripsi dan analisis sampai Auto Caption, klip SQLite dan MP4 Senja 720 × 1280. Rentang 1,00–3,70 detik menghasilkan 2,70 detik dengan dua subtitle dan jeda. Salinan sumber sementara dihapus.
+
 - [ ] Verifikasi penyedia dengan kunci aktif dan data uji yang disetujui, termasuk kegagalan layanan serta batas penggunaan.
 - [ ] Pastikan alur lokal dari impor hingga ekspor tetap berjalan tanpa internet, akun komunitas atau kunci AI.
 
