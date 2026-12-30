@@ -48,7 +48,8 @@ internal fun momentEndpoint(provider: AiProvider, model: String, requested: Stri
 }
 
 internal fun momentBody(provider: AiProvider, model: String, prompt: String, requested: String = ""): JSONObject {
-  require(prompt.length in 1..24000)
+  // A complete timed transcript can exceed the legacy per-batch input cap.
+  require(prompt.length in 1..240000)
   val protocol = protocolFor(provider, model, requested)
   if (protocol == "responses") {
     val body = JSONObject().put("model", model).put("input", prompt).put("store", false)

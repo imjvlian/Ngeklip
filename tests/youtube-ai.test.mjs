@@ -84,6 +84,37 @@ function setup() {
     run: (ok = true) => analyzeLink(plan, ok, client, job),
   };
 }
+test("single request covers every caption and does not retry a limited model", async () => {
+  const { client, job } = setup();
+  const cues = Array.from({ length: 1800 }, (_, i) => [
+    i * 3000,
+    i * 3000 + 2999,
+    "Cue-" + i + "!",
+  ]);
+  job.signals = async () => ({
+    status: "ok",
+    duration: 5400000,
+    cues,
+    heat: [],
+  });
+  let calls = 0;
+  client.analyzeMoments = async (raw) => {
+    calls++;
+    const { prompt, allowFallbacks } = JSON.parse(raw);
+    assert.equal(allowFallbacks, false);
+    assert.deepEqual(
+      [...prompt.matchAll(/Cue-(\d+)!/g)].map((m) => Number(m[1])),
+      cues.map((_, i) => i),
+    );
+    return { status: "limited" };
+  };
+  const spec = { ...plan, singleRequest: true, limit: 0, audioFallback: false };
+  await assert.rejects(analyzeLink(spec, true, client, job), /limited/);
+  assert.equal(calls, 1);
+  for (const cue of cues) cue[2] += "x".repeat(150);
+  await assert.rejects(analyzeLink(spec, true, client, job), /singleTooLarge/);
+  assert.equal(calls, 1);
+});
 test("no consent or missing key stops before download", async () => {
   const { calls, client, run } = setup();
   await assert.rejects(run(false), /cancelled/);

@@ -50,6 +50,7 @@ export type AnalysisPlan = {
   limit: number;
   focus?: string;
   shortlist?: boolean;
+  singleRequest?: boolean;
 };
 type Reply = LimitInfo & { rows?: unknown; timing?: "word" | "segment" };
 type Client = {
@@ -331,17 +332,30 @@ export async function analyzeLink(
   const { transcript, speechFee } = reuse ?? (await obtainTranscript());
   check();
   const { duration, cues } = transcript;
-  const batches = plan.shortlist
-    ? shortlistBatches(cues, plan.target, plan.limit, heat, plan.focus)
-    : momentBatches(
-        phrases(cues),
-        plan.target,
-        plan.limit,
-        heat,
-        plan.focus,
-        transcript.provider === "youtube" &&
-          (range?.endMs ?? duration) - offset > 1200000,
-      );
+  const batches =
+    plan.shortlist && !plan.singleRequest
+      ? shortlistBatches(cues, plan.target, plan.limit, heat, plan.focus)
+      : momentBatches(
+          phrases(cues),
+          plan.target,
+          plan.limit,
+          heat,
+          plan.focus,
+          transcript.provider === "youtube" &&
+            (range?.endMs ?? duration) - offset > 1200000,
+          plan.singleRequest,
+        );
+  if (plan.singleRequest && batches[0]?.prompt.length > 240000) {
+    job.checkpoint?.({
+      plan,
+      transcript,
+      speechFee,
+      heat,
+      completed: 0,
+      candidates: [],
+    });
+    throw new FlowError("singleTooLarge");
+  }
   const estimate: Estimate = {
     speech: speechFee,
     analysis: momentCost(analysis.provider, model, batches),
@@ -351,6 +365,7 @@ export async function analyzeLink(
     reuse.plan.target === plan.target &&
     reuse.plan.limit === plan.limit &&
     reuse.plan.focus === plan.focus &&
+    !!reuse.plan.singleRequest === !!plan.singleRequest &&
     !!reuse.plan.shortlist === !!plan.shortlist;
   const sameModel =
     same &&
@@ -364,8 +379,8 @@ export async function analyzeLink(
     analysis,
     model,
     catalog,
-    plan.fallback,
-    plan.backup
+    plan.singleRequest ? "off" : plan.fallback,
+    !plan.singleRequest && plan.backup
       ? { choice: plan.backup, load: (p, t) => client.models(p, t) }
       : undefined,
     lastSuccess,

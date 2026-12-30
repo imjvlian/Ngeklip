@@ -108,6 +108,7 @@ export function momentBatches(
   heat: Replay[] = [],
   focus = "",
   longVideo = false,
+  singleRequest = false,
 ) {
   if (longVideo) {
     // Group consecutive phrases without removing speech or bridging pauses.
@@ -131,7 +132,9 @@ export function momentBatches(
     [
       (limit
         ? "Pick up to " + limit
-        : "Decide how many highlights merit clipping, up to 3 per batch. Pick only") +
+        : singleRequest
+          ? "Read the whole timeline from start to finish. Pick up to 10 distinct"
+          : "Decide how many highlights merit clipping, up to 3 per batch. Pick only") +
         " complete highlights " +
         (target
           ? "around " + target + " seconds each"
@@ -165,6 +168,7 @@ export function momentBatches(
             : []),
         ]) + "\n";
       if (
+        !singleRequest &&
         prompt.length + line.length > (longVideo ? 17500 : 7500) &&
         cursor > start
       )

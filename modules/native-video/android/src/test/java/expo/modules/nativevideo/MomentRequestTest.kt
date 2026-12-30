@@ -5,6 +5,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MomentRequestTest {
+  @Test fun acceptsOneLongTranscriptButBoundsInput() {
+    val prompt = "x".repeat(240000)
+    val body = momentBody(AiProvider.ROUTER, "vendor/model:free", prompt)
+    val messages = body.getJSONArray("messages")
+    assertEquals(1, messages.length())
+    assertEquals(prompt, messages.getJSONObject(0).getString("content"))
+    assertThrows(IllegalArgumentException::class.java) {
+      momentBody(AiProvider.ROUTER, "vendor/model:free", prompt + "x")
+    }
+  }
+
   private val answer = """{"moments":[{"first":0,"last":1,"score":85,"hook":"Senja","reason":"Jelas"}]}"""
   private fun chat(text: String) = JSONObject("""{"choices":[{"message":{"content":${JSONObject.quote(text)}}}]}""")
 

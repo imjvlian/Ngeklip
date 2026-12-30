@@ -70,6 +70,8 @@ function problem(e: unknown) {
   if (e instanceof LimitError) return e.description;
   if (e instanceof FlowError) {
     const code = e.message;
+    if (code === "singleTooLarge")
+      return "Teks melebihi 240.000 karakter. Pilih Per bagian atau persempit rentang. Belum ada teks yang dikirim ke model.";
     if (code === "cancelled")
       return "Dibatalkan. Permintaan yang sudah terkirim mungkin tetap ditagih.";
     if (code === "range")
@@ -126,7 +128,9 @@ export function YoutubeAiPanel({
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(0);
   const [focus, setFocus] = useState("");
-  const [shortlist, setShortlist] = useState(false);
+  const [mode, setMode] = useState<"single" | "parts" | "shortlist">("single");
+  const shortlist = mode === "shortlist";
+  const singleRequest = mode === "single";
   const [step, setStep] = useState(0);
   const [preview, view] = useState<{ index: number; uri: string }>();
   const [files] = useState(previewFiles);
@@ -209,6 +213,7 @@ export function YoutubeAiPanel({
             limit,
             focus: focus.trim(),
             shortlist,
+            singleRequest,
             language,
             range,
             audioFallback,
@@ -668,12 +673,20 @@ export function YoutubeAiPanel({
             }}
           />
           <Text style={s.label}>Cara mencari momen</Text>
-          <View style={s.row}>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
             <Button
-              label="Semua teks"
-              active={!shortlist}
+              label="Sekali kirim"
+              active={singleRequest}
               onPress={() => {
-                setShortlist(false);
+                setMode("single");
+                approve(false);
+              }}
+            />
+            <Button
+              label="Per bagian"
+              active={mode === "parts"}
+              onPress={() => {
+                setMode("parts");
                 approve(false);
               }}
             />
@@ -681,15 +694,17 @@ export function YoutubeAiPanel({
               label="Sorotan"
               active={shortlist}
               onPress={() => {
-                setShortlist(true);
+                setMode("shortlist");
                 approve(false);
               }}
             />
           </View>
           <Text style={s.hint}>
-            {shortlist
-              ? "HP memeriksa seluruh rentang dan memilih hingga 24 kandidat berdasarkan isi, topik dan minat putar ulang. AI hanya menerima cuplikan teks kandidat."
-              : "AI membaca seluruh teks per bagian."}
+            {singleRequest
+              ? "Seluruh teks dalam rentang dikirim sekali ke model pilihan, tanpa cadangan otomatis. Video panjang memerlukan model dengan konteks besar."
+              : shortlist
+                ? "HP memeriksa seluruh rentang dan memilih hingga 24 kandidat berdasarkan isi, topik dan minat putar ulang. AI hanya menerima cuplikan teks kandidat."
+                : "AI membaca seluruh teks per bagian."}
           </Text>
           <MomentOptions
             auto
@@ -742,7 +757,8 @@ export function YoutubeAiPanel({
                 {resume.current.plan.target === target &&
                 resume.current.plan.limit === limit &&
                 resume.current.plan.focus === focus.trim() &&
-                !!resume.current.plan.shortlist === shortlist
+                !!resume.current.plan.shortlist === shortlist &&
+                !!resume.current.plan.singleRequest === singleRequest
                   ? "Lanjut dari bagian " +
                     (resume.current.completed + 1) +
                     ". Mengganti model tetap mempertahankan bagian yang selesai."
@@ -764,20 +780,22 @@ export function YoutubeAiPanel({
               report("");
             }}
           />
-          <AnalysisFallback
-            choice={analysis}
-            mode={fallback}
-            backup={backup}
-            choose={(v) => {
-              setBackup(v);
-              approve(false);
-            }}
-            set={(v) => {
-              setBackup(undefined);
-              setModelFallback(v);
-              approve(false);
-            }}
-          />
+          {!singleRequest && (
+            <AnalysisFallback
+              choice={analysis}
+              mode={fallback}
+              backup={backup}
+              choose={(v) => {
+                setBackup(v);
+                approve(false);
+              }}
+              set={(v) => {
+                setBackup(undefined);
+                setModelFallback(v);
+                approve(false);
+              }}
+            />
+          )}
           <Text style={s.label}>Transkrip dan waktu · {analysis.model}</Text>
           <Text style={s.hint}>{momentDestination(analysis)}</Text>
           {momentDestination(analysis) ===
