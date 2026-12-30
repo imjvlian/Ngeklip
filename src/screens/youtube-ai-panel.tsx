@@ -1,3 +1,5 @@
+import { AnalysisFallback } from "./analysis-fallback";
+import { type FallbackMode } from "../analysis-routing";
 import { requireOptionalNativeModule } from "expo";
 import { File, Paths } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
@@ -115,6 +117,7 @@ export function YoutubeAiPanel({
     approve(false);
     report("");
   }
+  const [fallback, setModelFallback] = useState<FallbackMode>("family");
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(3);
   const [step, setStep] = useState(0);
@@ -200,6 +203,7 @@ export function YoutubeAiPanel({
             language,
             range,
             audioFallback,
+            fallback,
           },
           approved,
           {
@@ -475,6 +479,12 @@ export function YoutubeAiPanel({
                   /100
                 </Text>
               )}
+              {m.analyzedBy && (
+                <Text style={s.time}>
+                  {m.analyzedBy}
+                  {m.byok ? " · BYOK" : ""}
+                </Text>
+              )}
               <Text style={s.hint}>{m.reason}</Text>
               <View style={[s.row, { flexWrap: "wrap" }]}>
                 <Button
@@ -636,6 +646,14 @@ export function YoutubeAiPanel({
               <Text style={s.hint}>{speechDestination(transcription)}</Text>
             </>
           )}
+          <AnalysisFallback
+            choice={analysis}
+            mode={fallback}
+            set={(v) => {
+              setModelFallback(v);
+              approve(false);
+            }}
+          />
           <Text style={s.label}>Transkrip dan waktu · {analysis.model}</Text>
           <Text style={s.hint}>{momentDestination(analysis)}</Text>
           {momentDestination(analysis) ===

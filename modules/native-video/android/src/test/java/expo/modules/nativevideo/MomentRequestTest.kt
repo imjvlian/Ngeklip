@@ -24,6 +24,17 @@ class MomentRequestTest {
     assertEquals(expected,momentResponse(responses,false,"dummy-key","responses"))
     assertTrue(runCatching { momentResponse(responses.put("status","incomplete"),false,"dummy-key","responses") }.isFailure)
   }
+  @Test fun freeTextAllowsProviderFallbackWithoutRemovingCaps() {
+    val body = momentBody(AiProvider.ROUTER,"vendor/model:free","test")
+      .protectFreeRoute(AiProvider.ROUTER,true,true).getJSONObject("provider")
+    assertTrue(body.getBoolean("allow_fallbacks"))
+    for (key in listOf("prompt","completion","request"))
+      assertEquals(0,body.getJSONObject("max_price").getInt(key))
+    val reply = chat(answer).put("usage",JSONObject().put("is_byok",true).put("private","secret"))
+    val result = momentResponse(reply,false,"dummy-key")
+    assertEquals(true,result["byok"])
+    assertFalse(result.toString().contains("secret"))
+  }
   @Test fun routesAndPayloads() {
     assertEquals("https://openrouter.ai/api/v1/chat/completions", momentEndpoint(AiProvider.ROUTER,"vendor/text"))
     assertEquals("https://opencode.ai/inference/openai/v1/chat/completions",

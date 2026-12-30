@@ -1,3 +1,7 @@
+import { api, errors } from "../ai-client";
+import { modelHealth, recordResult } from "../analysis-routing";
+import { limitMessage } from "../ai-limit";
+import { momentDestination } from "../moments";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
@@ -14,6 +18,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   modelKey,
+  describeModel,
+  openCodeId,
   usesAudioChat,
   rankedModels,
   firstFilter,
@@ -95,6 +101,7 @@ export function ModelPicker({
       ? modelKey({ id: current.model, route: current.route })
       : undefined,
   );
+  const [tested, updated] = useState(0);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState("");
@@ -111,8 +118,22 @@ export function ModelPicker({
   const ready = !!catalog && catalog.id === provider?.id;
   const models = useMemo(() => {
     if (!catalog || !ready) return [];
-    return rankedModels(catalog.id, catalog.models, task);
-  }, [catalog, ready, task]);
+    const rows = rankedModels(catalog.id, catalog.models, task);
+    if (audio) return rows;
+    return rows.sort((a, b) => {
+      if (
+        (a.price === "Gratis") !== (b.price === "Gratis") ||
+        a.supported !== b.supported
+      )
+        return 0;
+      const x = modelHealth(catalog.id, a.model),
+        y = modelHealth(catalog.id, b.model);
+      return (
+        Number(x.cooling) - Number(y.cooling) ||
+        Number(y.verified) - Number(x.verified)
+      );
+    });
+  }, [catalog, ready, task, audio, tested]);
   const results = useMemo(
     () => searchModels(models, search, filter),
     [models, filter, search],
@@ -184,6 +205,60 @@ export function ModelPicker({
   useEffect(() => {
     if (provider?.connected && provider.workspaceCatalog) autoLoad();
   }, [provider?.id, provider?.connected, provider?.workspaceCatalog]);
+  async function probe(item: Model) {
+    if (!api?.analyzeMoments || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const fresh = await api.models(provider.id, "analysis");
+      const match = fresh.models.find(
+        (m) => modelKey(m) === modelKey(item) && m.protocol === item.protocol,
+      );
+      if (
+        fresh.status !== "ok" ||
+        !match ||
+        describeModel(provider.id, match, "analysis").price !== "Gratis"
+      ) {
+        Alert.alert(
+          "Uji dihentikan",
+          "Tarif nol belum terkonfirmasi. Muat ulang katalog.",
+        );
+        return;
+      }
+      const choice = {
+        provider: provider.id,
+        model: match.id,
+        route: match.route,
+        protocol: match.protocol,
+      };
+      const result = await api.analyzeMoments(
+        JSON.stringify({
+          ...choice,
+          id: "probe-" + Date.now(),
+          freeOnly: true,
+          destination: momentDestination(choice),
+          prompt:
+            'Synthetic connection test. No speech. Reply with JSON only: {"moments":[]}',
+        }),
+      );
+      recordResult(provider.id, item, result);
+      updated((n) => n + 1);
+      Alert.alert(
+        item.id,
+        result.status === "ok"
+          ? "Model merespons dengan format yang sesuai." +
+              (result.byok ? " OpenRouter mengonfirmasi BYOK." : "")
+          : result.status === "limited"
+            ? limitMessage(result, "Uji model")
+            : (errors[result.status] ?? "Model belum dapat digunakan."),
+      );
+    } catch {
+      Alert.alert("Uji gagal", "Periksa koneksi dan katalog model.");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
   function saveSelection() {
     if (!selected || busy) return;
     const apply = () => save(provider.id, selected.model);
@@ -505,6 +580,7 @@ export function ModelPicker({
           }
           renderItem={({ item }) => {
             const { model, supported, detail, recommended, price } = item;
+            const health = modelHealth(provider.id, model);
             const active = item === selected;
             const cost =
               valid && supported
@@ -559,6 +635,14 @@ export function ModelPicker({
                   <Text style={s.time}>{model.id}</Text>
                 )}
                 <View style={[s.row, { flexWrap: "wrap" }]}>
+                  {!audio && health.cooling && (
+                    <Text style={s.hint}>Sementara sibuk</Text>
+                  )}
+                  {!audio && health.verified && (
+                    <Text style={s.hint}>
+                      Berhasil merespons{health.byok ? " · BYOK" : ""}
+                    </Text>
+                  )}
                   {!!model.source && <Text style={s.time}>{model.source}</Text>}
                   {audio && supported && (
                     <Text style={s.time}>
@@ -629,6 +713,30 @@ export function ModelPicker({
               {selected.model.source ?? provider.name} · {selected.model.id}
             </Text>
             <View style={s.row}>
+              {!audio &&
+                selected.price === "Gratis" &&
+                (provider.id === "openrouter" || provider.id === openCodeId) &&
+                !!api?.analyzeMoments && (
+                  <Button
+                    label="Uji model"
+                    disabled={busy}
+                    onPress={() =>
+                      Alert.alert(
+                        "Uji " + selected.model.id + "?",
+                        "Kirim satu teks contoh tanpa media atau transkrip ke " +
+                          provider.name +
+                          ". Uji memakai kuota akun.",
+                        [
+                          { text: "Batal", style: "cancel" },
+                          {
+                            text: "Uji",
+                            onPress: () => void probe(selected.model),
+                          },
+                        ],
+                      )
+                    }
+                  />
+                )}
               <Button
                 active
                 label="Simpan pilihan"

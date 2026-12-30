@@ -524,3 +524,56 @@ test("a catalog 429 never starts audio or echoes provider content", async () => 
   );
   assert.ok(!calls.includes("audio"));
 });
+
+test("free fallback retries only the failed portion and credits the actual model", async () => {
+  const { client, job } = setup();
+  const ids = ["prime-intellect/intellect-4:free", "google/gemma-3:free"];
+  const analysis = { provider: "openrouter", model: ids[0], freeOnly: true };
+  const original = client.models;
+  client.models = async (p, t) =>
+    t === "analysis"
+      ? {
+          status: "ok",
+          models: ids.map((id) => ({
+            id,
+            input: ["text"],
+            output: ["text"],
+            prompt: 0,
+            completion: 0,
+          })),
+        }
+      : original(p, t);
+  client.transcribe = async () => ({
+    status: "ok",
+    timing: "segment",
+    rows: Array.from({ length: 4 }, (_, i) => ({
+      start: i * 1000,
+      end: i * 1000 + 950,
+      text: "x".repeat(3200) + ".",
+    })),
+  });
+  const sent = [];
+  client.analyzeMoments = async (raw) => {
+    sent.push(JSON.parse(raw));
+    if (sent.length === 2) return { status: "limited", limitKind: "shared" };
+    return {
+      status: "ok",
+      byok: sent.length === 3,
+      rows: [{ first: 0, last: 0, score: 91, hook: "S", reason: "R" }],
+    };
+  };
+  const { items } = await analyzeLink(
+    { ...plan, analysis, fallback: "free" },
+    true,
+    client,
+    job,
+  );
+  assert.deepEqual(
+    sent.map((x) => x.model),
+    [ids[0], ...ids],
+  );
+  assert.equal(sent[1].prompt, sent[2].prompt);
+  assert.ok(sent.every((x) => x.freeOnly && x.allowFallbacks));
+  assert.deepEqual(items.map((x) => x.analyzedBy).sort(), [...ids].sort());
+  assert.equal(items.find((x) => x.byok).analyzedBy, ids[1]);
+});

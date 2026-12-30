@@ -1,3 +1,4 @@
+import { analysisRunner, type FallbackMode } from "./analysis-routing.ts";
 import { limitMessage, type LimitInfo } from "./ai-limit.ts";
 import {
   estimateCost,
@@ -42,6 +43,7 @@ export type AnalysisPlan = {
   range?: ClipRange;
   language?: CaptionLanguage;
   audioFallback?: boolean;
+  fallback?: FallbackMode;
   analysis: ModelChoice;
   target: number;
   limit: number;
@@ -133,6 +135,7 @@ export async function analyzeLink(
   )
     throw new FlowError("range");
   if (!textUrl) throw new FlowError("missing");
+  let catalog: Model[] = [];
   async function verify(task: Task) {
     check();
     const choice = plan[task];
@@ -165,6 +168,7 @@ export async function analyzeLink(
       !describeModel(provider, entry, task).supported
     )
       throw new FlowError("missing");
+    if (task === "analysis") catalog = result.models;
     return entry;
   }
   job.progress("Memeriksa model…", 1);
@@ -337,6 +341,7 @@ export async function analyzeLink(
     reuse.plan.analysis.protocol === analysis.protocol &&
     reuse.plan.analysis.model === analysis.model;
   const candidates: Moment[] = same ? [...reuse.candidates] : [];
+  const execute = analysisRunner(analysis, model, catalog, plan.fallback);
   const start = same ? reuse.completed : 0;
   for (let i = start; i < batches.length; i++) {
     const batch = batches[i];
@@ -350,13 +355,16 @@ export async function analyzeLink(
     });
     check();
     job.progress("Analisis momen " + (i + 1) + "/" + batches.length, 4);
-    const result = await client.analyzeMoments(
-      JSON.stringify({
-        ...analysis,
-        id: job.id,
-        destination: textUrl,
-        prompt: batch.prompt,
-      }),
+    const { result, model: used } = await execute(
+      job.id,
+      batch.prompt,
+      (spec) => client.analyzeMoments(spec),
+      job.active,
+      (name) =>
+        job.progress(
+          "Cadangan · " + name + " · " + (i + 1) + "/" + batches.length,
+          4,
+        ),
     );
     check();
     if (result.status === "limited")
@@ -366,7 +374,13 @@ export async function analyzeLink(
       );
     if (result.status === "credit") throw new FlowError("analysisCredit");
     if (result.status !== "ok") throw new FlowError(result.status);
-    candidates.push(...decodeMoments(batch, result.rows, duration));
+    candidates.push(
+      ...decodeMoments(batch, result.rows, duration).map((m) => ({
+        ...m,
+        analyzedBy: used.id,
+        byok: result.byok,
+      })),
+    );
   }
   const items = rankMoments(
     candidates.filter((m) => m.end - m.start <= 300000),
@@ -437,7 +451,11 @@ function captionedProject(
   m: Moment,
   model: ModelChoice,
 ) {
-  const aiOrigin = { provider: model.provider, model: model.model, ...m };
+  const aiOrigin = {
+    provider: model.provider,
+    model: m.analyzedBy ?? model.model,
+    ...m,
+  };
   // YouTube captions are an analysis aid only. Auto Caption consumes app-generated speech.
   if (original.provider === "youtube")
     return projectSchema.parse({ ...doc, aiOrigin });

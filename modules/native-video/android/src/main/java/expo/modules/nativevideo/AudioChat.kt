@@ -3,10 +3,10 @@ package expo.modules.nativevideo
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal fun JSONObject.protectFreeRoute(provider: AiProvider, freeOnly: Boolean): JSONObject {
+internal fun JSONObject.protectFreeRoute(provider: AiProvider, freeOnly: Boolean, allowFallbacks: Boolean = false): JSONObject {
   if (provider == AiProvider.ROUTER && freeOnly) {
     val cap = JSONObject().put("prompt", 0).put("completion", 0).put("request", 0)
-    put("provider", JSONObject().put("allow_fallbacks", false).put("max_price", cap))
+    put("provider", JSONObject().put("allow_fallbacks", allowFallbacks).put("max_price", cap))
   }
   return this
 }

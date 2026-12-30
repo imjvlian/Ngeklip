@@ -1,3 +1,5 @@
+import { AnalysisFallback } from "./analysis-fallback";
+import { type FallbackMode, analysisRunner } from "../analysis-routing";
 import { limitMessage } from "../ai-limit";
 import { openCodeId } from "../ai-models";
 import { MomentOptions } from "./youtube-analysis-ui";
@@ -39,6 +41,7 @@ function selectedModel() {
   }
 }
 type Review = {
+  catalog: Model[];
   model: Model;
   batches: Batch[];
   fee: number | null;
@@ -64,6 +67,7 @@ export function MomentPanel({
   const provider = choice?.provider ?? "";
   const destination = choice ? momentDestination(choice) : "";
   const analysis = transcript.analysis;
+  const [fallback, setFallback] = useState<FallbackMode>("family");
   const [target, setTarget] = useState(analysis?.target ?? 30);
   const [limit, setLimit] = useState(analysis?.limit ?? 3);
   const [open, expand] = useState(!!analysis);
@@ -73,6 +77,7 @@ export function MomentPanel({
   >("idle");
   const [approved, approve] = useState(false);
   const [review, setReview] = useState<Review>();
+  const [usedName, setUsedName] = useState("");
   const [progress, setProgress] = useState(0);
   const job = useRef("");
   const sending = useRef(false);
@@ -131,6 +136,7 @@ export function MomentPanel({
       return;
     pause();
     setError("");
+    setUsedName("");
     setStage("checking");
     const id =
       "moment-" + Date.now() + "-" + Math.random().toString(36).slice(2);
@@ -163,6 +169,7 @@ export function MomentPanel({
         return fail("missing");
       const batches = momentBatches(rows, target, limit);
       setReview({
+        catalog: result.models,
         model,
         batches,
         fee: momentCost(provider, model, batches),
@@ -190,28 +197,31 @@ export function MomentPanel({
     sending.current = true;
     setStage("sending");
     const candidates: Moment[] = [];
+    const execute = analysisRunner(
+      choice,
+      review.model,
+      review.catalog,
+      fallback,
+    );
     try {
       for (const [i, batch] of review.batches.entries()) {
         if (job.current !== id) return;
         setProgress(i + 1);
-        const result = await api.analyzeMoments(
-          JSON.stringify({
-            id,
-            provider,
-            route: choice.route,
-            model: review.model.id,
-            protocol: choice.protocol,
-            freeOnly: choice.freeOnly,
-            destination,
-            prompt: batch.prompt,
-          }),
+        const { result, model: used } = await execute(
+          id,
+          batch.prompt,
+          (spec) => api!.analyzeMoments!(spec),
+          () => job.current === id,
+          setUsedName,
         );
         if (job.current !== id) return;
         if (result.status === "limited")
           return close(limitMessage(result, "Analisis momen"));
         if (result.status !== "ok") return fail(result.status);
         candidates.push(
-          ...decodeMoments(batch, result.rows, transcript.duration),
+          ...decodeMoments(batch, result.rows, transcript.duration).map(
+            (m) => ({ ...m, analyzedBy: used.id, byok: result.byok }),
+          ),
         );
       }
       const items = rankMoments(candidates, limit);
@@ -259,6 +269,12 @@ export function MomentPanel({
                   <Text style={s.label}>
                     {item.score}/100 · {item.hook}
                   </Text>
+                  {item.analyzedBy && (
+                    <Text style={s.time}>
+                      {item.analyzedBy}
+                      {item.byok ? " · BYOK" : ""}
+                    </Text>
+                  )}
                   <Text style={s.hint}>{item.reason}</Text>
                   <Text style={[s.time, { color: colors.accent }]}>
                     {clock(item.start)} – {clock(item.end)}
@@ -371,7 +387,17 @@ export function MomentPanel({
                     ? "Menganalisis " + progress + "/" + review?.batches.length
                     : "Kirim transkrip?"}
               </Text>
-              <Text style={s.label}>{choice?.model}</Text>
+              <Text style={s.label}>{usedName || choice?.model}</Text>
+              {choice && stage === "consent" && (
+                <AnalysisFallback
+                  choice={choice}
+                  mode={fallback}
+                  set={(v) => {
+                    setFallback(v);
+                    approve(false);
+                  }}
+                />
+              )}
               <Text style={s.hint}>{destination}</Text>
               {destination === "https://openrouter.ai/api/v1/responses" && (
                 <Text style={s.hint}>

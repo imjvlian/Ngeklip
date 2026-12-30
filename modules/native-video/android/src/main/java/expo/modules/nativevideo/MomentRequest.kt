@@ -112,5 +112,7 @@ internal fun momentResponse(json: JSONObject, gemini: Boolean, secret: String, p
     mapOf<String, Any>("first" to number("first"), "last" to number("last"),
       "score" to number("score"), "hook" to field("hook"), "reason" to field("reason"))
   }
-  return mapOf("status" to "ok", "rows" to result)
+  val reply = mutableMapOf<String,Any>("status" to "ok", "rows" to result)
+  (json.optJSONObject("usage")?.opt("is_byok") as? Boolean)?.let { reply["byok"] = it }
+  return reply
 }

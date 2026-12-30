@@ -76,11 +76,19 @@ OpenRouter dan OpenCode selalu membuka tab **Gratis** terlebih dahulu. Hanya mod
 - [NVIDIA NIM](https://docs.api.nvidia.com/nim/reference/llm-apis) memakai endpoint chat langsung. Katalog yang hanya mengembalikan ID tidak membuktikan tarif nol. Penyedia kustom bisa menampilkan tarif nol jika katalog mencantumkan biaya prompt dan completion nol tanpa biaya permintaan.
 - Untuk waktu per kata, cek [Whisper Large V3 Turbo](https://console.groq.com/docs/speech-to-text) dan [kuota paket gratis Groq](https://console.groq.com/docs/rate-limits). Tarif standar tetap ditampilkan karena aplikasi tidak membaca sisa kuota akun.
 
+#### Cadangan model analisis momen
+
+Untuk model gratis OpenRouter dan OpenCode, pilih **Sekeluarga** (bawaan), **Lintas keluarga** atau **Mati** sebelum menyetujui analisis YouTube atau editor. Jika workspace hanya memiliki satu Intellect gratis, pilih **Lintas keluarga** agar model gratis lain bisa membantu. Aplikasi memeriksa katalog, koneksi, protokol, kemampuan teks dan tarif. OpenRouter boleh mencoba penyedia lain untuk model yang sama dengan batas harga input, output dan permintaan nol saat cadangan aktif.
+
+Jika kapasitas model penuh atau layanan sementara tidak tersedia, aplikasi mencoba maksimal dua model cadangan untuk bagian yang gagal dan melanjutkan dengan model yang berhasil. Batas akun, saldo dan 429 tanpa penyebab yang jelas menghentikan proses. Setiap momen menampilkan model yang menghasilkannya.
+
+**Uji model** mengirim teks contoh setelah konfirmasi dan memakai kuota akun. Status sibuk dan keberhasilan terbaru hanya disimpan di memori sesi. Label BYOK muncul ketika OpenRouter mengonfirmasi penggunaan kunci sendiri pada respons tersebut. Tarif atau kuota di penyedia kunci tetap berlaku.
+
 #### Transkripsi dengan chat audio
 
 Model yang menerima audio dan menghasilkan teks dapat digunakan dari editor dan alur YouTube. Pilih **Transkripsi → Sesuai** untuk melihat semua tarif di workspace. [OpenRouter](https://openrouter.ai/docs/guides/overview/multimodal/audio) menggunakan Responses. [NVIDIA NIM](https://docs.nvidia.com/nim/large-language-models/advanced-use-cases/multimodal-input) menggunakan Chat Completions dengan WAV yang disertakan langsung. Koneksi OpenCode mengikuti protokol dari katalog. Periksa izin penggunaan rekaman di endpoint yang dipilih. [Endpoint gratis Nemotron Omni](https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free) melarang data pribadi termasuk suara orang.
 
-Chat audio diminta mengembalikan waktu per frasa. Aplikasi memeriksa urutan, batas waktu dan tumpang tindih. Periksa sinkronisasi saat pratinjau. Jika respons gagal, aplikasi tidak memilih model lain. Untuk permintaan chat OpenRouter yang disimpan gratis, aplikasi menonaktifkan penyedia cadangan dan membatasi harga input, output dan permintaan ke nol. Kuota, tarif audio dan kebijakan di balik koneksi workspace tetap ditentukan oleh penyedia.
+Chat audio diminta mengembalikan waktu per frasa. Aplikasi memeriksa urutan, batas waktu dan tumpang tindih. Periksa sinkronisasi saat pratinjau. Jika respons gagal, aplikasi tidak memilih model lain. Untuk permintaan chat audio OpenRouter yang disimpan gratis, aplikasi menonaktifkan penyedia cadangan dan membatasi harga input, output dan permintaan ke nol. Kuota, tarif audio dan kebijakan di balik koneksi workspace tetap ditentukan oleh penyedia.
 
 #### Penyedia kustom
 

@@ -68,7 +68,7 @@ class AiCredentialsModule : Module() {
           val route = spec.optString("route", "")
           val protocol = spec.optString("protocol", "")
           require(spec.getString("destination") == momentEndpoint(provider, model, protocol, route))
-          AiVault(context, provider).analyze(job, model, spec.getString("prompt"), protocol, route, spec.optBoolean("freeOnly"))
+          AiVault(context, provider).analyze(job, model, spec.getString("prompt"), protocol, route, spec.optBoolean("freeOnly"), spec.optBoolean("allowFallbacks"))
         } catch (e: SpeechFailure) { e.result() }
           catch (_: Exception) { mapOf<String,Any>("status" to "failed") }
           finally { speech.compareAndSet(job, null) }

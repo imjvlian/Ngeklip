@@ -6,7 +6,9 @@ export const api = requireOptionalNativeModule<{
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;
   models: (id: string, job: string) => Promise<LimitInfo & { models: Model[] }>;
-  analyzeMoments?: (spec: string) => Promise<LimitInfo & { rows?: unknown }>;
+  analyzeMoments?: (
+    spec: string,
+  ) => Promise<LimitInfo & { rows?: unknown; byok?: boolean }>;
   transcribe?: (
     spec: string,
   ) => Promise<LimitInfo & { rows?: unknown; timing?: "word" | "segment" }>;

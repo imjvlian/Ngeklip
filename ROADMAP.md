@@ -359,6 +359,14 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Bedakan batas penyedia, kapasitas bersama dan kuota akun saat HTTP 429 jika penyedia memberi rincian. Tampilkan tahap serta waktu tunggu untuk melanjutkan analisis YouTube. Jangan simpan isi respons error.
 - [x] Uji satu permintaan sintetis di OPPO CPH2387 melalui Intellect 4 Free. OpenRouter melaporkan pembatasan kapasitas bersama penyedia model.
 
+## Analisis momen · Cadangan model gratis
+
+- [x] Pilihan Mati, Sekeluarga dan Lintas keluarga sebelum persetujuan YouTube dan editor.
+- [x] Batasi cadangan ke dua model teks gratis pada koneksi yang sama. Pertahankan bagian sukses saat beralih.
+- [x] Uji model dengan teks contoh, prioritaskan model yang berhasil dan tandai BYOK bila terkonfirmasi.
+- [x] Uji simulasi kapasitas penuh, batas akun, pembatalan, tarif dan atribusi hasil.
+- [ ] Verifikasi perpindahan model di HP saat penyedia mengembalikan 429 kapasitas.
+
 ## Analisis YouTube · Caption dan Most Replayed
 
 - [x] A · Dahulukan caption bertiming untuk penentuan momen. Minta izin terpisah sebelum beralih ke audio. Subtitle editor hanya memakai transkrip Ngeklip.

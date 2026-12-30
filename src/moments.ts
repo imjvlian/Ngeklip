@@ -29,6 +29,8 @@ const item = z
     start: z.int().nonnegative(),
     end: z.int().positive(),
     saved: z.boolean().optional(),
+    analyzedBy: z.string().min(1).max(192).optional(),
+    byok: z.boolean().optional(),
   })
   .refine((v) => v.start < v.end);
 export type Moment = z.infer<typeof item>;
