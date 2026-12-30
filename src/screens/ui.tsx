@@ -1,3 +1,4 @@
+import { memo, useCallback, useLayoutEffect, useRef } from "react";
 import Storage from "expo-sqlite/kv-store";
 import { create } from "zustand";
 import { Alert, useColorScheme } from "react-native";
@@ -79,7 +80,21 @@ export function useAppearance() {
   return { mode, select, scheme, colors: palettes[scheme], s: sheets[scheme] };
 }
 
-export function Button({
+// Timeline buttons update their action on each tick, but their visible state rarely changes.
+export function usePress(action: () => void) {
+  const current = useRef(action);
+  useLayoutEffect(() => {
+    current.current = action;
+  }, [action]);
+  return useCallback(() => current.current(), []);
+}
+
+export function Button(props: React.ComponentProps<typeof ButtonView>) {
+  const onPress = usePress(props.onPress);
+  return <ButtonView {...props} onPress={onPress} />;
+}
+
+const ButtonView = memo(function ButtonView({
   label,
   icon,
   onPress,
@@ -126,4 +141,4 @@ export function Button({
       <Text style={{ color, fontWeight: "700", fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
-}
+});

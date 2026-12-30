@@ -14,6 +14,7 @@ import androidx.media3.effect.MatrixTransformation
 import android.graphics.Matrix
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.DefaultMuxer
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -70,7 +71,7 @@ internal class ExportPlan(json: JSONObject) {
     append(json, segments)
     json.rows("clips").forEach { append(it, listOf(it.range())) }
   }
-  private val duration = parts.sumOf { it.duration }
+  private val duration = parts.fold(0L) { total, part -> Math.addExact(total, part.duration) }
   private val mix = AudioMix(json, duration)
   private val images = json.rows("images").map { PictureLayer(it) }
   private val captions = json.rows("layers")
@@ -161,6 +162,8 @@ internal class ExportPlan(json: JSONObject) {
       )
     }
     return Transformer.Builder(context)
+      // End the last sample at the cut, even when the decoder stops between frame timestamps.
+      .setMuxerFactory(DefaultMuxer.Factory().setVideoDurationUs(videoEndUs(duration)))
       .setVideoMimeType(MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(encoder.build())

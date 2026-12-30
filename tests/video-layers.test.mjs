@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   primaryDuration,
+  needsPreviewClock,
   outputDuration,
   primaryToOutput,
   outputToPrimary,
@@ -26,6 +27,28 @@ const doc = {
     { start: 0, end: 500 },
   ],
 };
+test("only time-dependent preview layers need primary video ticks", () => {
+  assert.equal(
+    needsPreviewClock({
+      ...doc,
+      transform: centered,
+      layers: [{ start: 0, end: 1200 }],
+      images: [],
+      pip: [],
+    }),
+    false,
+  );
+  for (const patch of [
+    { transform: { ...centered, end: centered } },
+    { transition: "fade" },
+    { pip: [{}] },
+    { images: [{}] },
+    { audio: { source: { fadeIn: 100 } } },
+    { audio: { source: { fadeOut: 500 } } },
+    { audio: { source: {}, track: {} } },
+  ])
+    assert.equal(needsPreviewClock({ ...doc, ...patch }), true);
+});
 test("composition clock skips primary cuts and joins trimmed gallery clips", () => {
   assert.equal(primaryDuration(doc), 1200);
   assert.equal(outputDuration(doc), 2700);

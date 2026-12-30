@@ -6,21 +6,25 @@ import { Button, useAppearance } from "./ui";
 type SegmentedProject = ProjectDocument & { segments?: Segment[] };
 type Props = {
   doc: SegmentedProject;
-  now: number;
+  index: number;
+  canSplit: boolean;
+  readTime: () => number;
   seek: (ms: number) => void;
   change: (patch: Partial<SegmentedProject>) => void;
 };
 
-export function SegmentControls({ doc, now, seek, change }: Props) {
+export function SegmentControls({
+  doc,
+  index: current,
+  canSplit,
+  readTime,
+  seek,
+  change,
+}: Props) {
   const { s } = useAppearance();
   const parts = sections(doc);
-  const current = parts.findIndex(
-    (part) => part.start <= now && now < part.end,
-  );
-  const canSplit =
-    current >= 0 && parts[current].start < now && parts.length < 64;
-
   function split() {
+    const now = readTime();
     const segments = splitAt(doc, now);
     if (!segments) return;
     seek(now);

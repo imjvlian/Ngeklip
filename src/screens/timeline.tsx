@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { VideoPlayer, VideoThumbnail } from "expo-video";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, useMemo, useCallback } from "react";
 import {
   StyleSheet,
   Text,
@@ -138,9 +138,131 @@ export function Timeline({
     setZoom(value);
     setStart(windowStart(now, doc.duration, value));
   }
-  const position = (ms: number) => (width * ms) / doc.duration;
+  const position = useCallback(
+    (ms: number) => (width * ms) / doc.duration,
+    [width, doc.duration],
+  );
   const left = position(preview?.target === "start" ? preview.ms : doc.start);
   const right = position(preview?.target === "end" ? preview.ms : doc.end);
+  const dragging = preview?.target;
+  const strip = useMemo(
+    () => (
+      <>
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { overflow: "hidden", borderRadius: trim ? 0 : 6 },
+          ]}
+        >
+          {compact ? (
+            <LinearGradient
+              colors={brand.gradient}
+              style={StyleSheet.absoluteFill}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            />
+          ) : (
+            <Frames
+              player={player}
+              duration={doc.duration}
+              enabled={
+                doc.uri === demo || localSource.safeParse(doc.uri).success
+              }
+            />
+          )}
+          {segments?.map((part, i) => {
+            const previous = segments[i - 1]?.end ?? doc.start;
+            const gap = position(part.start - previous);
+            return (
+              <View
+                key={part.start}
+                style={{
+                  position: "absolute",
+                  left: position(previous),
+                  height,
+                  width: Math.max(2, gap),
+                  backgroundColor: gap > 0 ? "#100C19E8" : "#FFB18F",
+                  borderRightWidth: 2,
+                  borderColor: "#FFB18F",
+                }}
+              />
+            );
+          })}
+          {segments?.length && segments[segments.length - 1].end < doc.end ? (
+            <View
+              style={{
+                position: "absolute",
+                left: position(segments[segments.length - 1].end),
+                height,
+                width: position(doc.end - segments[segments.length - 1].end),
+                backgroundColor: "#100C19E8",
+              }}
+            />
+          ) : null}
+          <View style={[styles.shade, { left: 0, width: left }]} />
+          <View style={[styles.shade, { right: 0, width: width - right }]} />
+          <View
+            style={{
+              position: "absolute",
+              left,
+              width: right - left,
+              height,
+              borderColor: brand.pink,
+              borderTopWidth: 3,
+              borderBottomWidth: 3,
+            }}
+          />
+        </View>
+        {trim &&
+          (["start", "end"] as const).map((target) => (
+            <View
+              key={target}
+              style={[
+                styles.handle,
+                target === "start"
+                  ? {
+                      left: left - gutter,
+                      borderTopLeftRadius: 7,
+                      borderBottomLeftRadius: 7,
+                    }
+                  : {
+                      left: right,
+                      borderTopRightRadius: 7,
+                      borderBottomRightRadius: 7,
+                    },
+                {
+                  backgroundColor: dragging === target ? "white" : brand.pink,
+                },
+              ]}
+            >
+              <View
+                style={{
+                  width: 3,
+                  height: 20,
+                  borderRadius: 2,
+                  backgroundColor: "#45102D",
+                }}
+              />
+            </View>
+          ))}
+      </>
+    ),
+    [
+      compact,
+      trim,
+      doc.uri,
+      doc.duration,
+      doc.start,
+      doc.end,
+      segments,
+      player,
+      position,
+      left,
+      right,
+      width,
+      dragging,
+    ],
+  );
   const time = preview?.ms ?? now;
   function update(event: GestureResponderEvent, finish = false) {
     const current = drag.current;
@@ -256,104 +378,7 @@ export function Timeline({
           pointerEvents="none"
           style={{ height, width, transform: [{ translateX: -offset }] }}
         >
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              { overflow: "hidden", borderRadius: trim ? 0 : 6 },
-            ]}
-          >
-            {compact ? (
-              <LinearGradient
-                colors={brand.gradient}
-                style={StyleSheet.absoluteFill}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              />
-            ) : (
-              <Frames
-                player={player}
-                duration={doc.duration}
-                enabled={
-                  doc.uri === demo || localSource.safeParse(doc.uri).success
-                }
-              />
-            )}
-            {segments?.map((part, i) => {
-              const previous = segments[i - 1]?.end ?? doc.start;
-              const gap = position(part.start - previous);
-              return (
-                <View
-                  key={part.start}
-                  style={{
-                    position: "absolute",
-                    left: position(previous),
-                    height,
-                    width: Math.max(2, gap),
-                    backgroundColor: gap > 0 ? "#100C19E8" : "#FFB18F",
-                    borderRightWidth: 2,
-                    borderColor: "#FFB18F",
-                  }}
-                />
-              );
-            })}
-            {segments?.length && segments[segments.length - 1].end < doc.end ? (
-              <View
-                style={{
-                  position: "absolute",
-                  left: position(segments[segments.length - 1].end),
-                  height,
-                  width: position(doc.end - segments[segments.length - 1].end),
-                  backgroundColor: "#100C19E8",
-                }}
-              />
-            ) : null}
-            <View style={[styles.shade, { left: 0, width: left }]} />
-            <View style={[styles.shade, { right: 0, width: width - right }]} />
-            <View
-              style={{
-                position: "absolute",
-                left,
-                width: right - left,
-                height,
-                borderColor: brand.pink,
-                borderTopWidth: 3,
-                borderBottomWidth: 3,
-              }}
-            />
-          </View>
-          {trim &&
-            (["start", "end"] as const).map((target) => (
-              <View
-                key={target}
-                style={[
-                  styles.handle,
-                  target === "start"
-                    ? {
-                        left: left - gutter,
-                        borderTopLeftRadius: 7,
-                        borderBottomLeftRadius: 7,
-                      }
-                    : {
-                        left: right,
-                        borderTopRightRadius: 7,
-                        borderBottomRightRadius: 7,
-                      },
-                  {
-                    backgroundColor:
-                      preview?.target === target ? "white" : brand.pink,
-                  },
-                ]}
-              >
-                <View
-                  style={{
-                    width: 3,
-                    height: 20,
-                    borderRadius: 2,
-                    backgroundColor: "#45102D",
-                  }}
-                />
-              </View>
-            ))}
+          {strip}
           <View
             style={{
               position: "absolute",

@@ -15,6 +15,7 @@ import {
   primaryDuration,
   primaryToOutput,
   outputToPrimary,
+  needsPreviewClock,
 } from "../video-layers";
 import { releaseAssets, projectAssets } from "../project-assets";
 import { useSQLiteContext } from "expo-sqlite";
@@ -22,7 +23,12 @@ import { Tool, ToolTabs } from "./editor-tools";
 import { ExportSheet } from "./export-sheet";
 import { editorHistory, initialHistory } from "../history";
 import { SegmentControls } from "./segments";
-import { playbackTime, clipDuration, normalizeTrim } from "../timeline";
+import {
+  playbackTime,
+  clipDuration,
+  normalizeTrim,
+  sections,
+} from "../timeline";
 import { useProjectSave } from "./use-project-save";
 import { LayerControls, TextOverlays } from "./layer-controls";
 
@@ -43,7 +49,14 @@ import { Timeline } from "./timeline";
 import { useEvent, useEventListener } from "expo";
 
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useState, useReducer, useRef } from "react";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useState,
+  useReducer,
+  useRef,
+} from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { usePreventRemove } from "expo-router";
 import {
@@ -124,7 +137,9 @@ export default function Editor({
   );
   const { doc } = history;
   const db = useSQLiteContext();
-  const assets = useRef(new Set(original ? projectAssets(original) : []));
+  const [assets] = useState(
+    () => new Set(original ? projectAssets(original) : []),
+  );
   const [extra, setExtra] = useState<number | null>(null);
   const [playingExtra, setPlayingExtra] = useState(false);
   const primary = primaryDuration(doc);
@@ -163,7 +178,7 @@ export default function Editor({
   });
   const [imageIndex, setImageIndex] = useState(0);
   const [selected, select] = useState("");
-  const layers = textLayers(doc);
+  const layers = useMemo(() => textLayers(doc), [doc]);
   const active = layers.find((layer) => layer.id === selected) ?? layers[0];
   function editText(patch: Partial<CaptionStyle>) {
     change(
@@ -219,7 +234,7 @@ export default function Editor({
   function finish(saved = false) {
     setLeaving(true);
     allowExit();
-    void releaseAssets(db, assets.current).catch(() =>
+    void releaseAssets(db, assets).catch(() =>
       Alert.alert("Salinan media belum bisa dibersihkan."),
     );
     close(saved || store.hasProject);
@@ -512,7 +527,7 @@ export default function Editor({
                           select={setImageIndex}
                           pause={pause}
                           change={change}
-                          onImport={(uri) => assets.current.add(uri)}
+                          onImport={(uri) => assets.add(uri)}
                           seek={seekOutput}
                           current={() =>
                             appended
@@ -529,7 +544,7 @@ export default function Editor({
                           doc={doc}
                           change={change}
                           pause={pause}
-                          onImport={(uri) => assets.current.add(uri)}
+                          onImport={(uri) => assets.add(uri)}
                           seek={seekOutput}
                         />
                       )}
@@ -540,7 +555,7 @@ export default function Editor({
                           doc={doc}
                           change={change}
                           onSeek={seekOutput}
-                          onImport={(uri) => assets.current.add(uri)}
+                          onImport={(uri) => assets.add(uri)}
                         />
                       )}
                       {tab === "Teks" && (
@@ -627,11 +642,89 @@ function Transport({
   const { s } = useAppearance();
   const duration = doc.duration;
   const now = Math.min(doc.duration, usePosition(player));
-  function seek(ms: number) {
-    jumpPrimary();
-    player.pause();
-    player.currentTime = Math.max(0, Math.min(doc.duration, ms)) / 1000;
-  }
+  const seek = useCallback(
+    (ms: number) => {
+      jumpPrimary();
+      player.pause();
+      player.currentTime = Math.max(0, Math.min(doc.duration, ms)) / 1000;
+    },
+    [player, doc.duration, jumpPrimary],
+  );
+
+  // Only redraw the cut panel when the active section or available tools change.
+  const parts = useMemo(() => sections(doc), [doc]);
+  const index = parts.findIndex((p) => p.start <= now && now < p.end);
+  const canSplit = index >= 0 && parts[index].start < now && parts.length < 64;
+  const canStart = now < doc.end,
+    canEnd = now > doc.start;
+  const trimControls = useMemo(() => {
+    const readTime = () =>
+      Math.max(0, Math.min(duration, Math.round(player.currentTime * 1000)));
+    return (
+      showTrim && (
+        <View style={s.card}>
+          <SegmentControls
+            doc={doc}
+            index={index}
+            canSplit={canSplit}
+            readTime={readTime}
+            seek={seek}
+            change={change}
+          />
+          <Text style={s.hint}>
+            Geser pegangan merah muda untuk memotong klip.
+          </Text>
+          <Text style={s.time}>
+            {clock(doc.start)} — {clock(doc.end)}
+          </Text>
+          <Text style={s.hint}>Durasi klip · {clock(clipDuration(doc))}</Text>
+          <View style={s.row}>
+            <Button label="−0,1 dtk" onPress={() => seek(readTime() - 100)} />
+            <Button label="+0,1 dtk" onPress={() => seek(readTime() + 100)} />
+            <Button
+              label="Ulang"
+              onPress={() => {
+                seek(0);
+                change({ start: 0, end: duration, segments: undefined });
+              }}
+            />
+          </View>
+          <View style={s.row}>
+            <Button
+              label="Tandai awal"
+              disabled={!canStart}
+              onPress={() => {
+                player.pause();
+                const ms = readTime();
+                if (ms < doc.end) change({ start: ms });
+              }}
+            />
+            <Button
+              label="Tandai akhir"
+              disabled={!canEnd}
+              onPress={() => {
+                player.pause();
+                const ms = readTime();
+                if (ms > doc.start) change({ end: ms });
+              }}
+            />
+          </View>
+        </View>
+      )
+    );
+  }, [
+    showTrim,
+    s,
+    doc,
+    player,
+    duration,
+    change,
+    seek,
+    index,
+    canSplit,
+    canStart,
+    canEnd,
+  ]);
 
   return (
     <>
@@ -649,51 +742,28 @@ function Transport({
         actions={actions}
         change={change}
       />
-      {showTrim && (
-        <View style={s.card}>
-          <SegmentControls doc={doc} now={now} seek={seek} change={change} />
-          <Text style={s.hint}>
-            Geser pegangan merah muda untuk memotong klip.
-          </Text>
-          <Text style={s.time}>
-            {clock(doc.start)} — {clock(doc.end)}
-          </Text>
-          <Text style={s.hint}>Durasi klip · {clock(clipDuration(doc))}</Text>
-          <View style={s.row}>
-            <Button label="−0,1 dtk" onPress={() => seek(now - 100)} />
-            <Button label="+0,1 dtk" onPress={() => seek(now + 100)} />
-            <Button
-              label="Ulang"
-              onPress={() => {
-                seek(0);
-                change({ start: 0, end: duration, segments: undefined });
-              }}
-            />
-          </View>
-          <View style={s.row}>
-            <Button
-              label="Tandai awal"
-              disabled={now >= doc.end}
-              onPress={() => {
-                player.pause();
-                change({ start: now });
-              }}
-            />
-            <Button
-              label="Tandai akhir"
-              disabled={now <= doc.start}
-              onPress={() => {
-                player.pause();
-                change({ end: now });
-              }}
-            />
-          </View>
-        </View>
-      )}
+      {trimControls}
     </>
   );
 }
 
+function TimeReadout({
+  player,
+  doc,
+  extra,
+}: {
+  player: ReturnType<typeof useVideoPlayer>;
+  doc: ProjectDocument;
+  extra: number | null;
+}) {
+  const { s } = useAppearance();
+  const now = usePosition(player, extra === null);
+  return (
+    <Text style={[s.time, { flex: 1 }]}>
+      {clock(extra ?? primaryToOutput(doc, now))} / {clock(outputDuration(doc))}
+    </Text>
+  );
+}
 function PlayBar({
   extra,
   playingExtra,
@@ -717,7 +787,6 @@ function PlayBar({
   const { isPlaying } = useEvent(player, "playingChange", {
     isPlaying: player.playing,
   });
-  const now = Math.min(doc.duration, usePosition(player));
   const playing = extra === null ? isPlaying : playingExtra;
   function togglePlay() {
     if (extra !== null) {
@@ -731,6 +800,7 @@ function PlayBar({
       return;
     }
     if (isPlaying) return player.pause();
+    const now = Math.round(player.currentTime * 1000);
     const next = playbackTime(doc, now) ?? playbackTime(doc, 0) ?? doc.start;
     if (next !== now) player.currentTime = next / 1000;
     player.play();
@@ -742,10 +812,7 @@ function PlayBar({
         label={playing ? "Jeda" : "Putar klip"}
         onPress={togglePlay}
       />
-      <Text style={[s.time, { flex: 1 }]}>
-        {clock(extra ?? primaryToOutput(doc, now))} /{" "}
-        {clock(outputDuration(doc))}
-      </Text>
+      <TimeReadout player={player} doc={doc} extra={extra} />
       <Tool
         name="play-back-outline"
         label="Awal klip"
@@ -763,6 +830,24 @@ function PlayBar({
     </View>
   );
 }
+const SourceVideo = memo(function SourceVideo({
+  player,
+  fit,
+}: {
+  player: ReturnType<typeof useVideoPlayer>;
+  fit: ProjectDocument["fit"];
+}) {
+  return (
+    <VideoView
+      player={player}
+      nativeControls={false}
+      surfaceType="textureView"
+      contentFit={fit}
+      style={{ position: "absolute", inset: 0 }}
+    />
+  );
+});
+
 function PreviewVideo({
   doc,
   player,
@@ -783,7 +868,7 @@ function PreviewVideo({
   const { isPlaying } = useEvent(player, "playingChange", {
     isPlaying: player.playing,
   });
-  const now = usePosition(player);
+  const now = usePosition(player, extra === null && needsPreviewClock(doc));
   const time = extra ?? primaryToOutput(doc, now);
   const playing = extra === null ? isPlaying : playingExtra;
   return (
@@ -794,13 +879,7 @@ function PreviewVideo({
         time={time}
         duration={primaryDuration(doc)}
       >
-        <VideoView
-          player={player}
-          nativeControls={false}
-          surfaceType="textureView"
-          contentFit={doc.fit}
-          style={{ position: "absolute", inset: 0 }}
-        />
+        <SourceVideo player={player} fit={doc.fit} />
       </PrimaryTransform>
       {extra !== null && (
         <AppendedPreview

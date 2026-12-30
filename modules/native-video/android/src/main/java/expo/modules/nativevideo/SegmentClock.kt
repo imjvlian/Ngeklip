@@ -5,6 +5,11 @@ internal data class ClipRange(val start: Long, val end: Long) {
   val duration get() = end - start
 }
 
+internal fun videoEndUs(durationMs: Long): Long {
+  require(durationMs > 0L)
+  return Math.multiplyExact(durationMs, 1000L)
+}
+
 // Composition effects see the joined output clock. Legacy captions use original source times.
 internal class SegmentClock(private val clips: List<ClipRange>) {
   private val boundaries = LongArray(clips.size)

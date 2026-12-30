@@ -136,10 +136,14 @@ function AuxiliaryVideo({
   }, [player, muted, volume]);
   const finished = useRef(false);
   const initialized = useRef(false);
+  const errorHandler = useRef(onError);
+  useEffect(() => {
+    errorHandler.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     if (!source || status === "error") {
-      onError?.(
+      errorHandler.current?.(
         "Video tambahan tidak bisa diputar. Periksa sumber dan dukungan codec.",
       );
       return;
@@ -160,7 +164,7 @@ function AuxiliaryVideo({
     if (playing && !finished.current) {
       if (!player.playing) player.play();
     } else if (player.playing) player.pause();
-  }, [player, playing, status, sourceMs, source, onError]);
+  }, [player, playing, status, sourceMs, source]);
 
   function finish() {
     if (!playing || finished.current) return;

@@ -4,6 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SegmentClockTest {
+  @Test fun endTimestampUsesSelectedTimeWithoutFrameRounding() {
+    val clock = SegmentClock(listOf(ClipRange(0, 3000), ClipRange(6000, 9000)))
+    assertEquals(6_000_000L, videoEndUs(clock.durationMs))
+    val tail = SegmentClock(listOf(ClipRange(293_180, 299_417)))
+    assertEquals(6_237_000L, videoEndUs(tail.durationMs))
+    assertEquals(3_600_000_000L, videoEndUs(3_600_000L))
+  }
+
+  @Test(expected = ArithmeticException::class)
+  fun rejectOverflowingVideoEnd() { videoEndUs(Long.MAX_VALUE) }
+
   @Test fun contiguousSplitsMergeWithoutBridgingGapsOrChangingOrder() {
     val clips = listOf(ClipRange(10, 20), ClipRange(20, 22), ClipRange(22, 30), ClipRange(40, 60), ClipRange(1, 10))
     val merged = joinAdjacent(clips)

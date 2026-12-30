@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Pressable,
@@ -213,6 +213,157 @@ export function OutputTracks({
     touch.current = null;
     setPreview(null);
   }
+  // Keep block geometry stable during playback. Gesture handlers need the latest playhead.
+  const handlers = useRef({ begin, slide, actions, time });
+  useLayoutEffect(() => {
+    handlers.current = { begin, slide, actions, time };
+  });
+  const selected = actions.selected;
+  const ticks = useMemo(
+    () =>
+      Array.from({ length: 25 }, (_, i) => (
+        <View
+          pointerEvents="none"
+          key={i}
+          style={{
+            height: i % 6 ? 5 : 13,
+            width: 1,
+            backgroundColor: colors.text,
+            opacity: i % 6 ? 0.35 : 0.75,
+          }}
+        />
+      )),
+    [colors.text],
+  );
+  const blocks = useMemo(
+    () =>
+      rows.map((row) => (
+        <View
+          key={keyOf(row[0])}
+          style={{
+            height: 36,
+            borderRadius: 6,
+            backgroundColor: colors.button,
+            overflow: "hidden",
+          }}
+        >
+          {row.map((b) => {
+            const id = keyOf(b);
+            const dragging = preview?.block === b;
+            const visible = dragging ? preview : b;
+            const left = (visible.start - start) * scale;
+            const right = (Math.min(total, visible.end) - start) * scale;
+            const size = Math.max(6, right - left);
+            if (!dragging && (left >= width || right < 0)) return null;
+            const editable = b.group !== "source";
+            const edge = Math.min(17, size * 0.3);
+            const shade =
+              selected === id || dragging ? brand.pink : "#ffffff88";
+            return (
+              <View
+                key={id}
+                style={{
+                  position: "absolute",
+                  left,
+                  width: size,
+                  height: 36,
+                  zIndex: dragging ? 3 : 1,
+                }}
+                onTouchStart={(e) => handlers.current.begin(b, e, left, size)}
+                onMoveShouldSetResponderCapture={(e) => {
+                  const d = touch.current;
+                  if (
+                    !editable ||
+                    !d ||
+                    pinch.current ||
+                    e.nativeEvent.touches.length !== 1
+                  )
+                    return false;
+                  const dx = Math.abs(e.nativeEvent.pageX - d.x);
+                  return dx > 5 && dx > Math.abs(e.nativeEvent.pageY - d.y);
+                }}
+                onResponderGrant={() => handlers.current.actions.pause()}
+                onResponderMove={(e) => handlers.current.slide(e)}
+                onResponderRelease={(e) => handlers.current.slide(e, true)}
+                onResponderTerminate={cancel}
+                onResponderTerminationRequest={(e) =>
+                  e.nativeEvent.touches.length > 1
+                }
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={b.label + " · " + clock(b.start)}
+                  accessibilityState={{ selected: selected === id }}
+                  onPress={() => {
+                    touch.current = null;
+                    if (pinch.current) return;
+                    handlers.current.actions.open(b);
+                    handlers.current.actions.seekOutput(
+                      Math.min(
+                        total - 1,
+                        b.group === "source" ? handlers.current.time : b.start,
+                      ),
+                    );
+                  }}
+                  style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    borderRadius: 6,
+                    backgroundColor: fill[b.group],
+                    borderWidth: selected === id || dragging ? 2 : 1,
+                    borderColor: dragging
+                      ? "white"
+                      : selected === id
+                        ? brand.pink
+                        : colors.card,
+                  }}
+                >
+                  {editable &&
+                    (["left", "right"] as const).map((side) => (
+                      <View
+                        pointerEvents="none"
+                        key={side}
+                        style={{
+                          position: "absolute",
+                          [side]: 0,
+                          width: edge,
+                          height: "100%",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          backgroundColor: "#0002",
+                        }}
+                      >
+                        <View
+                          style={{
+                            height: 15,
+                            width: 2,
+                            borderRadius: 1,
+                            backgroundColor: shade,
+                          }}
+                        />
+                      </View>
+                    ))}
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      marginLeft: Math.max(0, -left),
+                      paddingHorizontal: editable ? edge + 3 : 7,
+                      color: "white",
+                      fontSize: 12,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {b.label}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      )),
+    [rows, preview, start, scale, width, total, colors, selected],
+  );
   return (
     <View style={{ gap: 4, marginHorizontal: 8 }}>
       <View style={[s.row, { gap: 0, justifyContent: "space-between" }]}>
@@ -327,144 +478,9 @@ export function OutputTracks({
             paddingHorizontal: 2,
           }}
         >
-          {Array.from({ length: 25 }, (_, i) => (
-            <View
-              pointerEvents="none"
-              key={i}
-              style={{
-                height: i % 6 ? 5 : 13,
-                width: 1,
-                backgroundColor: colors.text,
-                opacity: i % 6 ? 0.35 : 0.75,
-              }}
-            />
-          ))}
+          {ticks}
         </View>
-        {rows.map((row) => (
-          <View
-            key={keyOf(row[0])}
-            style={{
-              height: 36,
-              borderRadius: 6,
-              backgroundColor: colors.button,
-              overflow: "hidden",
-            }}
-          >
-            {row.map((b) => {
-              const id = keyOf(b);
-              const dragging = preview?.block === b;
-              const visible = dragging ? preview : b;
-              const left = position(visible.start);
-              const right = position(Math.min(total, visible.end));
-              const size = Math.max(6, right - left);
-              if (!dragging && (left >= width || right < 0)) return null;
-              const editable = b.group !== "source";
-              const edge = Math.min(17, size * 0.3);
-              const shade =
-                actions.selected === id || dragging ? brand.pink : "#ffffff88";
-              return (
-                <View
-                  key={id}
-                  style={{
-                    position: "absolute",
-                    left,
-                    width: size,
-                    height: 36,
-                    zIndex: dragging ? 3 : 1,
-                  }}
-                  onTouchStart={(e) => begin(b, e, left, size)}
-                  onMoveShouldSetResponderCapture={(e) => {
-                    const d = touch.current;
-                    if (
-                      !editable ||
-                      !d ||
-                      pinch.current ||
-                      e.nativeEvent.touches.length !== 1
-                    )
-                      return false;
-                    const dx = Math.abs(e.nativeEvent.pageX - d.x);
-                    return dx > 5 && dx > Math.abs(e.nativeEvent.pageY - d.y);
-                  }}
-                  onResponderGrant={actions.pause}
-                  onResponderMove={(e) => slide(e)}
-                  onResponderRelease={(e) => slide(e, true)}
-                  onResponderTerminate={cancel}
-                  onResponderTerminationRequest={(e) =>
-                    e.nativeEvent.touches.length > 1
-                  }
-                >
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={b.label + " · " + clock(b.start)}
-                    accessibilityState={{ selected: actions.selected === id }}
-                    onPress={() => {
-                      touch.current = null;
-                      if (pinch.current) return;
-                      actions.open(b);
-                      actions.seekOutput(
-                        Math.min(
-                          total - 1,
-                          b.group === "source" ? time : b.start,
-                        ),
-                      );
-                    }}
-                    style={{
-                      flex: 1,
-                      justifyContent: "center",
-                      overflow: "hidden",
-                      borderRadius: 6,
-                      backgroundColor: fill[b.group],
-                      borderWidth: actions.selected === id || dragging ? 2 : 1,
-                      borderColor: dragging
-                        ? "white"
-                        : actions.selected === id
-                          ? brand.pink
-                          : colors.card,
-                    }}
-                  >
-                    {editable &&
-                      (["left", "right"] as const).map((side) => (
-                        <View
-                          pointerEvents="none"
-                          key={side}
-                          style={{
-                            position: "absolute",
-                            [side]: 0,
-                            width: edge,
-                            height: "100%",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            backgroundColor: "#0002",
-                          }}
-                        >
-                          <View
-                            style={{
-                              height: 15,
-                              width: 2,
-                              borderRadius: 1,
-                              backgroundColor: shade,
-                            }}
-                          />
-                        </View>
-                      ))}
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        marginLeft: Math.max(0, -left),
-                        paddingHorizontal: editable ? edge + 3 : 7,
-                        color: "white",
-                        fontSize: 12,
-                        fontWeight: "600",
-                      }}
-                    >
-                      {b.label}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        ))}
+        {blocks}
         <View
           pointerEvents="none"
           style={{

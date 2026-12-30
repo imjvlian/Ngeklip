@@ -30,6 +30,18 @@ export const centered: Transform = {
 };
 export const inset: Transform = { ...centered, x: 0.74, y: 0.25, scale: 0.38 };
 
+// Text has its own clock. A static primary video can play entirely on the native surface.
+export function needsPreviewClock(doc: ProjectDocument) {
+  return Boolean(
+    doc.transform?.end ||
+    doc.transition === "fade" ||
+    doc.pip?.length ||
+    doc.images?.length ||
+    doc.audio?.track ||
+    doc.audio?.source.fadeIn ||
+    doc.audio?.source.fadeOut,
+  );
+}
 export function primaryDuration(doc: Montage) {
   return clipDuration(doc);
 }

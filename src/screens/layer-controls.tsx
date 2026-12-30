@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { captionRange } from "../tracks";
 import { outputDuration, primaryToOutput } from "../video-layers";
 import { usePosition } from "./use-position";
@@ -18,6 +19,40 @@ type Props = {
   select: (id: string) => void;
   change: (p: Partial<ProjectDocument>) => void;
 };
+
+const TextItem = memo(function TextItem({
+  layer,
+  layers,
+  active,
+  select,
+  change,
+  editing,
+}: Pick<Props, "layers" | "active" | "select" | "change"> & {
+  layer: TextLayer;
+  editing: boolean;
+}) {
+  return (
+    <CaptionOverlay
+      doc={layer}
+      selected={editing && layer.id === active?.id}
+      onSelect={editing ? () => select(layer.id) : undefined}
+      change={
+        editing
+          ? (patch) => {
+              select(layer.id);
+              change(
+                layerPatch(
+                  layers.map((l) =>
+                    l.id === layer.id ? { ...l, ...patch } : l,
+                  ),
+                ),
+              );
+            }
+          : undefined
+      }
+    />
+  );
+});
 
 export function TextOverlays({
   extra,
@@ -46,25 +81,14 @@ export function TextOverlays({
         if (now < layer.start || now >= layer.end || !layer.caption)
           return null;
         return (
-          <CaptionOverlay
+          <TextItem
             key={layer.id}
-            doc={layer}
-            selected={editing && layer.id === active?.id}
-            onSelect={editing ? () => select(layer.id) : undefined}
-            change={
-              editing
-                ? (patch) => {
-                    select(layer.id);
-                    change(
-                      layerPatch(
-                        layers.map((l) =>
-                          l.id === layer.id ? { ...l, ...patch } : l,
-                        ),
-                      ),
-                    );
-                  }
-                : undefined
-            }
+            layer={layer}
+            layers={layers}
+            active={active}
+            select={select}
+            change={change}
+            editing={editing}
           />
         );
       })}

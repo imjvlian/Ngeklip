@@ -181,7 +181,16 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tambahkan zoom 1×–16× dengan dua jari atau tombol, geser tampilan dan aktifkan atau matikan magnet.
 - [x] Gunakan waktu hasil untuk teks baru dan waktu teks yang diedit. Pertahankan waktu sumber untuk teks lama yang belum diubah.
 - [x] Uji trim gambar, urungkan dan zoom di OPPO CPH2387. Magnet menangkap tepi gambar pada 5,025 detik dan posisi putar tetap saat zoom dua jari dari 2,7× ke 7,1×. Verifikasi ekspor dua klip Senja 1080p dengan teks melintasi sambungan detik ketiga dan audio AAC yang dipangkas.
-- [ ] Telusuri selisih durasi hasil Senja 5,95 detik dari target 6 detik. Bandingkan dengan sumber lain dan uji sinkronisasi pada video panjang.
+- [x] Telusuri dan perbaiki selisih durasi hasil Senja 5,95 detik dari target 6 detik.
+- [ ] Bandingkan dengan sumber lain dan uji sinkronisasi audio asli pada video panjang.
+
+### Tahap 15 · Performa editor dan durasi ekspor
+
+- [x] Tetapkan waktu akhir trek video berdasarkan jumlah durasi potongan yang dipertahankan. Uji perhitungan untuk potongan lintas klip, akhir di antara dua frame dan durasi satu jam.
+- [x] Periksa metadata MP4 di OPPO CPH2387, Android 14, RAM 4 GB, build debug. Hasil dua klip 1080p berubah dari 5.954,5 ms ke 6.000 ms. Potongan 293.180–299.417 ms dari sumber lima menit menghasilkan MP4 720p sepanjang 6.237 ms.
+- [x] Pisahkan pembaruan penanda waktu dari strip thumbnail, blok, teks dan tombol statis. Aktifkan pembaruan pratinjau sesuai kebutuhan keyframe, transisi, PiP, gambar dan audio.
+- [x] Putar Senja berulang 5 menit pada 24 fps dengan 12 teks bergantian hingga selesai, lalu kembali ke 02:30,000 dan periksa teks yang aktif. Dalam sampel 9 detik, React Profiler mencatat 13 pembaruan sebelum optimasi dan 54–60 sesudahnya. PSS proses debug sesudah optimasi berkisar 493–534 MiB pada sampel yang diambil. Angka ini bukan pengukuran FPS video atau memori puncak.
+- [ ] Periksa jarak antarframe pada sambungan dan akhir potongan. Pada demo 24 fps, satu frame bertahan 167 ms di sambungan. Uji juga sumber dengan frame rate variabel dan build rilis.
 
 ### Tahap lanjutan sesuai §6.1.2
 

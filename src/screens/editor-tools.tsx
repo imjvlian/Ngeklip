@@ -1,9 +1,14 @@
+import { memo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
-import { useAppearance } from "./ui";
+import { useAppearance, usePress } from "./ui";
 
 type Icon = React.ComponentProps<typeof Ionicons>["name"];
-export function Tool({
+export function Tool(props: React.ComponentProps<typeof ToolView>) {
+  const onPress = usePress(props.onPress);
+  return <ToolView {...props} onPress={onPress} />;
+}
+const ToolView = memo(function ToolView({
   name,
   label,
   onPress,
@@ -47,7 +52,7 @@ export function Tool({
       )}
     </Pressable>
   );
-}
+});
 
 export const tabs = [
   ["Potong", "cut-outline"],
