@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { clock } from "../clip";
+import { clipDuration } from "../timeline";
 import { sortLabels, type SortKey } from "../database/projects";
 import type { Project } from "../editor-session";
 import { Button, useAppearance } from "./ui";
@@ -121,7 +122,7 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
                 fontVariant: ["tabular-nums"],
               }}
             >
-              {clock(p.data.end - p.data.start).split(".")[0]}
+              {clock(clipDuration(p.data)).split(".")[0]}
             </Text>
           </View>
           <View style={grid ? { gap: 3 } : { flex: 1, gap: 4 }}>

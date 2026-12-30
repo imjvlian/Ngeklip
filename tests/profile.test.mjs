@@ -63,3 +63,36 @@ test("statistics reflect saved ranges, edits and deletion", (t) => {
   assert.equal(durationLabel(0), "0 dtk");
   assert.equal(durationLabel(3662000), "1 jam 1 mnt 2 dtk");
 });
+
+test("profile sums retained segments across legacy and split projects", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  migrations.forEach((sql) => db.exec(sql));
+  const save = db.prepare(saveProject);
+  save.run(null, JSON.stringify({ start: 1000, end: 2000 }), 1);
+  save.run(
+    null,
+    JSON.stringify({
+      start: 0,
+      end: 9000,
+      segments: [
+        { start: 500, end: 2500 },
+        { start: 3000, end: 4500 },
+      ],
+    }),
+    2,
+  );
+  save.run(
+    null,
+    JSON.stringify({
+      start: 100,
+      end: 4000,
+      segments: [{ start: 250, end: 600 }],
+    }),
+    3,
+  );
+  assert.deepEqual(
+    { ...db.prepare(statsQuery).get() },
+    { total: 3, duration: 4850, lastEdited: 3 },
+  );
+});

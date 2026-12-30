@@ -81,3 +81,38 @@ test("library sorts, filters before pagination, and treats wildcards literally",
   assert.equal(recent.all("%_", 20).length, 1);
   assert.equal(recent.all("' OR 1=1 --", 20).length, 0);
 });
+
+test("duration sorting uses retained segments before pagination", (t) => {
+  const db = setup(t);
+  const save = db.prepare(saveProject);
+  save.run(
+    null,
+    JSON.stringify({
+      ...clip,
+      end: 7000,
+      segments: [
+        { start: 0, end: 1300 },
+        { start: 6000, end: 7000 },
+      ],
+    }),
+    2,
+  );
+  save.run(
+    null,
+    JSON.stringify({
+      ...clip,
+      end: 6000,
+      segments: [
+        { start: 0, end: 3000 },
+        { start: 3200, end: 6000 },
+      ],
+    }),
+    3,
+  );
+  const ordered = db.prepare(listProjects("duration"));
+  assert.deepEqual(
+    ordered.all("", 3).map((row) => row.id),
+    [3, 1, 2],
+  );
+  assert.equal(ordered.get("", 1).id, 3);
+});

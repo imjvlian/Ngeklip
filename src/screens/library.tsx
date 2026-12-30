@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { clock } from "../clip";
+import { clipDuration } from "../timeline";
 import { useAppearance } from "./ui";
 import { HomeHeader, SectionTitle, DemoRow } from "./home";
 import SourceSheet from "./source-sheet";
@@ -79,7 +80,7 @@ export default function Library({
           {p.name}
         </Text>
         <Text style={s.hint}>
-          9:16 · {clock(p.data.end - p.data.start).split(".")[0]}
+          9:16 · {clock(clipDuration(p.data)).split(".")[0]}
         </Text>
         <Text style={s.hint} numberOfLines={1}>
           Diedit{" "}

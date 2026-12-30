@@ -1,0 +1,97 @@
+import { ScrollView, Text, View } from "react-native";
+import { clock, type ProjectDocument } from "../clip";
+import { sections, splitAt, type Segment } from "../timeline";
+import { Button, useAppearance } from "./ui";
+
+type SegmentedProject = ProjectDocument & { segments?: Segment[] };
+type Props = {
+  doc: SegmentedProject;
+  now: number;
+  seek: (ms: number) => void;
+  change: (patch: Partial<SegmentedProject>) => void;
+};
+
+export function SegmentControls({ doc, now, seek, change }: Props) {
+  const { s } = useAppearance();
+  const parts = sections(doc);
+  const current = parts.findIndex(
+    (part) => part.start <= now && now < part.end,
+  );
+  const canSplit =
+    current >= 0 && parts[current].start < now && parts.length < 64;
+
+  function split() {
+    const segments = splitAt(doc, now);
+    if (!segments) return;
+    seek(now);
+    change({ segments });
+  }
+  function remove() {
+    if (current < 0 || parts.length < 2) return;
+    const segments = parts.filter((_, i) => i !== current);
+    seek((segments[current] ?? segments[segments.length - 1]).start);
+    change({ segments });
+  }
+  return (
+    <>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <Button
+          icon="cut-outline"
+          label="Belah klip"
+          onPress={split}
+          disabled={!canSplit}
+        />
+        {doc.segments && (
+          <Button
+            label="Pulihkan semua"
+            onPress={() => {
+              seek(doc.start);
+              change({ segments: undefined });
+            }}
+          />
+        )}
+      </View>
+      {doc.segments && (
+        <>
+          <Text style={s.label}>{parts.length} bagian video</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {parts.map((part, i) => (
+              <Button
+                key={part.start}
+                active={current === i}
+                label={String(i + 1) + " · " + clock(part.end - part.start)}
+                onPress={() => seek(part.start)}
+              />
+            ))}
+          </ScrollView>
+          <Text style={s.hint}>
+            {parts.length >= 64 ? "Batas 64 bagian tercapai. " : ""}
+            {current < 0
+              ? "Pilih bagian untuk melihatnya."
+              : "Bagian " +
+                (current + 1) +
+                " · " +
+                clock(parts[current].start) +
+                " – " +
+                clock(parts[current].end)}
+          </Text>
+          {parts.length > 1 && (
+            <Button
+              icon="trash-outline"
+              label={
+                current < 0 ? "Hapus bagian" : "Hapus bagian " + (current + 1)
+              }
+              disabled={current < 0}
+              onPress={remove}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}

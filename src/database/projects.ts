@@ -6,12 +6,16 @@ export const sortLabels = {
 };
 export type SortKey = keyof typeof sortLabels;
 
+export const durationSql = `coalesce(
+    (SELECT sum(json_extract(value, '$.end') - json_extract(value, '$.start'))
+      FROM json_each(document, '$.segments')),
+    json_extract(document, '$.end') - json_extract(document, '$.start'))`;
+
 const orders: Record<SortKey, string> = {
   recent: "updated_at DESC, id DESC",
   oldest: "updated_at ASC, id ASC",
   name: "name COLLATE NOCASE, id DESC",
-  duration:
-    "(json_extract(document, '$.end') - json_extract(document, '$.start')) DESC, id DESC",
+  duration: durationSql + " DESC, id DESC",
 };
 
 export function listProjects(sort: SortKey) {

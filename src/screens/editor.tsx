@@ -1,3 +1,7 @@
+import { editorHistory, initialHistory } from "../history";
+import { SegmentControls } from "./segments";
+import { playbackTime, clipDuration, normalizeTrim } from "../timeline";
+import { useProjectSave } from "./use-project-save";
 import { LayerControls, TextOverlays } from "./layer-controls";
 
 import { saveCover } from "../covers";
@@ -15,21 +19,20 @@ import {
 } from "../presets";
 import { Timeline } from "./timeline";
 import { useEvent, useEventListener } from "expo";
-import { useSQLiteContext } from "expo-sqlite";
+
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useState } from "react";
+import { useState, useReducer } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { usePreventRemove } from "expo-router";
 import {
   clock,
   demo,
-  projectSchema,
   initialStyle,
   localSource,
   type ProjectDocument,
 } from "../clip";
 import { localFile, playbackSource } from "../gallery";
-import { saveProject } from "../database/migrations";
+
 import { Button, useAppearance } from "./ui";
 
 type Props = {
@@ -53,23 +56,25 @@ export default function Editor({
   const [playbackUri] = useState(() =>
     localSource.safeParse(uri).success ? playbackSource(uri) : uri,
   );
-  const db = useSQLiteContext();
-  const [doc, setDoc] = useState<ProjectDocument>(() =>
-    original
-      ? preset
-        ? applyPreset(original, preset)
-        : original
-      : {
-          ...initialStyle,
-          caption: uri === demo ? "Senja hari ini" : "",
-          ...preset,
-          uri,
-          fileName,
-          start: 0,
-          end: 0,
-          duration: 0,
-        },
+  const [history, dispatch] = useReducer(editorHistory, null, () =>
+    initialHistory(
+      original
+        ? preset
+          ? applyPreset(original, preset)
+          : original
+        : {
+            ...initialStyle,
+            caption: uri === demo ? "Senja hari ini" : "",
+            ...preset,
+            uri,
+            fileName,
+            start: 0,
+            end: 0,
+            duration: 0,
+          },
+    ),
   );
+  const { doc } = history;
   const [selected, select] = useState("");
   const layers = textLayers(doc);
   const active = layers.find((layer) => layer.id === selected) ?? layers[0];
@@ -107,32 +112,62 @@ export default function Editor({
   });
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const store = useProjectSave(
+    id,
+    doc,
+    ready && dirty && !saving && !leaving && !confirming,
+  );
+  function travel(type: "undo" | "redo") {
+    player.pause();
+    setDirty(true);
+    dispatch({ type });
+  }
   const allowExit = usePreventRemove(!leaving, () => {
     if (!saving) goBack();
   });
   function finish(saved = false) {
     setLeaving(true);
     allowExit();
-    close(saved);
+    close(saved || store.hasProject);
   }
   function goBack() {
-    if (!dirty) return finish();
-    Alert.alert("Tinggalkan editor?", "Perubahan belum disimpan.", [
-      { text: "Lanjut edit", style: "cancel" },
-      {
-        text: "Buang perubahan",
-        style: "destructive",
-        onPress: () => finish(),
-      },
-    ]);
+    if (store.pending.current || saving) return;
+    if ((!dirty && !(original && preset)) || store.saved || !ready)
+      return finish();
+    setConfirming(true);
+    Alert.alert(
+      "Tinggalkan editor?",
+      "Perubahan terakhir belum tersimpan. Simpan otomatis sebelumnya tetap ada.",
+      [
+        {
+          text: "Lanjut edit",
+          style: "cancel",
+          onPress: () => setConfirming(false),
+        },
+        {
+          text: "Simpan",
+          onPress: () => {
+            setConfirming(false);
+            void save();
+          },
+        },
+        {
+          text: "Buang perubahan",
+          style: "destructive",
+          onPress: () => finish(),
+        },
+      ],
+    );
   }
   function change(patch: Partial<ProjectDocument>) {
     setDirty(true);
-    setDoc((d) => ({ ...d, ...patch }));
+    dispatch({ type: "edit", patch });
     setError("");
   }
 
   useEventListener(player, "sourceLoad", (event) => {
+    if (ready) return;
     const track = inspectTracks(event.availableVideoTracks);
     if (track.error) return setError(track.error);
     const duration = Math.round(event.duration * 1000);
@@ -148,49 +183,52 @@ export default function Editor({
         .join(" · "),
     );
     const start = original && original.start < duration ? original.start : 0;
-    change({
-      duration,
-      start,
-      end: Math.min(original?.end ?? duration, duration),
-      layers: doc.layers?.map((l) => ({
-        ...l,
-        start: Math.min(l.start, duration - 1),
-        end: Math.min(l.end, duration),
-      })),
+    dispatch({
+      type: "load",
+      doc: {
+        ...doc,
+        version: 1,
+        duration,
+        ...normalizeTrim(doc, {
+          start,
+          end: Math.min(original?.end ?? duration, duration),
+        }),
+        layers: doc.layers?.map((l) => ({
+          ...l,
+          start: Math.min(l.start, duration - 1),
+          end: Math.min(l.end, duration),
+        })),
+      },
     });
     player.currentTime = start / 1000;
-    setDirty(!!original && !!preset);
+    setDirty(false);
     setReady(true);
   });
   useEventListener(player, "timeUpdate", (e) => {
-    if (ready && player.playing && e.currentTime * 1000 >= doc.end)
-      player.pause();
+    if (!ready || !player.playing) return;
+    const ms = Math.round(e.currentTime * 1000);
+    const next = playbackTime(doc, ms);
+    if (next === null) player.pause();
+    else if (next !== ms) player.currentTime = next / 1000;
   });
   async function save() {
+    if (saving || store.pending.current) return;
+    player.pause();
     setSaving(true);
-    try {
-      await db.runAsync(
-        saveProject,
-        id ?? null,
-        JSON.stringify(projectSchema.parse(doc)),
-        Date.now(),
-      );
-      // A missing thumbnail must never turn a successful save into a failed project.
-      await saveCover(player, uri, doc.duration).catch(() => undefined);
-      finish(true);
-    } catch {
-      setError("Proyek gagal disimpan. Periksa ruang penyimpanan.");
+    if (!(await store.persist())) {
       setSaving(false);
+      return;
     }
+    await saveCover(player, uri, doc.duration).catch(() => undefined);
+    finish(true);
   }
-
   return (
     <>
       <View style={[s.row, { padding: 12 }]}>
         <Button
           icon="chevron-back"
           label="Kembali"
-          disabled={saving}
+          disabled={saving || store.writing}
           onPress={goBack}
         />
         <Text style={[s.label, { flexGrow: 1, textAlign: "center" }]}>
@@ -199,11 +237,12 @@ export default function Editor({
         <Button
           active
           label="Simpan proyek"
-          disabled={!ready || saving || status === "error"}
+          disabled={!ready || saving || store.writing || status === "error"}
           onPress={save}
         />
       </View>
       <ScrollView
+        pointerEvents={saving ? "none" : "auto"}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.body, { paddingTop: 0 }]}
       >
@@ -241,6 +280,35 @@ export default function Editor({
         {ready && (
           <>
             <Text style={[s.hint, { textAlign: "center" }]}>{info}</Text>
+            <View style={s.row}>
+              <Button
+                icon="arrow-undo"
+                label="Urungkan"
+                disabled={!history.past.length}
+                onPress={() => travel("undo")}
+              />
+              <Button
+                icon="arrow-redo"
+                label="Ulangi"
+                disabled={!history.future.length}
+                onPress={() => travel("redo")}
+              />
+            </View>
+            {store.failed ? (
+              <Text style={s.error}>
+                Gagal menyimpan. Periksa ruang kosong lalu tekan Simpan proyek.
+              </Text>
+            ) : (
+              <Text style={s.hint}>
+                {store.writing
+                  ? "Menyimpan…"
+                  : store.saved
+                    ? "Tersimpan di perangkat"
+                    : dirty
+                      ? "Menunggu simpan otomatis…"
+                      : "Perubahan disimpan otomatis"}
+              </Text>
+            )}
             <Transport
               player={player}
               doc={doc}
@@ -358,8 +426,9 @@ function Transport({
           icon={isPlaying ? "pause" : "play"}
           onPress={() => {
             if (isPlaying) return player.pause();
-            if (now < doc.start || now >= doc.end)
-              player.currentTime = doc.start / 1000;
+            const next =
+              playbackTime(doc, now) ?? playbackTime(doc, 0) ?? doc.start;
+            if (next !== now) player.currentTime = next / 1000;
             player.play();
           }}
         />
@@ -377,13 +446,14 @@ function Transport({
       />
       {showTrim && (
         <View style={s.card}>
+          <SegmentControls doc={doc} now={now} seek={seek} change={change} />
           <Text style={s.hint}>
             Geser pegangan merah muda untuk memotong klip.
           </Text>
           <Text style={s.time}>
             {clock(doc.start)} — {clock(doc.end)}
           </Text>
-          <Text style={s.hint}>Durasi klip · {clock(doc.end - doc.start)}</Text>
+          <Text style={s.hint}>Durasi klip · {clock(clipDuration(doc))}</Text>
           <View style={s.row}>
             <Button label="−0,1 dtk" onPress={() => seek(now - 100)} />
             <Button label="+0,1 dtk" onPress={() => seek(now + 100)} />
@@ -391,7 +461,7 @@ function Transport({
               label="Ulang"
               onPress={() => {
                 seek(0);
-                change({ start: 0, end: duration });
+                change({ start: 0, end: duration, segments: undefined });
               }}
             />
           </View>

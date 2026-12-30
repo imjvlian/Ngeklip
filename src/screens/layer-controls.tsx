@@ -158,7 +158,12 @@ export function LayerControls({
             Waktu tampil · {clock(active.start)} – {clock(active.end)}
           </Text>
           <Timeline
-            doc={{ ...doc, start: active.start, end: active.end }}
+            doc={{
+              ...doc,
+              segments: undefined,
+              start: active.start,
+              end: active.end,
+            }}
             trim
             compact
             player={player}

@@ -138,8 +138,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Editor MVP
 
-- [ ] Gunakan dokumen editor berversi dengan validasi Zod, autosave dan riwayat undo/redo.
-- [ ] Buat timeline multi-track dengan beberapa klip, split, trim dan pengaturan urutan layer.
+- [x] Gunakan dokumen editor berversi dengan validasi Zod, simpan otomatis dan riwayat urungkan/ulangi hingga 40 perubahan.
+- [x] Perbesar timeline hingga 8×, belah klip, hapus bagian dan lewati celah saat pratinjau. Hitung durasi dari bagian yang tersisa.
+- [ ] Buat timeline multi-track dengan beberapa sumber video dan pengaturan urutan layer.
 - [ ] Duplikasi layer video dengan referensi aset yang sama, transformasi independen dan audio duplikat dibisukan secara default.
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
 - [ ] Tambahkan track audio, pengaturan volume dan gambar.

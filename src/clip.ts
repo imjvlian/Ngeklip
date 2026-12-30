@@ -69,6 +69,14 @@ export type TextLayer = z.infer<typeof layerSchema>;
 export const projectSchema = z
   .object({
     uri: z.union([z.literal(demo), localSource, source]),
+    version: z.literal(1).optional(),
+    segments: z
+      .array(
+        z.object({ start: z.int().nonnegative(), end: z.int().positive() }),
+      )
+      .min(1)
+      .max(64)
+      .optional(),
     layers: z.array(layerSchema).max(32).optional(),
     fileName: z.string().max(255).optional(),
     start: z.int().nonnegative(),
@@ -79,6 +87,16 @@ export const projectSchema = z
     ...captionFields,
   })
   .refine((d) => d.start < d.end && d.end <= d.duration)
+  .refine(
+    (d) =>
+      !d.segments ||
+      d.segments.every(
+        (s, i, all) =>
+          s.start >= (i ? all[i - 1].end : d.start) &&
+          s.end > s.start &&
+          s.end <= d.end,
+      ),
+  )
   .refine(
     (d) =>
       !d.layers ||

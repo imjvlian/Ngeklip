@@ -1,3 +1,5 @@
+import { durationSql } from "./database/projects.ts";
+
 export const levels = [
   { minimum: 0, title: "Pemula" },
   { minimum: 3, title: "Perintis" },
@@ -37,7 +39,7 @@ export function initials(name: string) {
 }
 
 export const statsQuery = `SELECT count(*) AS total,
-  coalesce(sum(json_extract(document, '$.end') - json_extract(document, '$.start')),0) AS duration,
+  coalesce(sum(${durationSql}),0) AS duration,
   max(updated_at) AS lastEdited FROM projects`;
 export type ProfileStats = {
   total: number;
