@@ -1,0 +1,46 @@
+import { z } from "zod";
+
+export const preferences = z.strictObject({
+  bio: z.string().trim().max(140).catch(""),
+  displayName: z.string().trim().min(1).max(40).catch("Pengguna lokal"),
+  preview: z.enum(["Hemat", "Seimbang", "Lancar"]).catch("Seimbang"),
+  resolution: z.enum(["720p", "1080p"]).catch("1080p"),
+  fps: z.enum(["24", "30", "60"]).catch("30"),
+  bitrate: z
+    .enum(["Otomatis", "4 Mbps", "8 Mbps", "12 Mbps"])
+    .catch("Otomatis"),
+  format: z.literal("MP4 · H.264/AAC").catch("MP4 · H.264/AAC"),
+});
+export type Preferences = z.infer<typeof preferences>;
+
+export function readPreferences(raw: string | null): Preferences {
+  try {
+    return preferences.parse(JSON.parse(raw ?? "{}"));
+  } catch {
+    return preferences.parse({});
+  }
+}
+
+export function bufferFor(mode: Preferences["preview"]) {
+  const [mb, seconds] = { Hemat: [8, 6], Seimbang: [16, 12], Lancar: [32, 20] }[
+    mode
+  ];
+  return {
+    maxBufferBytes: mb * 1024 * 1024,
+    preferredForwardBufferDuration: seconds,
+  };
+}
+
+export function formatSpace(bytes: number | null) {
+  if (bytes === null || !Number.isFinite(bytes) || bytes < 0)
+    return "Tidak tersedia";
+  if (bytes === 0) return "0 B";
+  const unit = Math.min(3, Math.max(0, Math.floor(Math.log2(bytes) / 10)));
+  return (
+    (bytes / 1024 ** unit).toLocaleString("id-ID", {
+      maximumFractionDigits: 1,
+    }) +
+    " " +
+    ["B", "KiB", "MiB", "GiB"][unit]
+  );
+}

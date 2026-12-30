@@ -1,0 +1,59 @@
+import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from "expo-router";
+import { useAppearance } from "../screens/ui";
+import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
+import { StatusBar } from "expo-status-bar";
+import { migrations } from "../database/migrations";
+
+async function migrate(db: SQLiteDatabase) {
+  const row = await db.getFirstAsync<{ user_version: number }>(
+    "PRAGMA user_version",
+  );
+  const version = row?.user_version ?? 0;
+  if (version > migrations.length)
+    throw new Error("Perbarui Ngeklip untuk membuka database ini.");
+  await db.withTransactionAsync(async () => {
+    for (let i = version; i < migrations.length; i++) {
+      await db.execAsync(migrations[i] + " PRAGMA user_version = " + (i + 1));
+    }
+  });
+}
+
+export default function Layout() {
+  const { scheme, colors } = useAppearance();
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  return (
+    <SQLiteProvider databaseName="ngeklip.db" onInit={migrate}>
+      <ThemeProvider
+        value={{
+          ...base,
+          colors: {
+            ...base.colors,
+            background: colors.page,
+            card: colors.card,
+            text: colors.text,
+            border: colors.border,
+            primary: colors.accent,
+          },
+        }}
+      >
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.page },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="template" />
+          <Stack.Screen name="creator" />
+          <Stack.Screen name="profile" />
+          <Stack.Screen name="my-templates" />
+          <Stack.Screen
+            name="editor"
+            options={{ gestureEnabled: false, animation: "slide_from_right" }}
+          />
+        </Stack>
+      </ThemeProvider>
+    </SQLiteProvider>
+  );
+}

@@ -1,0 +1,185 @@
+# Roadmap Ngeklip
+
+**Fokus sekarang — editor 9:16 dan teks di Android kelas menengah.** Target pertama adalah membuat klip dari MP4, menyimpan proyek, lalu mengekspor video yang bisa diputar dari galeri.
+
+Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
+
+## Urutan kerja terdekat
+
+1. Uji **Coba editor** di HP 6–8 GB RAM. Periksa keterbacaan teks, keyboard, respons garis waktu, dan pemulihan proyek.
+2. Validasi pemilihan rentang MP4 dengan dan tanpa HTTP Range.
+3. Ekspor satu klip 9:16 dengan teks. Bandingkan bingkai, posisi teks, waktu potong, dan sinkronisasi audio dengan pratinjau.
+
+## Fase 0 · Fondasi
+
+- [x] Buat navigasi Beranda, Proyek, Template, Komunitas dan Pengaturan.
+- [x] Pisahkan editor dari lima tab utama. Kembali dari editor menuju tab asal, dengan konfirmasi jika ada perubahan.
+- [x] Terapkan riwayat tab untuk tombol Kembali Android, penanda tab aktif, serta ketuk ulang untuk menggulir ke atas.
+- [ ] Uji di HP kecil dan sedang. Pastikan label tab terbaca, keyboard tidak menutupi navigasi, dan posisi daftar tetap saat kembali dari editor.
+- [x] Tambahkan mode Ikuti sistem, Terang dan Gelap dengan preferensi lokal dan tes kontras.
+- [ ] Periksa perubahan tema di HP, termasuk setelah aplikasi ditutup dan dibuka ulang, serta tampilan editor saat keyboard aktif.
+
+- [x] Siapkan Expo SDK 58, TypeScript, Expo Router dan alur pengembangan Expo Go.
+- [x] Hubungkan modul Kotlin untuk memeriksa sumber MP4 melalui Expo Modules API.
+- [x] Buat migrasi SQLite pertama dan penyimpanan proyek lokal.
+- [x] Ikon Ngeklip dari IconKitchen terpasang di beranda dan launcher Android, termasuk versi adaptif dan monokrom.
+- [x] Lulus pemeriksaan tipe, [tes otomatis](tests/clip.test.mjs), bundel Android dan build APK debug ARM64.
+- [ ] Pasang build pengembangan pada perangkat uji dan verifikasi panggilan Kotlin serta migrasi setelah pembaruan.
+- [ ] Lengkapi skema §8, migrasi proyek lama, repositori data, dan pengelolaan state editor dengan Zustand.
+- [ ] Siapkan lingkungan Supabase dan pisahkan kredensial dari repo.
+- [ ] Jalankan pemeriksaan tipe, tes dan build Android di CI.
+
+### Beranda
+
+- [x] Tampilkan logo transparan, tombol Proyek Baru, pilihan sumber dan akses cepat Galeri serta Tautan.
+- [x] Tampilkan tiga proyek terbaru dengan durasi, rasio, waktu edit dan akses ke semua proyek.
+- [x] Sediakan tiga contoh gaya teks lokal yang bisa dibuka dengan video Senja dan disimpan sebagai proyek.
+- [ ] Tambahkan thumbnail untuk video pengguna, Supporter dan status antrean saat layanan terkait siap.
+- [ ] Hubungkan Klip AI dan YouTube sesuai fase 4 dan §21.
+
+### Proyek
+
+- [x] Tambahkan pembuatan proyek, pencarian nama di seluruh koleksi, empat pilihan pengurutan, serta tampilan daftar dan grid.
+- [x] Simpan preferensi tampilan dan muat koleksi secara bertahap, 20 proyek per halaman.
+- [x] Pisahkan nama khusus dari caption serta sediakan duplikasi dan penghapusan dengan konfirmasi.
+- [x] Uji migrasi dan penggunaan video bersama di [tes SQLite](tests/projects.test.mjs).
+- [ ] Uji di Android dengan video lokal, termasuk penghapusan salinan terakhir dan pembukaan kembali proyek setelah aplikasi dimulai ulang.
+- [ ] Tampilkan riwayat ekspor setelah jalur render tersedia.
+
+### Template
+
+- [x] Sediakan enam gaya teks lokal, pencarian dan filter favorit tersimpan.
+- [x] Gunakan kanvas editor untuk pratinjau 9:16 dan sediakan demo Senja.
+- [x] Terapkan gaya ke video galeri, tautan MP4 atau proyek lama tanpa menimpa teks yang sudah terisi.
+- [ ] Uji favorit setelah aplikasi dimulai ulang, pembatalan perubahan dan penyimpanan proyek di perangkat fisik.
+
+### Template Saya
+
+- [x] Buka koleksi pribadi dari Profil dan tab Template.
+- [x] Buat template dengan nama, teks contoh, posisi, ukuran, warna dan pratinjau 9:16.
+- [x] Simpan gaya dari menu Teks di editor tanpa menyertakan video atau tautan sumber.
+- [x] Cari, edit dan hapus template pribadi dengan konfirmasi penghapusan.
+- [x] Tandai template pribadi sebagai favorit dan gunakan kembali pada video baru atau proyek lama.
+- [x] Uji penyimpanan dan migrasi SQLite serta pastikan penghapusan template tidak mengubah proyek lama di [tes otomatis](tests/my-templates.test.mjs).
+- [ ] Uji pembuatan dan penggunaan ulang di HP kelas menengah dalam mode terang dan gelap. Periksa koleksi setelah aplikasi dibuka ulang.
+- [ ] Tambahkan dukungan template multilapis.
+- [ ] Tambahkan impor dan ekspor JSON.
+- [ ] Hubungkan publikasi dan koleksi komunitas pada fase 5.
+
+### 5. Komunitas · Fondasi UI
+
+- [x] Sediakan katalog demo dengan pencarian, kategori, profil kreator, detail template dan urutan populer atau terbaru.
+- [x] Simpan suka, koleksi unduhan dan alasan laporan secara lokal. Hubungkan gaya ke editor dan tab Template.
+- [ ] Verifikasi pergantian layar serta penyimpanan aktivitas pada HP fisik.
+- [ ] Hubungkan layanan publikasi, autentikasi, unduhan jaringan dan moderasi pada fase 5.
+
+### Profil saya
+
+- [x] Buka profil sendiri dari Beranda atau Pengaturan. Nama, bio dan avatar inisial disimpan atau dibentuk di perangkat.
+- [x] Hitung level kreator, progres, jumlah proyek, total durasi dan aktivitas dari data lokal.
+- [x] Pisahkan level kreator dari status akses akun dan sinkronisasi.
+- [ ] Sambungkan identitas online dan status Supporter yang terverifikasi saat backend tersedia.
+
+### 6. Pengaturan · Fondasi UI
+
+- [x] Sediakan profil lokal, tema, pilihan buffer pemutar dan preferensi ekspor.
+- [x] Tampilkan kapasitas penyimpanan, ukuran impor, cache video dan jumlah proyek. Sediakan pembersihan cache serta unduhan demo terpisah.
+- [x] Tampilkan status AI dan Supporter, penjelasan privasi, izin sumber dan versi aplikasi.
+- [ ] Uji buffer dan pembersihan cache pada perangkat fisik. Hubungkan preferensi ekspor, akun, kunci AI, pembelian dan pemulihan saat layanan tersedia.
+
+## Fase 1 · Sumber video
+
+- [x] Sertakan video demo Senja dan poster statis di [beranda](src/app/index.tsx).
+- [x] Validasi URL HTTPS, respons 206, Content-Range dan header ftyp sebelum membuka MP4.
+- [x] Hubungkan pratinjau MP4 dan pembacaan durasi ke pemutar.
+- [ ] Satukan adapter video lokal, MP4 dan HLS melalui kontrak §4.4.
+- [x] Hubungkan pemilih video Android, penyimpanan privat dan pembukaan proyek lokal ke editor.
+- [ ] Uji impor video dari galeri, pembatalan dan pembukaan ulang proyek di HP setelah aplikasi dimulai ulang.
+- [ ] Baca metadata video dan audio, termasuk resolusi, rotasi, codec dan frame rate.
+- [ ] Ambil rentang MP4 berdasarkan timestamp dan dependensi dekode. Uji server tanpa Range dan hindari unduhan penuh diam-diam.
+- [ ] Dukung HLS non-DRM dengan beberapa resolusi, audio terpisah dan pemilihan segmen.
+- [ ] Ekstrak audio dan kelola cache privat, batas ruang, pembatalan serta pembersihan.
+- [ ] Uji URL kedaluwarsa, pengalihan, sumber terlarang, DRM dan gangguan jaringan. Tampilkan cara pemulihan yang sesuai.
+
+## Fase 2 · Render dan galeri
+
+- [ ] Buat jalur Media3 Transformer untuk potong, crop, skala, teks dan ekspor H.264/AAC.
+- [ ] Tentukan kemampuan tiap mesin, integrasikan fallback FFmpeg dan inventarisasikan lisensi codec.
+- [ ] Simpan hasil melalui MediaStore dan pastikan video dapat diputar dari galeri.
+- [ ] Tampilkan progres, pembatalan, kegagalan serta opsi mencoba ulang.
+- [ ] Jalankan antrean render serial. Simpan status dan titik pemulihan di SQLite.
+- [ ] Uji WorkManager dan layanan latar depan sesuai jenis pekerjaan. Pulihkan proses yang dihentikan dari tahap aman.
+- [ ] Bersihkan berkas sementara setelah berhasil, gagal atau dibatalkan tanpa menghapus hasil ekspor.
+
+## Fase 3 · Editor
+
+### UI dan proyek
+
+- [x] Terapkan palet ikon Ngeklip pada tombol, timeline dan aksen beranda.
+- [x] Buat [kanvas 9:16](src/screens/editor.tsx) dengan pilihan Isi layar dan Pas di layar.
+- [x] Tambahkan pemutaran rentang, penanda awal dan akhir, serta langkah 0,1 detik.
+- [x] Tambahkan satu teks dengan pilihan posisi, ukuran dan warna.
+- [x] Simpan, buka dan perbarui proyek. Konfirmasi sebelum membuang perubahan.
+- [x] Batasi buffer pratinjau, pisahkan pembaruan waktu dari kanvas dan muat daftar proyek bertahap.
+- [ ] Uji keyboard, teks panjang, layar kecil dan perpindahan tab saat video diputar.
+- [ ] Tutup aplikasi, buka kembali dan pastikan sumber, waktu, bingkai serta teks tetap sama.
+
+### Editor MVP
+
+- [ ] Gunakan dokumen editor berversi dengan validasi Zod, autosave dan riwayat undo/redo.
+- [ ] Buat timeline multi-track dengan beberapa klip, split, trim dan pengaturan urutan layer.
+- [ ] Duplikasi layer video dengan referensi aset yang sama, transformasi independen dan audio duplikat dibisukan secara default.
+- [ ] Tambahkan track audio, pengaturan volume, gambar, beberapa teks dan caption bertiming.
+- [ ] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
+- [ ] Cocokkan komposisi pratinjau dengan hasil ekspor, termasuk saat beberapa video aktif.
+
+### Tahap lanjutan sesuai §6.1.2
+
+- [ ] Tahap 2 — kurva kecepatan, keyframe penuh, filter dan koreksi warna.
+- [ ] Tahap 2 — masking, blend mode dan sinkronisasi ketukan.
+- [ ] Tahap 3 — penghapusan latar, chroma key, pelacakan gerak dan stabilisasi.
+
+## Fase 4 · AI opsional
+
+- [ ] Integrasikan minimal dua penyedia melalui adapter BYOK dan uji koneksi.
+- [ ] Simpan kunci dengan Android Keystore. Sediakan penggantian dan penghapusan kunci.
+- [ ] Jelaskan data yang dikirim dan minta persetujuan sebelum mengirim audio ke penyedia AI.
+- [ ] Bagi audio panjang, buat transkrip bertiming, nilai momen dan tampilkan kandidat untuk ditinjau.
+- [ ] Validasi timestamp serta uji kunci salah, pembatasan permintaan dan kegagalan penyedia.
+- [ ] Pastikan alur lokal dari impor hingga ekspor tetap berjalan tanpa internet, akun komunitas atau kunci AI.
+
+## Fase 5 · Komunitas dan templat
+
+- [ ] Siapkan Supabase Auth, profil, PostgreSQL, Storage, Edge Functions dan RLS sesuai §9–11.
+- [ ] Buat templat JSON berversi, preset lokal, impor, ekspor dan validasi ketat.
+- [ ] Tambahkan publikasi, versi, moderasi, pencarian, unduhan templat yang disetujui, suka dan laporan.
+- [ ] Uji penolakan JSON berbahaya dan akses tulis lintas pengguna.
+- [ ] Sediakan penghapusan akun dan data komunitas. Pastikan video pengguna tidak otomatis diunggah.
+
+## Fase 6 · Monetisasi dan rilis
+
+- [ ] Integrasikan iklan berhadiah. Validasi callback dan uji agar hadiah hanya diberikan sekali.
+- [ ] Implementasikan pembelian supporter satu kali, verifikasi server, pemulihan dan sinkronisasi hak akses.
+- [ ] Tambahkan pemantauan crash dan audit log agar bebas dari kunci, token, URL bertanda tangan dan metadata sensitif.
+- [ ] Siapkan kebijakan privasi, pemberitahuan izin sumber, hak cipta dan pengungkapan penggunaan data.
+- [ ] Tinjau kepatuhan Google Play, jalankan pengujian internal dan tertutup, lalu buat Android App Bundle rilis.
+
+## Integrasi YouTube VOD · §21
+
+- [ ] Buat parser URL, adapter penyedia, metadata yang diizinkan, pemilih rentang dan tes dengan penyedia simulasi.
+- [ ] Minta pengguna memilih waktu sebelum pengambilan media. Jelaskan jika sumber atau kemampuan penyedia tidak tersedia.
+- [ ] Aktifkan pengambilan di produksi hanya setelah izin terdokumentasi dan verifikasi teknis. Fitur dinonaktifkan secara default.
+- [ ] Ambil rentang yang disetujui beserta dependensi dekode, potong ke waktu pilihan dan teruskan ke editor serta renderer yang sama.
+- [ ] Simpan kredensial penyedia di server. Uji kuota, batas permintaan, masa berlaku dan pembersihan otomatis setelah kegagalan.
+
+## Pemeriksaan sebelum rilis · §15 dan §18
+
+Catat model HP, RAM, versi Android, build, sumber video dan hasil setiap pengujian. Prioritaskan HP kelas menengah. Optimasi pratinjau harus mempertahankan fitur dan pilihan kualitas ekspor.
+
+- [ ] **6–8 GB RAM** — ukur waktu buka editor, latensi seek, frame yang terlewat, penggunaan memori dan sinkronisasi audio saat beberapa layer diputar.
+- [ ] **3–4 GB dan ≥12 GB RAM** — ulangi skenario yang sama untuk membandingkan stabilitas.
+- [ ] Uji video lokal potret dan lanskap, frame rate variabel, video panjang, ruang hampir penuh serta aplikasi masuk latar belakang atau dihentikan saat render.
+- [ ] Selesaikan alur MP4 → pilih rentang → teks 9:16 → simpan dan buka ulang → ekspor → galeri. Periksa akurasi waktu, audio, visual dan pembersihan cache.
+- [ ] Ukur target awal keberhasilan render ≥95% pada perangkat yang didukung dan penyelesaian klip pertama ≥70%.
+- [ ] Pastikan tidak ada cacat kehilangan proyek yang diketahui, kebocoran kunci, akses tulis tanpa izin atau unduhan penuh tanpa pemberitahuan.
+

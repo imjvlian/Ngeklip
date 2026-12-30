@@ -1,0 +1,83 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { migrations, saveProject } from "../src/database/migrations.ts";
+import {
+  listProjects,
+  renameProject,
+  duplicateProject,
+  deleteProject,
+  findSource,
+} from "../src/database/projects.ts";
+import { initialStyle, projectSchema } from "../src/clip.ts";
+
+const clip = {
+  ...initialStyle,
+  uri: "local:senja.mp4",
+  start: 0,
+  end: 5000,
+  duration: 7000,
+  caption: "Senja",
+};
+function setup(t) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(migrations[0]);
+  db.prepare(saveProject).run(null, JSON.stringify(clip), 1);
+  migrations.slice(1).forEach((sql) => db.exec(sql));
+  return db;
+}
+
+test("upgrading a project keeps its content and renaming does not change captions", (t) => {
+  const db = setup(t);
+  const query = db.prepare(listProjects("recent"));
+  assert.equal(query.get("", 3).name, "Senja");
+  db.prepare(renameProject).run("Liburan", 2, 1);
+  const row = query.get("", 3);
+  assert.equal(row.name, "Liburan");
+  assert.deepEqual(projectSchema.parse(JSON.parse(row.document)), clip);
+  db.prepare(saveProject).run(
+    1,
+    JSON.stringify({ ...clip, caption: "Baru" }),
+    3,
+  );
+  assert.equal(query.get("", 3).name, "Liburan");
+});
+
+test("duplicates share a video but edits and deletion are independent", (t) => {
+  const db = setup(t);
+  const id = db.prepare(duplicateProject).run(2, 1).lastInsertRowid;
+  const query = db.prepare(listProjects("recent"));
+  assert.equal(query.get("", 3).name, "Salinan Senja");
+  db.prepare(saveProject).run(id, JSON.stringify({ ...clip, start: 1000 }), 3);
+  assert.equal(JSON.parse(query.all("", 3)[1].document).start, 0);
+  db.prepare(deleteProject).run(1);
+  assert.equal(db.prepare(findSource).get(clip.uri).id, id);
+  assert.equal(
+    projectSchema.parse(JSON.parse(query.get("", 3).document)).start,
+    1000,
+  );
+  db.prepare(deleteProject).run(id);
+  assert.equal(db.prepare(findSource).get(clip.uri), undefined);
+});
+
+test("library sorts, filters before pagination, and treats wildcards literally", (t) => {
+  const db = setup(t);
+  const save = db.prepare(saveProject);
+  for (let i = 0; i < 25; i++)
+    save.run(
+      null,
+      JSON.stringify({ ...clip, caption: "Alam " + i, end: 2000 }),
+      i + 2,
+    );
+  const recent = db.prepare(listProjects("recent"));
+  assert.equal(recent.all("", 20).length, 20);
+  assert.equal(recent.get("SENJA", 1).id, 1);
+  assert.equal(recent.get("", 1).name, "Alam 24");
+  assert.equal(db.prepare(listProjects("oldest")).get("", 1).name, "Senja");
+  assert.equal(db.prepare(listProjects("duration")).get("", 1).name, "Senja");
+  assert.equal(db.prepare(listProjects("name")).get("", 1).name, "Alam 0");
+  db.prepare(renameProject).run("100%_real", 40, 1);
+  assert.equal(recent.all("%_", 20).length, 1);
+  assert.equal(recent.all("' OR 1=1 --", 20).length, 0);
+});

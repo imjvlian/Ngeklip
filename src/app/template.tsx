@@ -1,0 +1,259 @@
+import { personalKey } from "../database/templates";
+import { useMyTemplates } from "../screens/use-my-templates";
+import { community } from "../community";
+import { CommunityActions } from "../screens/community";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+  Redirect,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+} from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  BackHandler,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { presets, type Preset } from "../presets";
+import { Button, useAppearance } from "../screens/ui";
+import { FavoriteButton } from "../screens/templates";
+import { ClipCanvas } from "../screens/clip-canvas";
+import { useProjects } from "../screens/use-projects";
+import { useOpenEditor } from "../screens/use-open-editor";
+import SourceSheet from "../screens/source-sheet";
+
+export default function TemplateRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { items, loaded, error, refresh } = useMyTemplates(id ?? "");
+  const { s } = useAppearance();
+  if (id && personalKey(id) && (!loaded || error))
+    return (
+      <SafeAreaView style={s.page}>
+        <View style={s.body}>
+          {error ? (
+            <>
+              <Text style={s.error}>{error}</Text>
+              <Button label="Coba lagi" onPress={refresh} />
+              <Button
+                label="Template Saya"
+                onPress={() => router.replace("/my-templates")}
+              />
+            </>
+          ) : (
+            <ActivityIndicator />
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  const item = [...presets, ...community, ...items].find((p) => p.id === id);
+  return item ? (
+    <Detail key={item.id} item={item} />
+  ) : (
+    <Redirect href="/templates" />
+  );
+}
+
+function Detail({ item }: { item: Preset }) {
+  const { s, colors } = useAppearance();
+  const shared = community.find((t) => t.id === item.id);
+  const [pick, setPick] = useState(false);
+  const [limit, setLimit] = useState(10);
+  const [query, setQuery] = useState("");
+  const {
+    projects,
+    hasMore,
+    loaded,
+    error: loadError,
+  } = useProjects(pick ? limit : 0, query);
+  const {
+    open,
+    playDemo,
+    importVideo,
+    busy,
+    error,
+    sheet,
+    showSheet,
+    closeSheet,
+    url,
+    setUrl,
+  } = useOpenEditor(item.style);
+  useFocusEffect(
+    useCallback(() => {
+      if (!pick) return;
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          if (!busy) setPick(false);
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [pick, busy]),
+  );
+  function back() {
+    if (busy) return;
+    if (pick) return setPick(false);
+    if (router.canGoBack()) router.back();
+    else router.replace("/templates");
+  }
+  return (
+    <SafeAreaView style={s.page}>
+      <View style={[s.row, { paddingHorizontal: 14, paddingVertical: 8 }]}>
+        <Pressable
+          accessibilityLabel="Kembali"
+          accessibilityRole="button"
+          onPress={back}
+          style={{ padding: 10 }}
+        >
+          <Ionicons name="chevron-back" color={colors.text} size={24} />
+        </Pressable>
+        <Text numberOfLines={1} style={[s.label, { flex: 1, fontSize: 18 }]}>
+          {pick ? "Pilih proyek" : item.title}
+        </Text>
+        <FavoriteButton preset={item} />
+      </View>
+      <ScrollView
+        key={pick ? "projects" : "preview"}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[s.body, { paddingTop: 8 }]}
+      >
+        {busy && !sheet && <ActivityIndicator color={colors.accent} />}
+        {!sheet && !!error && (
+          <Text accessibilityRole="alert" style={s.error}>
+            {error}
+          </Text>
+        )}
+        {pick ? (
+          <>
+            <Text style={s.hint}>
+              Gaya {item.title} akan diterapkan di editor. Teks yang sudah ada
+              tetap dipakai. Perubahan berlaku setelah kamu menyimpan proyek.
+            </Text>
+            <TextInput
+              accessibilityLabel="Cari nama proyek"
+              style={s.input}
+              value={query}
+              onChangeText={(text) => {
+                setQuery(text);
+                setLimit(10);
+              }}
+              placeholder="Cari nama proyek"
+              placeholderTextColor={colors.muted}
+            />
+            {!loaded ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : loadError ? (
+              <Text style={s.error}>{loadError}</Text>
+            ) : (
+              !projects.length && (
+                <Text style={s.hint}>
+                  {query.trim()
+                    ? "Proyek tidak ditemukan."
+                    : "Belum ada proyek. Mulai dengan video dari galeri atau tautan MP4."}
+                </Text>
+              )
+            )}
+            {projects.map((project) => (
+              <Pressable
+                key={project.id}
+                accessibilityRole="button"
+                disabled={!!busy}
+                onPress={() => open(project)}
+                style={[s.row, s.card]}
+              >
+                <Ionicons name="film-outline" size={22} color={colors.accent} />
+                <Text style={[s.label, { flex: 1 }]} numberOfLines={1}>
+                  {project.name}
+                </Text>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={colors.muted}
+                />
+              </Pressable>
+            ))}
+            {hasMore && (
+              <Button
+                label="Muat lagi"
+                disabled={!!busy}
+                onPress={() => setLimit((n) => n + 10)}
+              />
+            )}
+            <Button
+              active
+              label="Buat proyek baru"
+              disabled={!!busy}
+              onPress={() => showSheet("create")}
+            />
+          </>
+        ) : (
+          <>
+            <ClipCanvas doc={item.style}>
+              <Image
+                style={[
+                  StyleSheet.absoluteFill,
+                  { width: "100%", height: "100%" },
+                ]}
+                resizeMode="cover"
+                source={require("../../assets/senja.jpg")}
+              />
+            </ClipCanvas>
+            <Text style={[s.hint, { textAlign: "center" }]}>
+              9:16 · Teks di {item.style.position.toLowerCase()} · Ukuran{" "}
+              {item.style.size}
+            </Text>
+            {personalKey(item.id) !== null && (
+              <Text style={s.hint}>Template pribadi · Di perangkat ini</Text>
+            )}
+            {shared && <CommunityActions item={shared} />}
+            <Button
+              label="Gunakan di video baru"
+              icon="add"
+              active
+              disabled={!!busy}
+              onPress={() => showSheet("create")}
+            />
+            <Button
+              label="Terapkan ke proyek"
+              icon="folder-open-outline"
+              disabled={!!busy}
+              onPress={() => setPick(true)}
+            />
+            <Button
+              label="Coba dengan video Senja"
+              icon="play"
+              disabled={!!busy}
+              onPress={playDemo}
+            />
+            <Text style={s.hint}>
+              Template ini mengatur posisi, warna dan ukuran teks. Kamu bisa
+              mengubah semuanya di editor.
+            </Text>
+          </>
+        )}
+      </ScrollView>
+      {sheet && (
+        <SourceSheet
+          screen={sheet}
+          close={closeSheet}
+          gallery={importVideo}
+          link={() => showSheet("link")}
+          demo={playDemo}
+          busy={!!busy}
+          url={url}
+          setUrl={setUrl}
+          submit={() => open()}
+          error={error}
+        />
+      )}
+    </SafeAreaView>
+  );
+}

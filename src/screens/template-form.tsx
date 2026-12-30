@@ -1,0 +1,164 @@
+import { useRef, useState } from "react";
+import {
+  Alert,
+  Image,
+  Keyboard,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useSQLiteContext } from "expo-sqlite";
+import { initialStyle, templateSchema } from "../clip";
+import { captionOnly, type CaptionStyle, type Preset } from "../presets";
+import {
+  createTemplate,
+  editTemplate,
+  personalKey,
+} from "../database/templates";
+import { CaptionControls } from "./caption-controls";
+import { ClipCanvas } from "./clip-canvas";
+import { Button, useAppearance } from "./ui";
+
+type Props = {
+  original?: Preset;
+  seed?: CaptionStyle;
+  close: () => void;
+  saved: () => void;
+};
+
+export function TemplateForm({ original, seed, close, saved }: Props) {
+  const { s, colors } = useAppearance();
+  const db = useSQLiteContext();
+  const [title, setTitle] = useState(original?.title ?? "");
+  const [style, setStyle] = useState<CaptionStyle>(() =>
+    captionOnly(
+      original?.style ??
+        seed ?? { ...initialStyle, caption: "Ceritamu di sini" },
+    ),
+  );
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const valid = !!title.trim() && !!style.caption.trim();
+  function dismiss() {
+    if (pending.current) return;
+    if (!dirty) return close();
+    Alert.alert("Buang perubahan?", "Perubahan template belum disimpan.", [
+      { text: "Lanjut edit", style: "cancel" },
+      { text: "Buang", style: "destructive", onPress: close },
+    ]);
+  }
+  async function save() {
+    if (!valid || pending.current) return;
+    Keyboard.dismiss();
+    pending.current = true;
+    setBusy(true);
+    try {
+      const document = JSON.stringify(
+        templateSchema.parse({ version: 1, title, style }),
+      );
+      const result = original
+        ? await db.runAsync(
+            editTemplate,
+            document,
+            Date.now(),
+            personalKey(original.id),
+          )
+        : await db.runAsync(createTemplate, document, Date.now());
+      if (result.changes !== 1) throw new Error("Missing template");
+      saved();
+    } catch {
+      pending.current = false;
+      setBusy(false);
+      setError(
+        "Template belum tersimpan. Periksa ruang penyimpanan dan coba lagi.",
+      );
+    }
+  }
+  return (
+    <Modal animationType="slide" onRequestClose={dismiss}>
+      <SafeAreaView style={s.page}>
+        <View style={[s.row, { padding: 12 }]}>
+          <Button label="Batal" disabled={busy} onPress={dismiss} />
+          <Text style={[s.label, { flexGrow: 1, textAlign: "center" }]}>
+            {original ? "Edit template" : "Template baru"}
+          </Text>
+          <Button
+            active
+            disabled={!valid || busy}
+            label="Simpan"
+            onPress={save}
+          />
+        </View>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[s.body, { paddingTop: 4 }]}
+        >
+          <View style={s.card}>
+            <Text style={s.label}>Nama template</Text>
+            <TextInput
+              style={s.input}
+              accessibilityLabel="Nama template"
+              value={title}
+              maxLength={60}
+              editable={!busy}
+              placeholder="Misalnya, Judul podcast"
+              placeholderTextColor={colors.muted}
+              onChangeText={(value) => {
+                setDirty(true);
+                setTitle(value);
+              }}
+            />
+          </View>
+          <ClipCanvas doc={style}>
+            <Image
+              source={require("../../assets/senja.jpg")}
+              style={[
+                StyleSheet.absoluteFill,
+                { width: "100%", height: "100%" },
+              ]}
+              resizeMode="cover"
+            />
+          </ClipCanvas>
+          <View style={s.card}>
+            <Text style={s.label}>Teks contoh dan gaya</Text>
+            <CaptionControls
+              placeholder="Masukkan teks contoh"
+              doc={style}
+              change={(patch) => {
+                setDirty(true);
+                setStyle((prev) => ({ ...prev, ...patch }));
+              }}
+            />
+            {!style.caption.trim() && (
+              <Text style={s.hint}>
+                Isi teks contoh untuk menyimpan template.
+              </Text>
+            )}
+          </View>
+          {!!error && (
+            <Text style={s.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          )}
+          <Text style={s.hint}>
+            Template pribadi hanya tersimpan di perangkat. Video dan tautan
+            sumber tidak disertakan.
+          </Text>
+          <Button
+            active
+            icon="layers-outline"
+            disabled={!valid || busy}
+            label={original ? "Simpan perubahan" : "Simpan template"}
+            onPress={save}
+          />
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}

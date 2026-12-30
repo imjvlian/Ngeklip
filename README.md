@@ -1,0 +1,86 @@
+# Ngeklip
+
+[Buka roadmap dan checklist pengembangan](ROADMAP.md)
+
+Prototipe studio klip Android dengan Expo SDK 58, React Native, TypeScript dan Kotlin. [Spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md) memuat seluruh cakupan, urutan tahap, serta kriteria penerimaan. Tabel berikut merangkum progres.
+
+## Navigasi utama
+
+Beranda menampilkan tiga proyek terbaru. Tekan **Lihat semua** untuk membuka tab Proyek. Template menyediakan enam gaya bawaan dan koleksi pribadi. Komunitas menyediakan katalog demo lokal. Pengaturan memuat profil dan preferensi perangkat.
+
+Ketuk ulang tab aktif untuk menggulir ke atas. Tombol Kembali Android mengikuti riwayat tab. Editor terbuka di luar bilah tab dan kembali ke halaman asal setelah proyek disimpan atau ditutup.
+
+## Proyek
+
+Di tab **Proyek**, gunakan tombol **+** untuk memulai proyek. Pencarian berdasarkan nama mencakup semua proyek. Urutkan menurut waktu edit terbaru atau terlama, nama A–Z, atau durasi terpanjang. Pilihan tampilan daftar atau grid tersimpan di perangkat.
+
+Ketuk proyek untuk melanjutkan editing. Menu **⋯** menyediakan **Ubah nama**, **Duplikasi**, dan **Hapus proyek**. Nama khusus tetap terpisah dari caption. Duplikat memakai video sumber yang sama dan menyimpan perubahan secara terpisah. Setelah konfirmasi hapus, salinan video privat hanya dibersihkan jika tidak ada proyek lain yang memakainya. Video asli di galeri tetap tersimpan.
+
+## Template Saya
+
+Buka **Profil** atau tab **Template → Template Saya → Buat template**. Isi nama dan teks contoh, atur posisi, ukuran dan warna, lalu simpan. Dari editor, pilih **Teks → Simpan sebagai template**. Teks contoh dapat diubah sebelum disimpan. Video dan tautan sumber tidak ikut disimpan dalam template.
+
+Pilih **Gunakan** untuk membuka pratinjau dan memilih video baru atau proyek yang sudah ada. Teks proyek yang sudah terisi dipertahankan. Mengedit atau menghapus template pribadi tidak mengubah proyek sebelumnya. Koleksi pribadi hanya tersedia di perangkat ini.
+
+## Template
+
+Cari berdasarkan judul, contoh tulisan atau posisi teks. Ketuk hati untuk menandai favorit di perangkat. Ketuk kartu di Beranda atau Template untuk melihat pratinjau 9:16 dengan poster Senja.
+
+- **Gunakan di video baru** membuka pilihan galeri, tautan MP4 atau demo Senja.
+- **Terapkan ke proyek** mempertahankan caption yang sudah ada, rentang klip dan bingkai. Jika caption kosong, teks contoh bisa diganti di editor. Tekan **Simpan proyek** untuk memperbarui proyek yang dipilih.
+- **Coba dengan video Senja** membuka video demo di editor. Motif pada kartu hanya ilustrasi. Template mengatur posisi, warna dan ukuran teks.
+
+## Komunitas
+
+Tab ini menggunakan data contoh, termasuk profil kreator dan jumlah suka. Cari judul, kategori atau kreator. Pilih **Populer**, **Terbaru** atau **Disukai**. Ketuk nama kreator untuk membuka profil, atau ketuk kartu untuk melihat detail dan memakai gaya di editor.
+
+**Unduh** memasukkan referensi gaya bawaan ke **Template → Unduhan** tanpa mengambil berkas dari internet. **Suka** di Komunitas terpisah dari **Favorit** di Template. Laporan demo tersimpan hanya pada perangkat dan belum dikirim ke moderator.
+
+## Profil saya
+
+Ketuk avatar di Beranda atau kartu profil di Pengaturan. Edit nama dan bio lokal. Avatar memakai inisial nama. Halaman ini menampilkan statistik proyek, durasi klip, waktu edit terakhir, favorit, unduhan, suka demo dan status sinkronisasi.
+
+Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perintis 3, Kreator 10, Editor 25, dan Maestro 50. Duplikat ikut dihitung. Menghapus proyek dapat menurunkan level. Level ini tidak menentukan hak akses Supporter.
+
+## Pengaturan
+
+- Ubah nama profil lokal dan tema tanpa akun. Koneksi akun, kunci AI dan pembelian belum aktif.
+- Pilih buffer pemutar Hemat (8 MiB), Seimbang (16 MiB) atau Lancar (32 MiB). Perubahan berlaku saat editor dibuka kembali.
+- Simpan pilihan resolusi, frame rate dan bitrate untuk ekspor mendatang. Renderer belum terhubung.
+- Buka Penyimpanan untuk melihat jumlah proyek, ukuran salinan impor, cache pemutar dan ruang kosong. Mengosongkan unduhan demo tidak menghapus proyek, suka atau favorit.
+
+### Tema
+
+Buka **Pengaturan → Tampilan**. Pilih **Ikuti sistem** (bawaan), **Terang**, atau **Gelap**. Pilihan tersimpan di perangkat dan berlaku di semua tab serta editor. Warna teks pada video tetap mengikuti setelan proyek.
+
+## Mencoba UI
+
+Pakai Node.js 24 dan Expo Go yang mendukung SDK 58. Jalankan `npm ci` lalu `npm start`. Sambungkan HP dan komputer ke Wi-Fi yang sama dan pindai QR di terminal.
+
+1. Tekan **Proyek Baru → Pilih video dari galeri** untuk mengimpor salinan video ke ruang privat aplikasi. Untuk mencoba tanpa memilih video, tekan **Proyek Baru → Coba editor dengan Senja** untuk membuka video Senja sepanjang 10 detik. Demo disertakan dalam proyek.
+2. Ketik teks dan pilih posisi, ukuran serta warna. Di **Bingkai**, coba **Isi layar** dan **Pas di layar**.
+3. Di **Potong**, ketuk garis waktu lalu tandai awal dan akhir. Gunakan tombol 0,1 detik untuk penyesuaian. Pemutaran pratinjau belum presisi per frame.
+4. Simpan proyek dan buka kembali dari beranda. Proyek hanya tersedia di aplikasi yang menyimpannya. Expo Go dan APK pengembangan memiliki penyimpanan terpisah.
+
+Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal membaca 12 byte pertama untuk mengenali header ftyp. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
+
+## Progres terhadap spesifikasi
+
+| Bagian | Sudah dibuat | Pekerjaan berikutnya |
+| --- | --- | --- |
+| Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
+| Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, ekstraksi audio, segmen sesuai timestamp dan cache |
+| Render | Belum tersedia | Media3 Transformer, fallback FFmpeg, pemilihan mesin, antrean serial, pemulihan, ekspor galeri dan pembersihan |
+| Editor | Pratinjau 9:16, satu rentang dan teks, simpan dan buka proyek | Timeline multi-track, duplikasi layer dengan aset bersama, audio, gambar, caption bertiming, split, transform, transisi, keyframe, undo/redo dan seluruh tahap lanjutan di §6 |
+| AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
+| Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
+| Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
+| YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |
+
+## Pengembangan
+
+- `npm run typecheck` dan `npm test` memeriksa tipe, validasi proyek, dan operasi SQLite.
+- `npx expo export --platform android` memeriksa bundel JS dan aset.
+- `npm run android` membuat dan memasang build pengembangan dengan Android SDK dan JDK 17. Modul Kotlin memeriksa sumber MP4 di build ini. Expo Go menggunakan expo/fetch.
+- UI memakai poster statis, daftar proyek bertahap, dan satu pemutar untuk satu klip. Target buffer awal 16 MiB atau 12 detik untuk pratinjau perlu diuji pada HP kelas menengah. Pembaruan waktu dibatasi ke kontrol pemutaran. Ukur penggunaan RAM, frame yang terlewat, latensi seek dan sinkronisasi audio pada build rilis, termasuk ketika beberapa layer aktif nanti. Kualitas ekspor ditentukan terpisah.
+

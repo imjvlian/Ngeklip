@@ -1,0 +1,76 @@
+import { z } from "zod";
+
+export const source = z
+  .string()
+  .trim()
+  .url()
+  .refine((value) => {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      return false;
+    }
+    return url.protocol === "https:" && !url.username && !url.password;
+  });
+
+export const demo = "demo:senja";
+// Persist only the app-owned file name. Never resolve a picker path from project JSON.
+export const localSource = z
+  .string()
+  .regex(/^local:[a-zA-Z0-9_-]{1,128}\.mp4$/);
+export const initialStyle = {
+  caption: "",
+  fit: "cover",
+  position: "Bawah",
+  color: "#FFFFFF",
+  size: 20,
+} as const;
+
+const captionFields = {
+  position: z.enum(["Atas", "Tengah", "Bawah"]),
+  color: z.enum([
+    "#FFFFFF",
+    "#CD9BFF",
+    "#FF76B5",
+    "#FFB18F",
+    "#D1FF60",
+    "#FFD057",
+  ]),
+  size: z.union([z.literal(16), z.literal(20), z.literal(24)]),
+};
+
+export const templateSchema = z.strictObject({
+  version: z.literal(1),
+  title: z.string().trim().min(1).max(60),
+  style: z.strictObject({
+    caption: z.string().trim().min(1).max(80),
+    ...captionFields,
+  }),
+});
+
+export const projectSchema = z
+  .object({
+    uri: z.union([z.literal(demo), localSource, source]),
+    fileName: z.string().max(255).optional(),
+    start: z.int().nonnegative(),
+    end: z.int().positive(),
+    duration: z.int().positive(),
+    caption: z.string().max(80),
+    fit: z.enum(["contain", "cover"]),
+    ...captionFields,
+  })
+  .refine((d) => d.start < d.end && d.end <= d.duration);
+
+export type ProjectDocument = z.infer<typeof projectSchema>;
+
+export function clock(ms: number) {
+  const total = Math.floor(ms / 1000);
+  return (
+    [Math.floor(total / 60), total % 60]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":") +
+    "." +
+    String(Math.floor(ms % 1000)).padStart(3, "0")
+  );
+}
