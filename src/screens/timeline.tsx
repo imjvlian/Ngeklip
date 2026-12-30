@@ -1,9 +1,11 @@
+import { textLayers } from "../presets";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { VideoPlayer, VideoThumbnail } from "expo-video";
 import { memo, useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
+  Pressable,
   Text,
   View,
   type GestureResponderEvent,
@@ -97,6 +99,11 @@ type Props = {
   now: number;
   trim: boolean;
   compact?: boolean;
+  tracks?: {
+    selectLayer: (id: string) => void;
+    audio: () => void;
+    activeId?: string;
+  };
   seek: (ms: number) => void;
   change: (patch: Partial<ProjectDocument>) => void;
 };
@@ -113,6 +120,7 @@ export function Timeline({
   now,
   trim,
   compact = false,
+  tracks,
   seek,
   change,
 }: Props) {
@@ -380,6 +388,90 @@ export function Timeline({
           </View>
         </View>
       </View>
+      {tracks && (
+        <View style={{ marginHorizontal: gutter, gap: 4, overflow: "hidden" }}>
+          {textLayers(doc)
+            .filter(
+              (layer) =>
+                layer.caption &&
+                layer.end > start &&
+                layer.start < start + span,
+            )
+            .map((layer) => {
+              const left = Math.max(0, position(layer.start) - offset);
+              const end = Math.min(viewport, position(layer.end) - offset);
+              const active = layer.id === tracks.activeId;
+              return (
+                <Pressable
+                  key={layer.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Edit teks " + layer.caption}
+                  onPress={() => {
+                    seek(layer.start);
+                    tracks.selectLayer(layer.id);
+                  }}
+                  style={{
+                    height: 30,
+                    borderRadius: 6,
+                    backgroundColor: colors.button,
+                  }}
+                >
+                  <View
+                    style={{
+                      position: "absolute",
+                      height: "100%",
+                      borderRadius: 6,
+                      backgroundColor: active ? "#8432B6" : "#65399A",
+                      left,
+                      width: Math.max(3, end - left),
+                      justifyContent: "center",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontWeight: "600",
+                        color: "white",
+                        fontSize: 12,
+                        paddingHorizontal: 7,
+                      }}
+                    >
+                      T · {layer.caption}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Audio sumber"
+            onPress={tracks.audio}
+            style={{
+              height: 30,
+              borderRadius: 6,
+              backgroundColor: "#22495D",
+              paddingHorizontal: 7,
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: "600", color: "white" }}>
+              ♫ Audio sumber
+            </Text>
+          </Pressable>
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: position(time) - offset,
+              width: 2,
+              backgroundColor: "#FFB18F",
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }

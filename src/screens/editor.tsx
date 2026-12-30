@@ -1,3 +1,4 @@
+import { Tool, ToolTabs } from "./editor-tools";
 import { ExportSheet } from "./export-sheet";
 import { editorHistory, initialHistory } from "../history";
 import { SegmentControls } from "./segments";
@@ -22,7 +23,7 @@ import { Timeline } from "./timeline";
 import { useEvent, useEventListener } from "expo";
 
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useState, useReducer } from "react";
+import { useState, useReducer, useRef } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { usePreventRemove } from "expo-router";
 import {
@@ -53,7 +54,24 @@ export default function Editor({
   id,
   close,
 }: Props) {
-  const { s } = useAppearance();
+  const { s, colors } = useAppearance();
+  const [fullscreen, expand] = useState(false);
+  const [area, measure] = useState({ width: 340, height: 650 });
+  const panel = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const canvasHeight = Math.max(
+    72,
+    Math.min(
+      (area.width * 16) / 9,
+      fullscreen
+        ? area.height - 54
+        : Math.min(area.height * 0.5, area.height - 310),
+    ),
+  );
+  function choose(name: string) {
+    setTab(name);
+    panel.current?.scrollTo({ y: 0, animated: false });
+  }
+
   const [playbackUri] = useState(() =>
     localSource.safeParse(uri).success ? playbackSource(uri) : uri,
   );
@@ -134,6 +152,10 @@ export default function Editor({
     close(saved || store.hasProject);
   }
   function goBack() {
+    if (fullscreen) {
+      expand(false);
+      return;
+    }
     if (store.pending.current || saving) return;
     if ((!dirty && !(original && preset)) || store.saved || !ready)
       return finish();
@@ -226,58 +248,91 @@ export default function Editor({
   }
   return (
     <>
-      <View style={[s.row, { padding: 12 }]}>
-        <Button
-          icon="chevron-back"
-          label="Kembali"
-          disabled={saving || store.writing}
-          onPress={goBack}
-        />
-        <Button
-          label="Ekspor"
-          active
-          disabled={!ready || saving || status === "error"}
-          onPress={() => {
-            player.pause();
-            setExporting(true);
-          }}
-        />
-        <Button
-          label="Simpan proyek"
-          disabled={!ready || saving || store.writing || status === "error"}
-          onPress={save}
-        />
-      </View>
-      <ScrollView
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => measure(e.nativeEvent.layout)}
         pointerEvents={saving ? "none" : "auto"}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[s.body, { paddingTop: 0 }]}
       >
-        <ClipCanvas
-          doc={doc}
-          hideCaption
-          overlays={
-            ready ? (
-              <TextOverlays
-                player={player}
-                doc={doc}
-                layers={layers}
-                active={active}
-                select={select}
-                change={change}
-                editing={tab === "Teks"}
+        {!fullscreen && (
+          <View
+            style={[
+              s.row,
+              { paddingHorizontal: 6, paddingVertical: 4, gap: 0 },
+            ]}
+          >
+            <Tool
+              name="chevron-back"
+              label="Kembali"
+              disabled={saving || store.writing}
+              onPress={goBack}
+            />
+            <Tool
+              name="arrow-undo"
+              label="Urungkan"
+              disabled={!history.past.length}
+              onPress={() => travel("undo")}
+            />
+            <Tool
+              name="arrow-redo"
+              label="Ulangi"
+              disabled={!history.future.length}
+              onPress={() => travel("redo")}
+            />
+            <View style={{ flex: 1 }} />
+            <Tool
+              name={store.saved ? "cloud-done-outline" : "save-outline"}
+              label="Simpan proyek"
+              disabled={!ready || saving || store.writing || status === "error"}
+              onPress={save}
+            />
+            <View style={{ marginHorizontal: 5 }}>
+              <Button
+                label="Ekspor"
+                active
+                icon="arrow-up"
+                disabled={!ready || saving || status === "error"}
+                onPress={() => {
+                  player.pause();
+                  setExporting(true);
+                }}
               />
-            ) : null
-          }
+            </View>
+          </View>
+        )}
+        <View
+          style={{
+            backgroundColor: fullscreen ? "#000" : colors.page,
+            justifyContent: "center",
+            flexGrow: fullscreen ? 1 : 0,
+          }}
         >
-          <VideoView
-            player={player}
-            nativeControls={false}
-            surfaceType="textureView"
-            contentFit={doc.fit}
-            style={{ position: "absolute", inset: 0 }}
-          />
-        </ClipCanvas>
+          <ClipCanvas
+            canvasHeight={canvasHeight}
+            doc={doc}
+            hideCaption
+            overlays={
+              ready ? (
+                <TextOverlays
+                  player={player}
+                  doc={doc}
+                  layers={layers}
+                  active={active}
+                  select={select}
+                  change={change}
+                  editing={!fullscreen && tab === "Teks"}
+                />
+              ) : null
+            }
+          >
+            <VideoView
+              player={player}
+              nativeControls={false}
+              surfaceType="textureView"
+              contentFit={doc.fit}
+              style={{ position: "absolute", inset: 0 }}
+            />
+          </ClipCanvas>
+        </View>
         {status === "error" ? (
           <Text style={s.error}>Video gagal diputar. Coba MP4 lain.</Text>
         ) : (
@@ -286,98 +341,103 @@ export default function Editor({
         {!!error && <Text style={s.error}>{error}</Text>}
         {ready && (
           <>
-            <Text style={[s.hint, { textAlign: "center" }]}>{info}</Text>
-            <View style={s.row}>
-              <Button
-                icon="arrow-undo"
-                label="Urungkan"
-                disabled={!history.past.length}
-                onPress={() => travel("undo")}
-              />
-              <Button
-                icon="arrow-redo"
-                label="Ulangi"
-                disabled={!history.future.length}
-                onPress={() => travel("redo")}
-              />
-            </View>
-            {store.failed ? (
-              <Text style={s.error}>
-                Gagal menyimpan. Periksa ruang kosong lalu tekan Simpan proyek.
-              </Text>
-            ) : (
-              <Text style={s.hint}>
-                {store.writing
-                  ? "Menyimpan…"
-                  : store.saved
-                    ? "Tersimpan di perangkat"
-                    : dirty
-                      ? "Menunggu simpan otomatis…"
-                      : "Perubahan disimpan otomatis"}
-              </Text>
-            )}
-            <Transport
+            <PlayBar
               player={player}
               doc={doc}
-              change={change}
-              showTrim={tab === "Potong"}
+              fullscreen={fullscreen}
+              toggle={() => expand((v) => !v)}
             />
-            <View style={s.row}>
-              {["Potong", "Bingkai", "Teks"].map((t) => (
-                <Button
-                  key={t}
-                  label={t}
-                  active={tab === t}
-                  onPress={() => setTab(t)}
-                />
-              ))}
-            </View>
-            {tab !== "Potong" && (
-              <View style={s.card}>
-                {tab === "Bingkai" && (
-                  <View style={s.row}>
-                    <Button
-                      label="Isi layar"
-                      active={doc.fit === "cover"}
-                      onPress={() => change({ fit: "cover" })}
-                    />
-                    <Button
-                      label="Pas di layar"
-                      active={doc.fit === "contain"}
-                      onPress={() => change({ fit: "contain" })}
-                    />
-                  </View>
-                )}
-                {tab === "Teks" && (
-                  <>
-                    <LayerControls
-                      player={player}
-                      doc={doc}
-                      layers={layers}
-                      active={active}
-                      select={select}
-                      change={change}
-                    />
-                    {active && (
-                      <>
-                        <CaptionControls doc={active} change={editText} />
-                        <Button
-                          icon="layers-outline"
-                          label="Simpan sebagai template"
-                          onPress={() => {
-                            player.pause();
-                            setMakingTemplate(true);
-                          }}
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-              </View>
+            {!fullscreen && (
+              <>
+                <ScrollView
+                  ref={panel}
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  contentContainerStyle={{
+                    paddingHorizontal: 12,
+                    gap: 9,
+                    paddingBottom: 24,
+                  }}
+                >
+                  {store.failed ? (
+                    <Text style={s.error}>
+                      Gagal menyimpan. Periksa ruang kosong lalu tekan Simpan
+                      proyek.
+                    </Text>
+                  ) : null}
+                  <Transport
+                    player={player}
+                    doc={doc}
+                    change={change}
+                    showTrim={tab === "Potong"}
+                    selectLayer={(id) => {
+                      select(id);
+                      choose("Teks");
+                    }}
+                    audio={() => choose("Audio")}
+                    activeId={tab === "Teks" ? active?.id : undefined}
+                  />
+                  {tab !== "Potong" && (
+                    <View style={s.card}>
+                      {tab === "Audio" && <SourceAudio player={player} />}
+                      {tab === "Bingkai" && (
+                        <View style={s.row}>
+                          <Button
+                            label="Isi layar"
+                            active={doc.fit === "cover"}
+                            onPress={() => change({ fit: "cover" })}
+                          />
+                          <Button
+                            label="Pas di layar"
+                            active={doc.fit === "contain"}
+                            onPress={() => change({ fit: "contain" })}
+                          />
+                        </View>
+                      )}
+                      {tab === "Teks" && (
+                        <>
+                          <LayerControls
+                            player={player}
+                            doc={doc}
+                            layers={layers}
+                            active={active}
+                            select={select}
+                            change={change}
+                          />
+                          {active && (
+                            <>
+                              <CaptionControls doc={active} change={editText} />
+                              <Button
+                                icon="layers-outline"
+                                label="Simpan sebagai template"
+                                onPress={() => {
+                                  player.pause();
+                                  setMakingTemplate(true);
+                                }}
+                              />
+                            </>
+                          )}
+                        </>
+                      )}
+                    </View>
+                  )}
+                  <Text style={s.hint}>
+                    {info} ·{" "}
+                    {store.writing
+                      ? "Menyimpan…"
+                      : store.saved
+                        ? "Tersimpan"
+                        : dirty
+                          ? "Menunggu simpan otomatis…"
+                          : "Simpan otomatis aktif"}
+                  </Text>
+                </ScrollView>
+                <ToolTabs tab={tab} choose={choose} />
+              </>
             )}
           </>
-        )}
-      </ScrollView>
+        )}{" "}
+      </View>
       {exporting && <ExportSheet doc={doc} close={() => setExporting(false)} />}
       {makingTemplate && (
         <TemplateForm
@@ -401,15 +461,20 @@ function Transport({
   doc,
   change,
   showTrim,
+  selectLayer,
+  audio,
+  activeId,
 }: {
   player: ReturnType<typeof useVideoPlayer>;
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
   showTrim: boolean;
+  selectLayer: (id: string) => void;
+  audio: () => void;
+  activeId?: string;
 }) {
   const { s } = useAppearance();
   const duration = doc.duration;
-  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: false });
   const { currentTime } = useEvent(player, "timeUpdate", {
     currentTime: doc.start / 1000,
     bufferedPosition: 0,
@@ -428,23 +493,8 @@ function Transport({
 
   return (
     <>
-      <View style={s.row}>
-        <Button
-          label={isPlaying ? "Jeda" : "Putar klip"}
-          icon={isPlaying ? "pause" : "play"}
-          onPress={() => {
-            if (isPlaying) return player.pause();
-            const next =
-              playbackTime(doc, now) ?? playbackTime(doc, 0) ?? doc.start;
-            if (next !== now) player.currentTime = next / 1000;
-            player.play();
-          }}
-        />
-        <Text style={s.time}>
-          {clock(now)} / {clock(doc.duration)}
-        </Text>
-      </View>
       <Timeline
+        tracks={{ selectLayer, audio, activeId }}
         doc={doc}
         player={player}
         now={now}
@@ -493,6 +543,84 @@ function Transport({
           </View>
         </View>
       )}
+    </>
+  );
+}
+
+function PlayBar({
+  doc,
+  player,
+  fullscreen,
+  toggle,
+}: {
+  doc: ProjectDocument;
+  player: ReturnType<typeof useVideoPlayer>;
+  fullscreen: boolean;
+  toggle: () => void;
+}) {
+  const { s } = useAppearance();
+  const { isPlaying } = useEvent(player, "playingChange", {
+    isPlaying: player.playing,
+  });
+  const { currentTime } = useEvent(player, "timeUpdate", {
+    currentTime: player.currentTime,
+    bufferedPosition: 0,
+    currentLiveTimestamp: null,
+    currentOffsetFromLive: null,
+  });
+  const now = Math.max(
+    0,
+    Math.min(doc.duration, Math.round(currentTime * 1000)),
+  );
+  function togglePlay() {
+    if (isPlaying) return player.pause();
+    const next = playbackTime(doc, now) ?? playbackTime(doc, 0) ?? doc.start;
+    if (next !== now) player.currentTime = next / 1000;
+    player.play();
+  }
+  return (
+    <View style={[s.row, { paddingHorizontal: 10, gap: 2 }]}>
+      <Tool
+        name={isPlaying ? "pause" : "play"}
+        label={isPlaying ? "Jeda" : "Putar klip"}
+        onPress={togglePlay}
+      />
+      <Text style={[s.time, { flex: 1 }]}>
+        {clock(now)} / {clock(doc.duration)}
+      </Text>
+      <Tool
+        name="play-back-outline"
+        label="Awal klip"
+        onPress={() => {
+          player.pause();
+          player.currentTime = (playbackTime(doc, 0) ?? doc.start) / 1000;
+        }}
+      />
+      <Tool
+        name={fullscreen ? "contract-outline" : "expand-outline"}
+        label={fullscreen ? "Tutup layar penuh" : "Layar penuh"}
+        onPress={toggle}
+      />
+    </View>
+  );
+}
+function SourceAudio({
+  player,
+}: {
+  player: ReturnType<typeof useVideoPlayer>;
+}) {
+  const { s } = useAppearance();
+  const [muted, setMuted] = useState(player.muted);
+  return (
+    <>
+      <Text style={s.label}>Audio sumber</Text>
+      <Button
+        label={muted ? "Aktifkan suara pratinjau" : "Bisukan pratinjau"}
+        onPress={() => {
+          player.muted = !muted;
+          setMuted(!muted);
+        }}
+      />
     </>
   );
 }

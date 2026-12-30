@@ -138,6 +138,12 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Uji keyboard, teks panjang, layar kecil dan perpindahan tab saat video diputar.
 - [ ] Tutup aplikasi, buka kembali dan pastikan sumber, waktu, bingkai serta teks tetap sama.
 
+### Tahap 9 · Ruang kerja editor
+
+- [x] Pertahankan kanvas saat panel digulir, ringkas toolbar dan tampilkan kontrol sesuai lapisan.
+- [x] Tampilkan jalur video, teks bertiming dan audio sumber. Sediakan layar penuh dengan pemutar yang sama.
+- [x] Uji pratinjau layar penuh dan geser teks pada Senja di OPPO CPH2387.
+
 ### Editor MVP
 
 - [x] Gunakan dokumen editor berversi dengan validasi Zod, simpan otomatis dan riwayat urungkan/ulangi hingga 40 perubahan.
