@@ -55,6 +55,15 @@ Di **Pengaturan → Penyedia AI**, pilih OpenRouter, Groq, Google Gemini atau Op
 - **Ganti kunci** mengganti salinan lokal. **Hapus** menghapus salinan dan kunci enkripsi di perangkat. Cabut kunci di dasbor penyedia jika sudah tidak digunakan atau jika perangkat hilang.
 
 Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat yang telah disusupi, papan klip dan keyboard pihak ketiga tetap dapat menimbulkan risiko. Editor lokal tidak memerlukan kunci.
+
+#### Penyedia kustom
+
+1. Pilih **Tambah penyedia kustom** untuk layanan yang mendukung API kompatibel OpenAI melalui HTTPS dengan autentikasi Bearer.
+2. Isi nama unik dan Base URL dari dokumentasi penyedia, misalnya `https://api.example.com/v1`. Nama dan alamat disimpan lokal tanpa enkripsi. Jangan cantumkan rahasia, parameter URL atau akhiran `/models`.
+3. Pilih **Simpan penyedia**, lalu **Tambah kunci**. Periksa alamat yang ditampilkan Android dan gunakan kunci khusus layanan tersebut.
+4. **Uji koneksi** meminta konfirmasi sebelum mengirim kunci ke `GET <Base URL>/models`. Daftar model yang terbuka untuk umum dapat merespons tanpa memvalidasi kunci. Periksa kebijakan privasi layanan sebelum menggunakannya.
+
+Setiap Base URL memiliki kunci terpisah, termasuk jika alamatnya sama dengan layanan bawaan. Untuk mengganti alamat, hapus penyedia dan daftarkan lagi. **Hapus kunci** mempertahankan konfigurasi. **Hapus penyedia** menghapus konfigurasi beserta kunci lokalnya.
 - Pilih buffer pemutar Hemat (8 MiB), Seimbang (16 MiB) atau Lancar (32 MiB). Perubahan berlaku saat editor dibuka kembali.
 - Simpan preferensi resolusi, batas FPS dan bitrate untuk ekspor Android.
 - Buka Penyimpanan untuk melihat jumlah proyek, ukuran salinan impor, cache pemutar dan ruang kosong. Mengosongkan unduhan demo tidak menghapus proyek, suka atau favorit.
@@ -133,7 +142,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Kunci pribadi dan uji koneksi empat penyedia di Android | Pemilihan model, transkripsi dan rekomendasi momen opsional |
+| AI | Kunci pribadi dan uji koneksi empat penyedia bawaan serta penyedia kustom di Android | Pemilihan model, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |

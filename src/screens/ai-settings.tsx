@@ -1,10 +1,18 @@
 import { requireOptionalNativeModule } from "expo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import Storage from "expo-sqlite/kv-store";
+import {
+  customId,
+  customProvider,
+  readCustom,
+  type CustomProvider,
+} from "../custom-ai";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { Button, useAppearance } from "./ui";
 
-const providers = {
+const storageKey = "ai-custom-providers-v1";
+const builtins = {
   openrouter: [
     "OpenRouter",
     "openrouter.ai",
@@ -18,7 +26,7 @@ const providers = {
   ],
   openai: ["OpenAI", "api.openai.com", "Uji akses daftar model OpenAI."],
 } as const;
-type Id = keyof typeof providers;
+type Id = string;
 type Status = "empty" | "saved" | "locked";
 const messages = {
   verified: "Koneksi berhasil. Akses ke setiap model dapat berbeda.",
@@ -35,6 +43,7 @@ const messages = {
 };
 type Result = keyof typeof messages;
 const native = requireOptionalNativeModule<{
+  customStatus?: (id: string) => Promise<Status | "invalid">;
   statuses: () => Promise<Record<Id, Status>>;
   prompt: (id: Id, dark: boolean) => Promise<"saved" | "cancelled" | "failed">;
   check: (id: Id) => Promise<Result>;
@@ -43,6 +52,20 @@ const native = requireOptionalNativeModule<{
 
 export function AiSettings() {
   const { s, scheme, colors } = useAppearance();
+  const [custom, setCustom] = useState<CustomProvider[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [newName, setName] = useState("");
+  const [base, setBase] = useState("");
+  const [formError, setFormError] = useState("");
+  const providers: Record<string, readonly [string, string, string]> = {
+    ...builtins,
+  };
+  for (const item of custom)
+    providers[customId(item)] = [
+      item.name,
+      item.base + "/models",
+      "Penyedia kustom kompatibel OpenAI.",
+    ];
   const [states, setStates] = useState<Partial<Record<Id, Status>>>({});
   const [checks, setChecks] = useState<Partial<Record<Id, Result>>>({});
   const [selected, select] = useState<Id>();
@@ -64,7 +87,18 @@ export function AiSettings() {
     }
   }
   async function refresh() {
-    if (native) setStates(await native.statuses());
+    if (!native) return;
+    const next = await native.statuses();
+    if (native.customStatus) {
+      const list = readCustom(Storage.getItemSync(storageKey));
+      for (const item of list) {
+        const id = customId(item);
+        const status = await native.customStatus(id);
+        next[id] = status === "invalid" ? "locked" : status;
+      }
+      setCustom(list);
+    }
+    setStates(next);
   }
   useEffect(() => {
     void run("Memeriksa perangkat…", refresh);
@@ -77,6 +111,66 @@ export function AiSettings() {
       </Text>
     );
   const service = native;
+  function addCustom() {
+    void run("Memeriksa alamat…", async () => {
+      const parsed = customProvider.safeParse({ name: newName, base });
+      if (!parsed.success || !service.customStatus) {
+        setFormError(
+          "Periksa nama dan Base URL HTTPS tanpa kunci, parameter atau fragmen.",
+        );
+        return;
+      }
+      const item = parsed.data,
+        id = customId(item);
+      if (
+        providers[id] ||
+        Object.values(providers).some(
+          ([name]) => name.toLowerCase() === item.name.toLowerCase(),
+        )
+      ) {
+        setFormError("Nama atau alamat sudah digunakan.");
+        return;
+      }
+      if ((await service.customStatus(id)) === "invalid") {
+        setFormError(
+          "Gunakan Base URL HTTPS layanan, tanpa /models atau /chat/completions.",
+        );
+        return;
+      }
+      Storage.setItemSync(storageKey, JSON.stringify([...custom, item]));
+      await refresh();
+      setAdding(false);
+      setBase("");
+      setName("");
+      setFormError("");
+      select(id);
+    });
+  }
+  function removeCustom(id: Id) {
+    Alert.alert(
+      "Hapus penyedia kustom?",
+      providers[id][0] +
+        " beserta kunci lokalnya akan dihapus. Kunci di akun penyedia tetap berlaku.",
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: "Hapus",
+          style: "destructive",
+          onPress: () =>
+            void run("Menghapus…", async () => {
+              await service.remove(id);
+              Storage.setItemSync(
+                storageKey,
+                JSON.stringify(custom.filter((item) => customId(item) !== id)),
+              );
+              setChecks((old) => ({ ...old, [id]: undefined }));
+              select(undefined);
+              await refresh();
+            }),
+        },
+      ],
+    );
+  }
   function change(id: Id, remove = false) {
     void run(remove ? "Menghapus…" : "Menunggu penyimpanan…", async () => {
       if (remove) await service.remove(id);
@@ -105,6 +199,7 @@ export function AiSettings() {
       </Text>
       {(Object.keys(providers) as Id[]).map((id) => {
         const [name, host, detail] = providers[id];
+        const isCustom = id.startsWith("custom:");
         const state = states[id],
           result = checks[id],
           open = selected === id;
@@ -149,7 +244,10 @@ export function AiSettings() {
               />
               <View style={{ flex: 1 }}>
                 <Text style={s.label}>{name}</Text>
-                <Text style={s.hint}>{status}</Text>
+                <Text style={s.hint}>
+                  {isCustom ? "Kustom · " : ""}
+                  {status}
+                </Text>
               </View>
               <Ionicons
                 name={open ? "chevron-up" : "chevron-down"}
@@ -169,7 +267,20 @@ export function AiSettings() {
                     active
                     icon="pulse-outline"
                     disabled={!!busy}
-                    onPress={() => test(id)}
+                    onPress={() =>
+                      isCustom
+                        ? Alert.alert(
+                            "Uji koneksi kustom?",
+                            "Kunci akan dikirim ke " +
+                              host +
+                              ". Lanjutkan hanya jika kamu memercayai layanan ini.",
+                            [
+                              { text: "Batal", style: "cancel" },
+                              { text: "Uji", onPress: () => test(id) },
+                            ],
+                          )
+                        : test(id)
+                    }
                   />
                 )}
                 {!!result && (
@@ -177,7 +288,9 @@ export function AiSettings() {
                     accessibilityLiveRegion="polite"
                     style={result === "verified" ? s.hint : s.error}
                   >
-                    {messages[result]}
+                    {isCustom && result === "verified"
+                      ? "Daftar model dapat diakses. Sebagian layanan mengizinkan akses ini tanpa memvalidasi kunci."
+                      : messages[result]}
                   </Text>
                 )}
                 <View style={[s.row, { flexWrap: "wrap" }]}>
@@ -191,7 +304,7 @@ export function AiSettings() {
                   )}
                   {(saved || locked) && (
                     <Button
-                      label="Hapus"
+                      label={isCustom ? "Hapus kunci" : "Hapus"}
                       icon="trash-outline"
                       disabled={!!busy}
                       onPress={() =>
@@ -211,11 +324,90 @@ export function AiSettings() {
                     />
                   )}
                 </View>
+                {isCustom && (
+                  <Button
+                    icon="trash-outline"
+                    label="Hapus penyedia"
+                    disabled={!!busy}
+                    onPress={() => removeCustom(id)}
+                  />
+                )}
               </>
             )}
           </View>
         );
       })}
+      {service.customStatus ? (
+        adding ? (
+          <>
+            <Text style={s.label}>Penyedia kustom</Text>
+            <Text style={s.hint}>
+              Gunakan layanan kompatibel OpenAI dengan autentikasi Bearer dan
+              HTTPS. Nama dan alamat disimpan lokal tanpa enkripsi. Jangan
+              masukkan kunci di sini.
+            </Text>
+            <TextInput
+              style={s.input}
+              accessibilityLabel="Nama penyedia"
+              placeholder="Nama penyedia"
+              placeholderTextColor={colors.muted}
+              maxLength={40}
+              value={newName}
+              onChangeText={setName}
+              editable={!busy}
+            />
+            <TextInput
+              style={s.input}
+              accessibilityLabel="Base URL"
+              placeholder="https://api.example.com/v1"
+              placeholderTextColor={colors.muted}
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={base}
+              onChangeText={setBase}
+              editable={!busy}
+            />
+            <Text style={s.hint}>
+              Ngeklip menambahkan /models saat pengujian. Gunakan dialog Tambah
+              kunci setelah menyimpan penyedia.
+            </Text>
+            {!!formError && <Text style={s.error}>{formError}</Text>}
+            <View style={[s.row, { flexWrap: "wrap" }]}>
+              <Button
+                label="Batal"
+                disabled={!!busy}
+                onPress={() => {
+                  setAdding(false);
+                  setFormError("");
+                  setBase("");
+                  setName("");
+                }}
+              />
+              <Button
+                label="Simpan penyedia"
+                active
+                disabled={!!busy || !base.trim() || !newName.trim()}
+                onPress={addCustom}
+              />
+            </View>
+          </>
+        ) : (
+          <Button
+            label="Tambah penyedia kustom"
+            icon="add"
+            disabled={!!busy}
+            onPress={() => {
+              select(undefined);
+              setAdding(true);
+            }}
+          />
+        )
+      ) : (
+        <Text style={s.hint}>
+          Perbarui APK untuk menambahkan penyedia kustom.
+        </Text>
+      )}
       {!!busy && (
         <Text style={s.hint} accessibilityLiveRegion="polite">
           {busy}

@@ -5,7 +5,7 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import org.json.JSONObject
 
-// No arbitrary host, URL, request body, provider response or exception crosses the bridge.
+// The endpoint and credential alias come from the same validated provider.
 internal fun testEndpoint(provider: AiProvider, token: ByteArray): String {
   return try {
     val connection = URL(provider.checkUrl).openConnection() as HttpsURLConnection

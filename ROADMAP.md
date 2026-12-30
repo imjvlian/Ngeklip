@@ -250,6 +250,13 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Uji penolakan kunci dummy di Groq, Google Gemini dan OpenAI. Setelah dihapus, keempat penyedia kembali ke status Belum diatur dan berkas kredensial uji tidak tersisa.
 - [ ] Uji autentikasi berhasil dengan akun uji yang diizinkan dan izin terbatas. Uji pemulihan saat kunci Keystore tidak tersedia dan audit lalu lintas serta penyimpanan build rilis.
 
+### Tahap 20A · Penyedia kustom
+
+- [x] Daftarkan beberapa layanan kompatibel OpenAI dengan nama dan Base URL HTTPS. Simpan metadata lokal terpisah dari kunci terenkripsi.
+- [x] Konfirmasi tujuan sebelum mengirim kunci Bearer ke daftar model. Pisahkan kunci per alamat dan dari semua penyedia bawaan. Sediakan hapus kunci dan hapus penyedia.
+- [x] Uji di OPPO CPH2387 dengan alamat OpenAI sebagai penyedia kustom. Kunci dummy ditolak, konfigurasi bawaan tidak berubah, dan penghapusan penyedia membersihkan berkas kunci uji.
+- [ ] Verifikasi respons sukses layanan pihak ketiga. Bedakan akses daftar model publik dari autentikasi untuk pemrosesan.
+
 ### Tahap 20B dan lanjutan · Model dan pemrosesan AI
 
 - [ ] Integrasikan minimal dua penyedia melalui adapter BYOK untuk pemrosesan. Prioritaskan Groq untuk transkrip bertiming dan OpenRouter untuk analisis momen. Izinkan pemilihan penyedia dan model terpisah untuk kedua tugas.

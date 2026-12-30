@@ -29,6 +29,11 @@ class AiCredentialsModule : Module() {
         AiProvider.values().associate { it.id to AiVault(context, it).status() }
       }
     }
+    AsyncFunction("customStatus") { id: String ->
+      val provider = AiProvider.find(id)
+      if (!id.startsWith("custom:") || provider == null) "invalid"
+      else AiVault(requireNotNull(appContext.reactContext), provider).status()
+    }
     AsyncFunction("check") Coroutine { id: String ->
       val context = requireNotNull(appContext.reactContext)
       withContext(Dispatchers.IO) {
@@ -73,7 +78,10 @@ class AiCredentialsModule : Module() {
     val margin = (24 * activity.resources.displayMetrics.density).toInt()
     var submitted = false
     val prompt = builder.setTitle(provider.label)
-      .setMessage("Masukkan kunci pribadi untuk " + provider.label +
+      .setMessage(if (provider.id.startsWith("custom:"))
+        "Tujuan uji koneksi\n" + provider.checkUrl +
+          "\n\nGunakan hanya kunci khusus layanan ini. Periksa alamat sebelum menyimpan."
+        else "Masukkan kunci pribadi untuk " + provider.label +
         ". Kunci disimpan terenkripsi di perangkat ini. Uji koneksi dilakukan terpisah.")
       .setNegativeButton("Batal", null)
       .setPositiveButton("Simpan", null)
