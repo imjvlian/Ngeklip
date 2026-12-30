@@ -26,6 +26,7 @@ import {
   type ResumePoint,
   importMoments,
   FlowError,
+  LimitError,
   type LinkResult,
 } from "../youtube-ai";
 import { clipErrors, type Result } from "../youtube-clips";
@@ -61,6 +62,7 @@ function preferences() {
   }
 }
 function problem(e: unknown) {
+  if (e instanceof LimitError) return e.description;
   if (e instanceof FlowError) {
     const code = e.message;
     if (code === "cancelled")
@@ -124,6 +126,19 @@ export function YoutubeAiPanel({
   const [result, setResult] = useState<LinkResult>();
   const [selected, select] = useState<number[]>([]);
   const [progress, show] = useState("");
+  const [retryAt, setRetryAt] = useState(0);
+  const [remaining, setRemaining] = useState(0);
+  useEffect(() => {
+    if (!retryAt) return;
+    function update() {
+      const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) setRetryAt(0);
+    }
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [retryAt]);
   const [error, report] = useState("");
   const [count, setCount] = useState(0);
   const current = useRef("");
@@ -157,6 +172,7 @@ export function YoutubeAiPanel({
       current.current ||
       progress ||
       !approved ||
+      retryAt > Date.now() ||
       invalid ||
       !native?.youtubeSignals ||
       !native.youtubeSectionAudio ||
@@ -280,6 +296,8 @@ export function YoutubeAiPanel({
               " ditolak (402). Periksa kuota atau pilih model Gratis.",
           );
         else report(problem(active() ? e : new FlowError("cancelled")));
+        if (active() && e instanceof LimitError && e.retrySeconds > 0)
+          setRetryAt(Date.now() + 1000 * e.retrySeconds);
         if (!result) approve(false);
       }
     } finally {
@@ -648,9 +666,13 @@ export function YoutubeAiPanel({
           <Button
             active
             label={
-              resume.current ? "Setuju dan lanjutkan" : "Setuju dan analisis"
+              remaining > 0
+                ? "Coba lagi dalam " + remaining + " dtk"
+                : resume.current
+                  ? "Setuju dan lanjutkan"
+                  : "Setuju dan analisis"
             }
-            disabled={!approved || invalid}
+            disabled={!approved || invalid || remaining > 0}
             onPress={() => void run()}
           />
         </>

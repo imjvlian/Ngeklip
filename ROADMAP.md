@@ -283,7 +283,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 - [x] Ekstrak audio asli MP4 lokal di Android per bagian hingga 60 detik, mengikuti rentang utama dan klip tambahan. Jangan sertakan video, musik tambahan, PiP atau rekaman terpisah.
 - [x] Periksa ulang model sebelum meminta persetujuan. Tampilkan alamat tujuan, durasi, jumlah bagian, peringatan untuk sumber bisu, tarif bila tersedia dan penerusan audio oleh OpenRouter.
-- [x] Sediakan permintaan transkripsi dengan kunci lokal untuk Groq, OpenAI, OpenRouter, Gemini Transcribe 1 dan layanan kompatibel. Batasi upaya ulang HTTP 429, tolak pengalihan dan sediakan pembatalan.
+- [x] Sediakan permintaan transkripsi dengan kunci lokal untuk Groq, OpenAI, OpenRouter, Gemini Transcribe 1 dan layanan kompatibel. Hentikan pengulangan otomatis HTTP 429, tolak pengalihan dan sediakan pembatalan.
 - [x] Validasi waktu per kata atau segmen, sesuaikan dengan timeline dan kecepatan, simpan transkrip beserta asal model di proyek dan sediakan navigasi melalui teks. Tandai perubahan timeline.
 - [x] Uji lokal di OPPO CPH2387 menggunakan MP4 sintetis 68 detik, 64 detik terpilih, tiga bagian dan kecepatan 2×. Respons simulasi ketiga mengarah ke 31.060 ms. Uji pembatalan sebelum dan sesudah persetujuan, tanpa mengunggah audio.
 - [x] Periksa katalog publik OpenCode Console lewat Base URL kompatibel OpenAI. Whisper Large v3 Turbo tercantum dengan dukungan WAV.
@@ -355,6 +355,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] 21D · Aktifkan pengambilan rentang manual dan analisis AI di build Android debug dan rilis tanpa server Ngeklip. Pengguna menyatakan izin untuk setiap sumber. Kunci AI tetap di perangkat.
 - [x] Verifikasi APK rilis ARM64 lokal dengan tanda tangan debug. Checksum yt-dlp sesuai versi yang dikunci, Python dan FFmpeg tersedia, dan ekstraksi pustaka native aktif.
 - [ ] Uji kuota, batas permintaan dan pembersihan otomatis setelah kegagalan di APK rilis.
+
+- [x] Bedakan batas penyedia, kapasitas bersama dan kuota akun saat HTTP 429 jika penyedia memberi rincian. Tampilkan tahap serta waktu tunggu untuk melanjutkan analisis YouTube. Jangan simpan isi respons error.
+- [x] Uji satu permintaan sintetis di OPPO CPH2387 melalui Intellect 4 Free. OpenRouter melaporkan pembatasan kapasitas bersama penyedia model.
 
 ## Analisis YouTube · Caption dan Most Replayed
 

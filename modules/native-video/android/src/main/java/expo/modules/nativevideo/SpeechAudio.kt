@@ -8,7 +8,9 @@ import android.media.MediaFormat
 import java.io.File
 import java.nio.ByteOrder
 
-internal class SpeechFailure(val code: String) : Exception()
+internal class SpeechFailure(val code: String, val details: Map<String,Any> = emptyMap()) : Exception() {
+  fun result() = mapOf<String,Any>("status" to code) + details
+}
 
 // Only the selected interval of a private MP4 is decoded. Samples outside it never enter the WAV.
 internal fun speechAudio(context: Context, source: String, start: Long, end: Long,

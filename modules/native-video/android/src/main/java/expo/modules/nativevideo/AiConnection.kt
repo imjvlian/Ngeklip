@@ -36,6 +36,7 @@ private class ProviderRequest(
         connection.setRequestProperty(provider.header, prefix + secret)
       }
       val code = connection.responseCode
+      if (code == 429) throw rateFailure(connection)
       if (code != 200) throw HttpFailure(checkStatus(code))
       return connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
         val buffer = CharArray(4096)
@@ -76,6 +77,7 @@ internal fun parseProviderJson(raw: String): JSONObject {
 }
 
 private fun failureStatus(error: Exception) = when (error) {
+  is SpeechFailure -> error.code
   is HttpFailure -> error.status
   is SocketTimeoutException -> "timeout"
   is java.io.IOException -> "network"
@@ -87,6 +89,8 @@ internal fun fetchCatalog(provider: AiProvider, task: String, token: ByteArray):
     val secret = String(token, Charsets.US_ASCII)
     val request = ProviderRequest(provider, secret, 4 * 1024 * 1024)
     collectCatalog(provider, task, secret, request::get)
+  } catch (error: SpeechFailure) {
+    catalogResult(error.code) + error.details
   } catch (error: Exception) {
     catalogResult(failureStatus(error))
   }

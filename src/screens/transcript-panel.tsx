@@ -1,3 +1,4 @@
+import { limitMessage } from "../ai-limit";
 import { openCodeId, usesAudioChat, audioNotice } from "../ai-models";
 import { SubtitleControls } from "./subtitle-controls";
 import { api, errors, accountModels } from "../ai-client";
@@ -104,16 +105,18 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
       stop();
     };
   }, []);
-  function fail(id: string, code: string) {
+  function fail(id: string, code: string, detail?: string) {
     if (current.current !== id) return;
     current.current = "";
     setStage("idle");
     setError(
-      code === "credit"
-        ? "Transkripsi · " +
+      detail
+        ? detail
+        : code === "credit"
+          ? "Transkripsi · " +
             choice?.model +
             " meminta kredit (402). Tarif analisis teks terpisah."
-        : (errors[code] ??
+          : (errors[code] ??
             "Transkripsi belum berhasil. Periksa penyedia dan coba lagi."),
     );
   }
@@ -134,7 +137,14 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
       if (state !== "saved") return fail(id, "locked");
       const result = await accountModels(provider, "transcription");
       if (current.current !== id) return;
-      if (result.status !== "ok") return fail(id, result.status);
+      if (result.status !== "ok")
+        return fail(
+          id,
+          result.status,
+          result.status === "limited"
+            ? limitMessage(result, "Katalog model")
+            : undefined,
+        );
       const entry = result.models.find(
         (m) => m.id === choice.model && m.route === choice.route,
       );
@@ -205,7 +215,14 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         );
         if (current.current !== id) return;
         if (response.status === "silent") continue;
-        if (response.status !== "ok") return fail(id, response.status);
+        if (response.status !== "ok")
+          return fail(
+            id,
+            response.status,
+            response.status === "limited"
+              ? limitMessage(response, "Transkripsi audio")
+              : undefined,
+          );
         const batch = timedCues(part, response.rows);
         if (batch.length) kinds.add(response.timing);
         budget += JSON.stringify(batch).length;

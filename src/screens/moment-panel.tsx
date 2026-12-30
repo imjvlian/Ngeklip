@@ -1,3 +1,4 @@
+import { limitMessage } from "../ai-limit";
 import { openCodeId } from "../ai-models";
 import { MomentOptions } from "./youtube-analysis-ui";
 import { CreateClips } from "./create-clips";
@@ -142,6 +143,8 @@ export function MomentPanel({
       if (status !== "saved") return fail("locked");
       const result = await accountModels(provider, "analysis");
       if (job.current !== id) return;
+      if (result.status === "limited")
+        return close(limitMessage(result, "Katalog model"));
       if (result.status !== "ok") return fail(result.status);
       const model = result.models.find(
         (m) => m.id === choice.model && m.route === choice.route,
@@ -204,6 +207,8 @@ export function MomentPanel({
           }),
         );
         if (job.current !== id) return;
+        if (result.status === "limited")
+          return close(limitMessage(result, "Analisis momen"));
         if (result.status !== "ok") return fail(result.status);
         candidates.push(
           ...decodeMoments(batch, result.rows, transcript.duration),

@@ -70,66 +70,54 @@ internal class SpeechJob(val id: String) {
            parse: (JSONObject) -> Map<String, Any>): Map<String, Any> {
     val gemini = provider == AiProvider.GEMINI
     try {
-      for (attempt in 0..2) {
+      checkActive()
+      val connection = URL(endpoint).openConnection() as HttpsURLConnection
+      active = connection
+      try {
+        connection.instanceFollowRedirects = false
+        connection.useCaches = false
+        connection.connectTimeout = 12000
+        connection.readTimeout = 90000
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.setRequestProperty(provider.header, if(gemini) secret else "Bearer $secret")
+        connection.setRequestProperty("Content-Type",contentType)
+        connection.setRequestProperty("Cache-Control","no-store")
+        connection.setFixedLengthStreamingMode(head.size + body.size + tail.size)
         checkActive()
-        val connection = URL(endpoint).openConnection() as HttpsURLConnection
-        active = connection
-        try {
-          connection.instanceFollowRedirects = false
-          connection.useCaches = false
-          connection.connectTimeout = 12000
-          connection.readTimeout = 90000
-          connection.requestMethod = "POST"
-          connection.doOutput = true
-          connection.setRequestProperty(provider.header, if(gemini) secret else "Bearer $secret")
-          connection.setRequestProperty("Content-Type",contentType)
-          connection.setRequestProperty("Cache-Control","no-store")
-          connection.setFixedLengthStreamingMode(head.size + body.size + tail.size)
-          checkActive()
-          connection.outputStream.use {
-            it.write(head)
-            var offset = 0
-            while (offset < body.size) {
-              checkActive()
-              val size = minOf(32768, body.size-offset)
-              it.write(body,offset,size)
-              offset += size
-            }
-            it.write(tail)
+        connection.outputStream.use {
+          it.write(head)
+          var offset = 0
+          while (offset < body.size) {
+            checkActive()
+            val size = minOf(32768, body.size-offset)
+            it.write(body,offset,size)
+            offset += size
           }
-          val code = connection.responseCode
-          if (code == 429 && attempt < 2) {
-            val delay = connection.getHeaderField("Retry-After")?.toIntOrNull() ?: (1 shl attempt)
-            if (delay !in 0..15) throw SpeechFailure("limited")
-            connection.disconnect()
-            repeat(maxOf(delay,1 shl attempt)*10) {
-              checkActive()
-              Thread.sleep(100)
-            }
-            continue
-          }
-          if (code != 200) throw SpeechFailure(checkStatus(code))
-          val response = connection.inputStream.bufferedReader().use { reader ->
-            val text = StringBuilder()
-            val buffer = CharArray(4096)
-            while(true) {
-              checkActive()
-              val size = reader.read(buffer)
-              if(size < 0) break
-              if (text.length + size > 1048576) throw SpeechFailure("response")
-              text.append(buffer,0,size)
-            }
-            text.toString()
-          }
-          checkActive()
-          return try { parse(parseProviderJson(response)) }
-            catch (_: Exception) { throw SpeechFailure("response") }
-        } finally {
-          active = null
-          connection.disconnect()
+          it.write(tail)
         }
+        val code = connection.responseCode
+        if (code == 429) throw rateFailure(connection)
+        if (code != 200) throw SpeechFailure(checkStatus(code))
+        val response = connection.inputStream.bufferedReader().use { reader ->
+          val text = StringBuilder()
+          val buffer = CharArray(4096)
+          while(true) {
+            checkActive()
+            val size = reader.read(buffer)
+            if(size < 0) break
+            if (text.length + size > 1048576) throw SpeechFailure("response")
+            text.append(buffer,0,size)
+          }
+          text.toString()
+        }
+        checkActive()
+        return try { parse(parseProviderJson(response)) }
+          catch (_: Exception) { throw SpeechFailure("response") }
+      } finally {
+        active = null
+        connection.disconnect()
       }
-      throw SpeechFailure("limited")
     } catch (_: SocketTimeoutException) { throw SpeechFailure("timeout") }
       catch (_: java.io.IOException) { throw SpeechFailure("network") }
   }

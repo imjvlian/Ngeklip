@@ -1,3 +1,4 @@
+import { limitMessage, type LimitInfo } from "../ai-limit";
 import { ModelSettings } from "./model-settings";
 import {
   forgetProvider,
@@ -79,10 +80,7 @@ const messages = {
 type Result = keyof typeof messages;
 const native = requireOptionalNativeModule<{
   workspaceCatalog?: boolean;
-  models?: (
-    id: string,
-    task: Task,
-  ) => Promise<{ status: string; models: Model[] }>;
+  models?: (id: string, task: Task) => Promise<LimitInfo & { models: Model[] }>;
   customStatus?: (id: string) => Promise<Status | "invalid">;
   statuses: () => Promise<Record<Id, Status>>;
   prompt: (id: Id, dark: boolean) => Promise<"saved" | "cancelled" | "failed">;
@@ -211,6 +209,8 @@ export function AiSettings() {
       throw new Error("Perbarui APK untuk membaca katalog workspace.");
     const response = await service.models(id, task).catch(() => null);
     if (!response) throw new Error("Katalog tidak dapat dimuat. Coba lagi.");
+    if (response.status === "limited")
+      throw new Error(limitMessage(response, "Katalog model"));
     if (response.status !== "ok") {
       if (response.status === "denied" && id === openCodeId)
         throw new Error(

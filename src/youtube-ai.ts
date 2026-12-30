@@ -1,3 +1,4 @@
+import { limitMessage, type LimitInfo } from "./ai-limit.ts";
 import {
   estimateCost,
   describeModel,
@@ -45,18 +46,24 @@ export type AnalysisPlan = {
   target: number;
   limit: number;
 };
-type Reply = { status: string; rows?: unknown; timing?: "word" | "segment" };
+type Reply = LimitInfo & { rows?: unknown; timing?: "word" | "segment" };
 type Client = {
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;
-  models: (
-    id: string,
-    task: Task,
-  ) => Promise<{ status: string; models: Model[] }>;
+  models: (id: string, task: Task) => Promise<LimitInfo & { models: Model[] }>;
   transcribe: (spec: string) => Promise<Reply>;
   analyzeMoments: (spec: string) => Promise<Reply>;
 };
 export class FlowError extends Error {}
+export class LimitError extends FlowError {
+  readonly description: string;
+  readonly retrySeconds: number;
+  constructor(reply: LimitInfo, stage: string) {
+    super("limited");
+    this.description = limitMessage(reply, stage);
+    this.retrySeconds = reply.retrySeconds ?? 0;
+  }
+}
 export type Estimate = { speech: number | null; analysis: number | null };
 export function sampleEstimate(
   transcription: ModelChoice | undefined,
@@ -138,6 +145,8 @@ export async function analyzeLink(
     if (status !== "saved") throw new FlowError("locked");
     const result = await client.models(provider, task);
     check();
+    if (result.status === "limited")
+      throw new LimitError(result, "Katalog model");
     if (result.status !== "ok") throw new FlowError(result.status);
     const entry = result.models.find(
       (m) => m.id === model && m.route === choice.route,
@@ -279,6 +288,11 @@ export async function analyzeLink(
           }),
         );
         check();
+        if (result.status === "limited")
+          throw new LimitError(
+            result,
+            "Transkripsi audio " + (i + 1) + "/" + parts.length,
+          );
         if (result.status === "credit") throw new FlowError("speechCredit");
         if (result.status === "silent") continue;
         if (result.status !== "ok") throw new FlowError(result.status);
@@ -345,6 +359,11 @@ export async function analyzeLink(
       }),
     );
     check();
+    if (result.status === "limited")
+      throw new LimitError(
+        result,
+        "Analisis momen " + (i + 1) + "/" + batches.length,
+      );
     if (result.status === "credit") throw new FlowError("analysisCredit");
     if (result.status !== "ok") throw new FlowError(result.status);
     candidates.push(...decodeMoments(batch, result.rows, duration));

@@ -485,3 +485,42 @@ test("changing the caption range invalidates the analysis checkpoint", async () 
   assert.equal(probes, 2);
   assert.equal(result.items[0].start, 7000);
 });
+
+test("a shared upstream 429 reports the failed batch, preserves progress and stops after one request", async () => {
+  const { job, client, run } = setup();
+  let requests = 0,
+    saved;
+  job.checkpoint = (p) => {
+    saved = p;
+  };
+  client.analyzeMoments = async () => {
+    requests++;
+    return { status: "limited", limitKind: "shared", retrySeconds: 1 };
+  };
+  await assert.rejects(
+    run(),
+    (e) =>
+      e.message === "limited" &&
+      /Analisis momen 1\/1.*429.*Kapasitas bersama.*1 detik/.test(
+        e.description,
+      ),
+  );
+  assert.equal(requests, 1);
+  assert.equal(saved.completed, 0);
+  assert.ok(saved.transcript.cues.length > 0);
+});
+test("a catalog 429 never starts audio or echoes provider content", async () => {
+  const { client, run, calls } = setup();
+  client.models = async () => ({
+    status: "limited",
+    limitKind: "private-text",
+    models: [],
+  });
+  await assert.rejects(
+    run(),
+    (e) =>
+      e.description.includes("Katalog model") &&
+      !e.description.includes("private-text"),
+  );
+  assert.ok(!calls.includes("audio"));
+});

@@ -69,7 +69,7 @@ class AiCredentialsModule : Module() {
           val protocol = spec.optString("protocol", "")
           require(spec.getString("destination") == momentEndpoint(provider, model, protocol, route))
           AiVault(context, provider).analyze(job, model, spec.getString("prompt"), protocol, route, spec.optBoolean("freeOnly"))
-        } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
+        } catch (e: SpeechFailure) { e.result() }
           catch (_: Exception) { mapOf<String,Any>("status" to "failed") }
           finally { speech.compareAndSet(job, null) }
       }
@@ -94,7 +94,7 @@ class AiCredentialsModule : Module() {
             job.checkActive()
             AiVault(context,provider).transcribe(job,spec.getString("model"),spec.getString("timing"),wav,route,chat)
           } finally { wav.fill(0) }
-        } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
+        } catch (e: SpeechFailure) { e.result() }
           catch (_: Exception) { mapOf<String,Any>("status" to "decode") }
           finally { speech.compareAndSet(job,null) }
       }

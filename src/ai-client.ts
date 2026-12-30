@@ -1,19 +1,15 @@
+import type { LimitInfo } from "./ai-limit";
 import { requireOptionalNativeModule } from "expo";
 import { openCodeId, type Model } from "./ai-models";
 export const api = requireOptionalNativeModule<{
   workspaceCatalog?: boolean;
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;
-  models: (
-    id: string,
-    job: string,
-  ) => Promise<{ status: string; models: Model[] }>;
-  analyzeMoments?: (
-    spec: string,
-  ) => Promise<{ status: string; rows?: unknown }>;
+  models: (id: string, job: string) => Promise<LimitInfo & { models: Model[] }>;
+  analyzeMoments?: (spec: string) => Promise<LimitInfo & { rows?: unknown }>;
   transcribe?: (
     spec: string,
-  ) => Promise<{ status: string; rows?: unknown; timing?: "word" | "segment" }>;
+  ) => Promise<LimitInfo & { rows?: unknown; timing?: "word" | "segment" }>;
   cancelSpeech: (id: string) => Promise<boolean>;
 }>("AiCredentials");
 export async function accountModels(provider: string, task: string) {
