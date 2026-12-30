@@ -251,7 +251,7 @@ export function YoutubeAiPanel({
         </>
       ) : !native?.youtubeAudio || !api?.transcribe || !api.analyzeMoments ? (
         <Text style={s.hint}>
-          Perbarui APK debug Ngeklip untuk analisis tautan.
+          Perbarui Ngeklip untuk Android untuk analisis tautan.
         </Text>
       ) : !transcription || !analysis || !momentDestination(analysis) ? (
         <Text style={s.hint}>

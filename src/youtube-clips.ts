@@ -2,7 +2,7 @@ import { initialStyle, localSource, projectSchema } from "./clip.ts";
 import { validateRanges, vodReference, type LocalSelection } from "./vod.ts";
 
 export const clipErrors = {
-  disabled: "Perbarui APK debug untuk menggunakan yt-dlp.",
+  disabled: "Perbarui aplikasi Android untuk menggunakan yt-dlp.",
   limited: "Pilih maksimal 13 rentang, masing-masing hingga 5 menit.",
   invalid: "Periksa ID dan waktu klip.",
   login: "YouTube meminta login. Pengambilan tanpa akun tidak tersedia.",

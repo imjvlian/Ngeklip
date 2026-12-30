@@ -335,16 +335,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Buat parser URL, adapter penyedia, metadata yang diizinkan, pemilih rentang dan tes dengan penyedia simulasi.
 - [x] Minta pengguna memilih waktu sebelum pengambilan media. Jelaskan jika sumber atau kemampuan penyedia tidak tersedia.
 - [x] Simpan ID dan tautan standar di proyek lokal. Uji OPPO CPH2387 dengan metadata publik YouTube, lalu gunakan dua rentang Senja lokal untuk memeriksa editor dan SQLite sementara (3,00 detik).
-- [x] 21B · Tambahkan yt-dlp dan FFmpeg pada APK debug untuk mengambil rentang publik langsung dari HP, dengan konfirmasi pengguna, pembatalan dan validasi durasi. Build rilis tidak menyertakan dependensi ini.
+- [x] 21B · Gunakan yt-dlp dan FFmpeg untuk mengambil rentang publik langsung dari HP, dengan konfirmasi pengguna, pembatalan dan validasi durasi.
 - [x] Uji parameter waktu, batas 5 menit, pembersihan hasil parsial dan penyusunan beberapa klip sebagai sumber lokal dengan respons simulasi.
 - [x] Uji langsung OPPO CPH2387 memakai yt-dlp 2026.12.12 tanpa cookie pada Big Buck Bunny dari Blender. Permintaan 00:30–00:33 menghasilkan MP4 3.021 ms (1.172.946 byte). File uji dihapus. Pengambilan awal melebihi satu menit.
-- [x] 21C · APK debug menerima tautan, meminta pernyataan izin klip dan pengiriman data, lalu mentranskripsi audio sementara dan menganalisis momen. Impor hasil terpilih sebagai proyek terpisah dengan subtitle yang bisa diedit.
+- [x] 21C · Aplikasi menerima tautan, meminta pernyataan izin klip dan pengiriman data, lalu mentranskripsi audio sementara dan menganalisis momen. Impor hasil terpilih sebagai proyek terpisah dengan subtitle yang bisa diedit.
 - [x] Uji simulasi OPPO CPH2387 dengan aset Senja dan SQLite sementara. Sebelum persetujuan tercatat nol panggilan simulasi dan nol proyek. Setelah impor, satu proyek berdurasi 1.900 ms memuat subtitle serta skor 91.
 - [ ] Uji gabungan audio dari YouTube, dua model nyata dan pemutaran hasil impor dengan sumber serta akun yang diizinkan.
-- [ ] Siapkan otorisasi sisi server dan pemeriksaan kapabilitas yang terikat video, pengguna, pekerjaan dan rentang.
-- [ ] Aktifkan pengambilan di produksi hanya setelah izin terdokumentasi dan verifikasi teknis. Fitur dinonaktifkan secara default.
-- [ ] Ambil rentang yang disetujui beserta dependensi dekode, potong ke waktu pilihan dan teruskan ke editor serta renderer yang sama.
-- [ ] Simpan kredensial penyedia di server. Uji kuota, batas permintaan, masa berlaku dan pembersihan otomatis setelah kegagalan.
+- [x] 21D · Aktifkan pengambilan rentang manual dan analisis AI di build Android debug dan rilis tanpa server Ngeklip. Pengguna menyatakan izin untuk setiap sumber. Kunci AI tetap di perangkat.
+- [x] Verifikasi APK rilis ARM64 lokal dengan tanda tangan debug. Checksum yt-dlp sesuai versi yang dikunci, Python dan FFmpeg tersedia, dan ekstraksi pustaka native aktif.
+- [ ] Uji kuota, batas permintaan dan pembersihan otomatis setelah kegagalan di APK rilis.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

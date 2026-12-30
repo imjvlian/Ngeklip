@@ -8,8 +8,8 @@ android {
   namespace 'expo.modules.nativevideo'
 }
 dependencies {
-  debugImplementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
-  debugImplementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
+  implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
+  implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
   implementation 'androidx.media3:media3-transformer:1.9.1'
   implementation 'androidx.media3:media3-effect:1.9.1'
   implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6'
@@ -21,8 +21,8 @@ dependencies {
 def ytVersion = '2026.12.12'
 def ytDigest = '64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf'
 def ytResources = layout.buildDirectory.dir('generated/yt/res')
-android.sourceSets.debug.res.srcDir(ytResources.get().asFile)
-def installYt = tasks.register('prepareDebugYoutube') {
+android.sourceSets.main.res.srcDir(ytResources.get().asFile)
+def installYt = tasks.register('prepareYoutube') {
   inputs.property('version', ytVersion)
   inputs.property('digest', ytDigest)
   outputs.dir(ytResources)
@@ -33,7 +33,7 @@ def installYt = tasks.register('prepareDebugYoutube') {
     cache.parentFile.mkdirs()
     def valid = { File f -> f.isFile() && java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() == ytDigest }
     if (!valid(cache)) {
-      if (gradle.startParameter.offline) throw new GradleException('First yt-dlp debug build requires network access')
+      if (gradle.startParameter.offline) throw new GradleException('First yt-dlp build requires network access')
       def url = new URL("https://github.com/yt-dlp/yt-dlp/releases/download/${ytVersion}/yt-dlp")
       url.withInputStream { input -> cache.withOutputStream { it << input } }
     }
@@ -41,4 +41,4 @@ def installYt = tasks.register('prepareDebugYoutube') {
     target.bytes = cache.bytes
   }
 }
-tasks.matching { it.name == 'preDebugBuild' }.configureEach { dependsOn installYt }
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn installYt }

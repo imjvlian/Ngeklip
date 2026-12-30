@@ -182,7 +182,7 @@ Buka **Beranda → YouTube** atau **Proyek Baru → Tautan YouTube VOD**. Tempel
 
 Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya `00:12.500`. Tambahkan hingga 64 rentang berurutan tanpa tumpang tindih. Pilih **Terapkan rentang ke MP4 galeri** jika memiliki salinan lengkap yang boleh diedit dengan acuan waktu yang sama. Pastikan file cocok dengan tautan. Aplikasi memeriksa durasi file dan menggabungkan rentang di editor. Referensi YouTube disimpan bersama proyek lokal. Impor biasa dari galeri tetap tersedia saat metadata tidak dapat dimuat.
 
-### Dari tautan YouTube ke proyek AI di APK debug
+### Dari tautan YouTube ke proyek AI di Android
 
 1. Di **Pengaturan → Penyedia AI**, simpan kunci dan pilih model transkripsi serta analisis momen.
 2. Buka **Beranda → YouTube**, tempel tautan video publik, lalu ketuk **Analisis dengan AI**.
@@ -191,15 +191,15 @@ Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya 
 
 Analisis menggunakan **audio lengkap** sementara dari YouTube (maksimal 1 jam dan 128 MB). HP mengirim audio per bagian ke penyedia transkripsi, menghapus salinan sementara setelah transkripsi, lalu mengirim teks bertanda waktu ke penyedia analisis. Video diambil untuk rentang terpilih saat impor. Pembatalan menghentikan proses berikutnya. Penyedia mungkin tetap menagih permintaan yang sudah masuk.
 
-### Pengambilan rentang dengan yt-dlp di APK debug
+### Pengambilan rentang dengan yt-dlp di Android
 
 Buka **YouTube → Periksa tautan**, isi rentang waktu, lalu pilih **Ambil dan buka di editor**. Setelah konfirmasi, HP menghubungi YouTube langsung tanpa server Ngeklip, login atau cookie pengguna. Gunakan hanya untuk sumber yang diizinkan. Dukungan video publik bergantung pada akses yang diberikan YouTube. Jika akses ditolak, gunakan jalur MP4 galeri.
 
-Build debug memakai [youtubedl-android](https://github.com/yausername/youtubedl-android) 0.18.1, FFmpeg dan [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12). Build pertama membutuhkan koneksi ke Maven Central dan GitHub. Gradle memeriksa SHA-256 sebelum mengemas yt-dlp. Setelah melakukan prebuild, pastikan `expo.useLegacyPackaging=true` agar Android mengekstrak runtime. Expo Go tidak menyertakan runtime ini.
+Build debug dan rilis memakai [youtubedl-android](https://github.com/yausername/youtubedl-android) 0.18.1, FFmpeg dan [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12). Build pertama membutuhkan koneksi ke Maven Central dan GitHub. Gradle memeriksa SHA-256 sebelum mengemas yt-dlp. Setelah melakukan prebuild, pastikan `expo.useLegacyPackaging=true` agar Android mengekstrak runtime. Expo Go tidak menyertakan runtime ini.
 
 Maksimal 13 rentang, masing-masing hingga 5 menit, diproses berurutan hingga 720p. yt-dlp meminta potongan dengan `--download-sections`. Jumlah byte jaringan aktual dapat melebihi ukuran hasil. File kerja dibersihkan setelah pekerjaan selesai. Potongan yang berhasil masuk ke penyimpanan privat proyek agar bisa dibuka ulang. Penghapusan proyek memeriksa referensi media bersama.
 
-Build rilis tidak menyertakan pengambil video ini. Aktivasi produksi masih memerlukan penyedia, izin terdokumentasi dan verifikasi server sesuai §21.
+Pengambilan manual dan analisis AI aktif di kedua varian Android. Pengguna mengonfirmasi izin untuk sumber yang dipilih sebelum pengambilan.
 
 ## Ekspor ke galeri
 
@@ -222,7 +222,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
-| YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan impor momen AI dengan yt-dlp khusus debug | Otorisasi server dan pengambilan selektif sesuai syarat rilis §21 |
+| YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan impor momen AI dengan yt-dlp di debug dan rilis | Uji alur lengkap dengan penyedia AI nyata |
 
 ## Pengembangan
 
