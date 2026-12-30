@@ -5,7 +5,7 @@ import {
   modelPreferenceKey,
   type ModelPreferences,
 } from "../model-preferences";
-import { openCodeId, type Model, type Task } from "../ai-models";
+import { nvidiaId, openCodeId, type Model, type Task } from "../ai-models";
 import { requireOptionalNativeModule } from "expo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +31,11 @@ const builtins = {
     "opencode.ai/inference/openai/v1/models",
     "Gunakan kunci OpenCode Console. Katalog bersifat publik.",
   ],
+  [nvidiaId]: [
+    "NVIDIA NIM",
+    "integrate.api.nvidia.com/v1/models",
+    "Gunakan kunci NVIDIA untuk analisis teks. Akses uji bergantung pada akun dan kuota. Untuk tarif nol, cek Nemotron di OpenRouter atau OpenCode.",
+  ],
   groq: ["Groq", "api.groq.com", "Uji akses daftar model Groq."],
   gemini: [
     "Google Gemini",
@@ -42,19 +47,19 @@ const builtins = {
 type Id = string;
 const recommendations: Partial<Record<Id, { task: string; reason: string }>> = {
   [openCodeId]: {
-    task: "Transkripsi",
+    task: "Analisis dan transkripsi",
     reason:
-      "Whisper Large V3 Turbo menyediakan penanda waktu untuk subtitle. Transkripsi memakai saldo Console terpisah dari paket Go.",
+      "Cek DeepSeek Flash dan Hy Flash di filter Gratis. Whisper Large V3 Turbo bertanda waktu memakai saldo Console.",
   },
   groq: {
     task: "Transkripsi",
     reason:
-      "Whisper di Groq menyediakan waktu per kata dan segmen untuk menyusun subtitle.",
+      "Whisper Large V3 Turbo mendukung waktu per kata. Paket gratis Groq memiliki batas audio. Periksa kuota akun.",
   },
   openrouter: {
     task: "Analisis momen",
     reason:
-      "OpenRouter memberi pilihan beberapa model untuk mencari bagian menarik dalam transkrip dengan satu kunci.",
+      "Cek Nemotron 3.5 Super VL di filter Gratis. Model yang tersedia mengikuti katalog saat dimuat.",
   },
 };
 type Status = "empty" | "saved" | "locked";
@@ -129,6 +134,7 @@ export function AiSettings() {
       for (const item of [
         ...list,
         { base: openCodeId.slice(7), name: "OpenCode" },
+        { base: nvidiaId.slice(7), name: "NVIDIA NIM" },
       ]) {
         const id = customId(item);
         const status = await native.customStatus(id);
@@ -284,7 +290,8 @@ export function AiSettings() {
       {(Object.keys(providers) as Id[]).map((id) => {
         const [name, host, detail] = providers[id];
         const recommendation = recommendations[id];
-        const isCustom = id !== openCodeId && id.startsWith("custom:");
+        const isCustom =
+          !Object.hasOwn(builtins, id) && id.startsWith("custom:");
         const state = states[id],
           result = checks[id],
           open = selected === id;

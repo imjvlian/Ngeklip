@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  describeModel,
+  rankedModels,
   estimateCost,
   type Model,
   type Task,
@@ -89,7 +89,7 @@ export function ModelPicker({
   const pending = useRef(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [filter, setFilter] = useState<"fit" | "free" | "all">("fit");
   const [editing, setEditing] = useState(false);
   const [minutes, setMinutes] = useState("10");
   const [input, setInput] = useState("2000");
@@ -98,27 +98,18 @@ export function ModelPicker({
   const ready = !!catalog && catalog.id === provider?.id;
   const models = useMemo(() => {
     if (!catalog || !ready) return [];
-    return catalog.models
-      .map((model) => ({
-        model,
-        ...describeModel(catalog.id, model, task),
-      }))
-      .sort(
-        (a, b) =>
-          Number(b.supported) - Number(a.supported) ||
-          Number(b.recommended) - Number(a.recommended) ||
-          a.model.id.localeCompare(b.model.id),
-      );
+    return rankedModels(catalog.id, catalog.models, task);
   }, [catalog, ready, task]);
   const results = useMemo(() => {
     const query = search.trim().toLowerCase();
     return models.filter(
-      ({ model, supported }) =>
-        (showAll || supported) &&
+      ({ model, supported, price }) =>
+        (filter === "all" ||
+          (supported && (filter !== "free" || price === "Gratis"))) &&
         (model.id.toLowerCase().includes(query) ||
           model.name?.toLowerCase().includes(query)),
     );
-  }, [models, showAll, search]);
+  }, [models, filter, search]);
   const selected = results.find(
     (item) => item.supported && item.model.id === choice,
   );
@@ -137,7 +128,7 @@ export function ModelPicker({
     setCatalog(undefined);
     setError("");
     setSearch("");
-    setShowAll(false);
+    setFilter("fit");
     setChoice(id === current?.provider ? current.model : undefined);
   }
 
@@ -311,17 +302,23 @@ export function ModelPicker({
           <View style={[s.row, { flexWrap: "wrap" }]}>
             <Button
               label="Sesuai tugas"
-              active={!showAll}
-              onPress={() => setShowAll(false)}
+              active={filter === "fit"}
+              onPress={() => setFilter("fit")}
+            />
+            <Button
+              label="Gratis"
+              active={filter === "free"}
+              onPress={() => setFilter("free")}
             />
             <Button
               label="Semua"
-              active={showAll}
-              onPress={() => setShowAll(true)}
+              active={filter === "all"}
+              onPress={() => setFilter("all")}
             />
           </View>
           <Text style={s.hint}>
-            {results.length} dari {models.length} model
+            {results.length} dari {models.length} model · Tarif nol diurutkan
+            lebih dulu. Kuota dan tarif penyedia bisa berubah.
           </Text>
         </>
       )}
@@ -361,11 +358,13 @@ export function ModelPicker({
           ListEmptyComponent={
             ready ? (
               <Text style={s.hint}>
-                {!models.length
-                  ? "Penyedia tidak mengembalikan model."
-                  : search.trim()
-                    ? "Tidak ada hasil. Coba nama atau ID lain."
-                    : "Belum ada model yang sesuai untuk tugas ini. Coba penyedia lain."}
+                {filter === "free" && !search.trim()
+                  ? "Tidak ada model sesuai tugas dengan tarif nol yang terkonfirmasi di katalog ini. Kuota gratis akun bisa berbeda."
+                  : !models.length
+                    ? "Penyedia tidak mengembalikan model."
+                    : search.trim()
+                      ? "Tidak ada hasil. Coba nama atau ID lain."
+                      : "Belum ada model yang sesuai untuk tugas ini. Coba penyedia lain."}
               </Text>
             ) : undefined
           }

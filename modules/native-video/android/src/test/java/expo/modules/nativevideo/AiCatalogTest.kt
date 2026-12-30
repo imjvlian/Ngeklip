@@ -76,6 +76,27 @@ class AiCatalogTest {
     }
   }
 
+  @Test fun openCodeRequiresChatAndZeroTextRates() {
+    val provider = requireNotNull(AiProvider.find("custom:https://opencode.ai/inference/openai/v1"))
+    val row = JSONObject("""{"id":"deepseek-v4.1-flash-free","api":{"chat-completions":{}},"cost":{"text":{"input":{"price":0},"output":{"price":0}}}}""")
+    val entry = catalogModel(provider,row,key)!!
+    assertEquals(0.0,entry["completion"])
+    assertEquals(listOf("text"),entry["input"])
+    row.getJSONObject("cost").getJSONObject("text").getJSONObject("input").put("price",1)
+    assertNull(catalogModel(provider,row,key)!!["prompt"])
+    val voice = JSONObject("""{"id":"whisper-large-v3-turbo","api":{"transcriptions":{}},"cost":{"audio":{"input":{"unit":"minute","price":0.0002}}}}""")
+    assertEquals(0.0002/60,catalogModel(provider,voice,key)!!["audioSecond"])
+  }
+
+  @Test fun customChatRequiresExplicitZeroPrices() {
+    val row = JSONObject("""{"id":"sample","pricing":{"prompt":0,"completion":0}}""")
+    assertEquals(0.0,catalogModel(custom,row,key)!!["prompt"])
+    for (fee in listOf("bad","0.02")) {
+      row.getJSONObject("pricing").put("request",fee)
+      assertNull(catalogModel(custom,row,key)!!["prompt"])
+    }
+  }
+
   @Test fun invalidPricesUnsupportedTaskAndExcessDepthAreRejected() {
     val parsed = catalogModel(AiProvider.ROUTER, JSONObject("""{"id":"x",
       "output_modalities":["text"],"pricing":{"prompt":"-1","completion":"Infinity"}}"""), null)

@@ -1,4 +1,5 @@
 export const openCodeId = "custom:https://opencode.ai/inference/openai/v1";
+export const nvidiaId = "custom:https://integrate.api.nvidia.com/v1";
 export type Task = "transcription" | "analysis";
 
 // A catalog rate is USD per single unit, never per million or per minute.
@@ -108,7 +109,33 @@ function capability(provider: string, model: Model, task: Task): Capability {
     return unavailable(
       "Model khusus ini tidak digunakan untuk analisis momen.",
     );
+  if (
+    provider === nvidiaId &&
+    [
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    ].includes(id)
+  )
+    return available(
+      "Model teks NVIDIA. Akses uji dan kuota bergantung pada akun. Katalog tidak menyatakan tarif nol.",
+    );
   if (input.includes("text") && output.includes("text")) {
+    if (
+      provider === openCodeId &&
+      model.prompt === 0 &&
+      model.completion === 0 &&
+      (model.request ?? 0) === 0
+    ) {
+      const preferred = ["deepseek-v4.1-flash-free", "hy4-flash-free"].includes(
+        id,
+      );
+      return available(
+        preferred
+          ? "Chat untuk analisis transkrip. Penawaran gratis OpenCode dapat berakhir."
+          : "Chat gratis sementara. Periksa kebijakan penggunaan data model sebelum mengirim transkrip.",
+        preferred,
+      );
+    }
     const structured = methods.includes("structured_outputs");
     return available(
       structured
@@ -174,6 +201,18 @@ function rates(
     if (model.id === "openai/gpt-oss-20b") return [0.17 / 1e6, 0.36 / 1e6];
   }
   return null;
+}
+
+export function rankedModels(provider: string, models: Model[], task: Task) {
+  return models
+    .map((model) => ({ model, ...describeModel(provider, model, task) }))
+    .sort(
+      (a, b) =>
+        Number(b.supported) - Number(a.supported) ||
+        Number(b.price === "Gratis") - Number(a.price === "Gratis") ||
+        Number(b.recommended) - Number(a.recommended) ||
+        a.model.id.localeCompare(b.model.id),
+    );
 }
 
 export function describeModel(

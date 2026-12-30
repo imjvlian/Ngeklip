@@ -50,7 +50,7 @@ Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perint
 
 Tag **Direkomendasikan** menandai Groq dan OpenCode untuk transkripsi bertiming dan OpenRouter untuk analisis momen. Ketuk nama penyedia untuk membaca alasannya. Tag ini tidak memilih penyedia secara otomatis.
 
-Di **Pengaturan → Penyedia AI**, pilih OpenRouter, Groq, Google Gemini atau OpenAI. Pilih **Tambah kunci** untuk memasukkan kunci pribadi di dialog Android. Gunakan kunci khusus dengan izin dan batas pengeluaran seperlunya. Gunakan kunci dummy pada build pengembangan.
+Di **Pengaturan → Penyedia AI**, pilih OpenRouter, OpenCode, NVIDIA NIM, Groq, Google Gemini atau OpenAI. Pilih **Tambah kunci** untuk memasukkan kunci pribadi di dialog Android. Gunakan kunci khusus dengan izin dan batas pengeluaran seperlunya. Gunakan kunci dummy pada build pengembangan.
 
 - **Tersimpan** berarti Android dapat membuka salinan lokal yang dienkripsi dengan AES-256-GCM. Kunci enkripsi per penyedia disimpan di Android Keystore. Berkas terenkripsi berada di direktori privat yang dikecualikan dari pencadangan Android.
 - **Uji koneksi** mengirim kunci melalui HTTPS langsung ke penyedia untuk membaca informasi kunci OpenRouter atau daftar model penyedia lain. Pengalihan diblokir. Tidak ada audio, video atau transkrip yang dikirim. **Terverifikasi** hanya berlaku untuk pemeriksaan tersebut selama panel terbuka. Hak akses model dan kuota dapat berbeda.
@@ -67,6 +67,14 @@ Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat 
 5. Ketuk model lalu **Simpan pilihan**. Hanya ID penyedia dan model yang disimpan untuk setiap tugas. Gunakan **Muat ulang** untuk memeriksa ketersediaan terbaru. Jika model menghilang, pilih penggantinya sendiri. **Hapus pilihan** tidak menghapus kunci. Penghapusan kunci atau penyedia menghapus pilihan terkait.
 
 Rekomendasi transkripsi Groq mengutamakan Whisper Large V3 Turbo untuk waktu per kata dan segmen dengan tarif rendah. Untuk analisis momen, rekomendasi OpenRouter mengutamakan model teks dengan keluaran terstruktur dan tarif dasar gratis. Label ini belum mengukur kualitas hasil pada video pengguna. Pemilihan model belum memulai transkripsi atau analisis.
+
+#### Model gratis dan kuota
+
+Setelah memuat katalog, pilih **Gratis** untuk melihat model yang sesuai tugas dan bertarif nol menurut data yang tersedia. Model ini juga muncul lebih dulu di **Sesuai tugas**. Pilihan tersimpan tetap sama sampai kamu menggantinya. Periksa kembali tarif, kuota dan kebijakan data sebelum mengirim transkrip.
+
+- Untuk analisis momen, cek [Nemotron 3.5 Super VL di OpenRouter](https://openrouter.ai/nvidia/nemotron-3.5-super-vl%3Afree) atau `deepseek-v4.1-flash-free` dan `hy4-flash-free` di [OpenCode](https://opencode.ai/docs/console/models/). Model gratis OpenCode dapat berubah.
+- [NVIDIA NIM](https://docs.api.nvidia.com/nim/reference/llm-apis) memakai endpoint chat langsung. Katalog yang hanya mengembalikan ID tidak membuktikan tarif nol. Penyedia kustom bisa menampilkan tarif nol jika katalog mencantumkan biaya prompt dan completion nol tanpa biaya permintaan.
+- Untuk waktu per kata, cek [Whisper Large V3 Turbo](https://console.groq.com/docs/speech-to-text) dan [kuota paket gratis Groq](https://console.groq.com/docs/rate-limits). Tarif standar tetap ditampilkan karena aplikasi tidak membaca sisa kuota akun.
 
 #### Penyedia kustom
 

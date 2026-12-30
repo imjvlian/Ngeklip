@@ -271,6 +271,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Uji katalog publik pada OPPO CPH2387 tanpa kunci atau pengiriman media. Saat pengujian, filter analisis menampilkan 482 dari 491 model dan filter transkripsi bertiming menampilkan 26 dari 40 model.
 - [ ] Uji katalog terautentikasi dengan akun uji berizin dan ukur kemampuan nyata model yang dipilih saat pemrosesan tersedia.
 
+- [x] Dahulukan model sesuai tugas yang bertarif nol dan tambahkan filter Gratis. Baca harga katalog OpenCode, OpenRouter dan penyedia kustom. Pisahkan kuota akun dari tarif model.
+- [x] Tambahkan NVIDIA NIM dan dukungan analisis teks Nemotron. Periksa katalog publik ketiga penyedia tanpa kunci atau media pribadi.
+- [ ] Ukur kualitas hasil JSON dan pemilihan momen bahasa Indonesia dengan akun uji yang diizinkan.
+
 ### Tahap 20C · Transkripsi otomatis
 
 - [x] Ekstrak audio asli MP4 lokal di Android per bagian hingga 60 detik, mengikuti rentang utama dan klip tambahan. Jangan sertakan video, musik tambahan, PiP atau rekaman terpisah.

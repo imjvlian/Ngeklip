@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { describeModel, estimateCost } from "../src/ai-models.ts";
+import {
+  describeModel,
+  estimateCost,
+  rankedModels,
+  nvidiaId,
+  openCodeId,
+} from "../src/ai-models.ts";
 
 const custom = "custom:https://api.example.org/v1";
 const text = { id: "demo", input: ["text"], output: ["text"] };
@@ -216,4 +222,68 @@ test("OpenCode recommendation is limited to its timed Whisper endpoint", () => {
     describeModel(id + "/other", whisper, "transcription").recommended,
     false,
   );
+});
+
+test("free compatible chat models precede unknown and paid rates without relying on the model name", () => {
+  const zero = { ...text, prompt: 0, completion: 0 };
+  const choices = rankedModels(
+    openCodeId,
+    [
+      { ...text, id: "fake-free" },
+      { ...zero, id: "other" },
+      { ...zero, id: "deepseek-v4.1-flash-free" },
+      { ...zero, id: "whisper-large-v3-turbo" },
+    ],
+    "analysis",
+  );
+  assert.deepEqual(
+    choices.map((c) => c.price),
+    ["Gratis", "Gratis", "Belum diketahui", "Belum diketahui"],
+  );
+  assert.equal(choices[0].recommended, true);
+  assert.equal(choices[0].model.id, "deepseek-v4.1-flash-free");
+  assert.equal(choices[3].supported, false);
+  assert.equal(
+    describeModel(
+      openCodeId,
+      { ...zero, id: "hy4-flash-free", request: 0.01 },
+      "analysis",
+    ).recommended,
+    false,
+  );
+  assert.equal(
+    describeModel(
+      openCodeId,
+      { ...whisper, audioSecond: 0.0002 / 60 },
+      "transcription",
+    ).price,
+    "Berbayar",
+  );
+});
+test("NVIDIA direct model without pricing is distinct from OpenRouter's zero-rate listing", () => {
+  const direct = describeModel(
+    nvidiaId,
+    { id: "nvidia/nemotron-3.5-super-vl-120b-a12b" },
+    "analysis",
+  );
+  assert.equal(direct.supported, true);
+  assert.equal(direct.price, "Belum diketahui");
+  assert.equal(
+    describeModel(nvidiaId, { id: "nvidia/nemotron-3.5-embed-8b" }, "analysis")
+      .supported,
+    false,
+  );
+  const router = describeModel(
+    "openrouter",
+    {
+      ...text,
+      id: "nvidia/nemotron-3.5-super-vl:free",
+      prompt: 0,
+      completion: 0,
+      methods: ["structured_outputs"],
+    },
+    "analysis",
+  );
+  assert.equal(router.price, "Gratis");
+  assert.equal(router.recommended, true);
 });

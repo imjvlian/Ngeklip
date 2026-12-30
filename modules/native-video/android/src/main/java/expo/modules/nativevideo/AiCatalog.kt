@@ -69,10 +69,37 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
   }
   supported.filter(::safe).takeIf { it.isNotEmpty() }?.let { model["methods"] = it }
 
+  // OpenCode reports text costs separately. Only zero is independent of the token unit.
+  if (provider.id == "custom:https://opencode.ai/inference/openai/v1") {
+    val api = row.optJSONObject("api")
+    val cost = row.optJSONObject("cost")
+    if (api?.optJSONObject("chat-completions") != null) {
+      model["input"] = listOf("text")
+      model["output"] = listOf("text")
+      val text = cost?.optJSONObject("text")
+      if (text?.optJSONObject("input")?.price("price") == 0.0 &&
+          text.optJSONObject("output")?.price("price") == 0.0 &&
+          (text.optJSONObject("request") == null || text.optJSONObject("request").price("price") == 0.0)) {
+        model["prompt"] = 0.0
+        model["completion"] = 0.0
+      }
+    }
+    if (api?.optJSONObject("transcriptions") != null) {
+      val audio = cost?.optJSONObject("audio")?.optJSONObject("input")
+      if (audio?.optString("unit") == "minute") audio.price("price")?.let { model["audioSecond"] = it / 60 }
+    }
+  } else if (provider.id.startsWith("custom:")) {
+    val price = row.optJSONObject("pricing")
+    if (price?.price("prompt") == 0.0 && price.price("completion") == 0.0 &&
+        (!price.has("request") || price.price("request") == 0.0)) {
+      model["prompt"] = 0.0
+      model["completion"] = 0.0
+    }
+  }
   // The dedicated STT catalog has no guaranteed billing unit. Never infer seconds from token rates.
   if (provider == AiProvider.ROUTER && "text" in outputs && "transcription" !in outputs) {
     val prices = row.optJSONObject("pricing")
-    prices?.price("prompt")?.let { model["prompt"] = it }
+    if (prices?.has("request") != true || prices.price("request") != null) prices?.price("prompt")?.let { model["prompt"] = it }
     prices?.price("completion")?.let { model["completion"] = it }
     prices?.price("request")?.let { model["request"] = it }
   }
