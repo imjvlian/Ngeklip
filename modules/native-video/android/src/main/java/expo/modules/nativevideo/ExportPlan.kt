@@ -7,7 +7,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.FrameDropEffect
+import androidx.media3.effect.GlEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.MatrixTransformation
@@ -111,7 +111,7 @@ internal class ExportPlan(json: JSONObject) {
         val processors = mix.primaryProcessors(audioOffset)
         audioOffset += range.duration
         val effects = framing(part.fit, part.motion)
-        effects.add(0, FrameDropEffect.createDefaultFrameDropEffect(fps.toFloat()))
+
         if (part.motion.from != Keyframe() || part.motion.to != null) {
           effects.add(FrameMotion(part.motion, part.duration, part.offset))
         }
@@ -139,7 +139,7 @@ internal class ExportPlan(json: JSONObject) {
   }
 
   fun composition(): Composition {
-    val effects = mutableListOf<Effect>()
+    val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
     if (captions.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments)))))
     }

@@ -19,6 +19,9 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  interrupted: () => Promise<boolean>;
+  retryExport: () => Promise<void>;
+  discardExport: () => Promise<void>;
   startExport: (json: string) => Promise<void>;
   exportStatus: () => Promise<ExportStatus>;
   cancelExport: () => Promise<void>;
@@ -31,6 +34,11 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (Platform.OS === "android" && Platform.Version >= 33) {
+    await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+    );
+  }
   if (Platform.OS === "android" && Platform.Version < 29) {
     const permission = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,

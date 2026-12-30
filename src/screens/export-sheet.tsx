@@ -176,7 +176,8 @@ export function ExportSheet({
                 />
               </View>
               <Text style={s.hint}>
-                Biarkan Ngeklip terbuka sampai selesai.
+                Ekspor dapat berjalan di latar belakang. Progres juga tersedia
+                di notifikasi jika diizinkan.
               </Text>
             </View>
           )}

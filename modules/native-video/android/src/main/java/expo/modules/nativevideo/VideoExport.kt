@@ -23,6 +23,7 @@ import kotlin.concurrent.thread
 internal class VideoExport {
   private val main = Handler(Looper.getMainLooper())
   private var transformer: Transformer? = null
+  private var application: Context? = null
   private var output: File? = null
   private var state = "idle"
   private var progress = 0.0
@@ -36,7 +37,8 @@ internal class VideoExport {
     check(state != "running") { "Ekspor masih berlangsung." }
     val plan = ExportPlan(JSONObject(input))
     val composition = plan.composition()
-    val file = File.createTempFile("ngeklip-", ".mp4", context.cacheDir)
+    val file = File.createTempFile("ngeklip-render-", ".mp4", context.cacheDir)
+    application = context.applicationContext
     output = file
     state = "running"
     progress = 0.0
@@ -105,14 +107,11 @@ internal class VideoExport {
     }
   }
 
-  fun dispose() {
-    main.post { cancel() }
-  }
-
   private fun finish(finalState: String, message: String? = null) {
     transformer = null
     output?.delete()
     output = null
+    application?.let { ExportJob.finished(it) }
     state = finalState
     error = message
   }

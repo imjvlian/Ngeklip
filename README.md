@@ -63,11 +63,19 @@ Pakai Node.js 24 dan Expo Go yang mendukung SDK 58. Jalankan `npm ci` lalu `npm 
 4. Gunakan **Belah klip** untuk memisahkan bagian video pada posisi putar. Di **Teks**, tambahkan dan pilih lapisan, geser batas waktu tampil, lalu geser, cubit atau putar teks langsung di kanvas. Simpan sebagai template mengambil gaya lapisan terpilih.
 5. Editor menyimpan perubahan ke proyek yang sama setelah 1,2 detik tanpa edit. **Urungkan** dan **Ulangi** menyimpan hingga 40 langkah selama editor terbuka. **Buang perubahan** hanya membatalkan edit yang belum tersimpan. Simpan proyek dan buka kembali dari beranda. Proyek hanya tersedia di aplikasi yang menyimpannya. Expo Go dan APK pengembangan memiliki penyimpanan terpisah.
 
+## Klip tambahan, PiP dan audio
+
+Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga dua video kecil (PiP) tanpa suara. Atur potongan, posisi, ukuran, rotasi dan gerak dari bingkai awal ke akhir. Timeline teks saat ini mengikuti video utama.
+
+Di **Audio**, atur suara sumber dan tambahkan satu trek lokal. Geser waktu mulai trek, sesuaikan volume dan atur suara masuk atau keluar perlahan. Ekstraksi WAV dan tampilan gelombang suara memerlukan build Android Ngeklip.
+
 ## Ekspor ke galeri
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
 
-Buka **Editor → Ekspor**, pilih 720p atau 1080p, batas 24/30/60 fps dan bitrate otomatis atau 4/8/12 Mbps. Ketuk **Simpan ke galeri** dan biarkan aplikasi terbuka. Perangkat menentukan konfigurasi encoder yang tersedia. FPS sumber yang lebih rendah tidak dinaikkan secara sintetis. Mulai dengan 720p pada HP kelas menengah. Di Android 10 atau lebih baru, hasil disimpan di **Movies/Ngeklip**. Ekspor tautan langsung dapat memakai data hingga sebesar video sumber.
+Buka **Editor → Ekspor**, pilih 720p atau 1080p, batas 24/30/60 fps dan bitrate otomatis atau 4/8/12 Mbps. Ketuk **Simpan ke galeri** untuk mulai. Ekspor bisa berjalan di latar belakang. Izinkan notifikasi untuk memantau progres atau membatalkan ekspor. Perangkat menentukan konfigurasi encoder yang tersedia. FPS sumber yang lebih rendah tidak dinaikkan secara sintetis. Mulai dengan 720p pada HP kelas menengah. Di Android 10 atau lebih baru, hasil disimpan di **Movies/Ngeklip**. Ekspor tautan langsung dapat memakai data hingga sebesar video sumber.
+
+Selama ekspor, Ngeklip menyimpan satu permintaan render di penyimpanan privat aplikasi. Jika proses Android terhenti, buka Beranda untuk memilih **Ekspor ulang** dari awal atau **Abaikan**. Sumber asli harus masih tersedia. Permintaan dihapus setelah ekspor selesai, dibatalkan, gagal atau diabaikan.
 
 Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal meminta 12 byte pertama dan memeriksa status 206, rentang, ukuran, jenis media serta header ftyp. Jika server mengabaikan Range atau mengalihkan permintaan, pilih tautan langsung lain atau impor video dari galeri. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
 
@@ -76,9 +84,9 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Bagian | Sudah dibuat | Pekerjaan berikutnya |
 | --- | --- | --- |
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
-| Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, ekstraksi audio, segmen sesuai timestamp dan cache |
-| Render | Media3, H.264/AAC, progres, pembatalan dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan |
-| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo | Beberapa sumber video, duplikasi layer video, audio, gambar, transisi, keyframe dan tahap lanjutan di §6 |
+| Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
+| Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, multiklip, PiP, audio, transisi pudar dan keyframe dasar | Trek gambar, timeline multisumber dan tahap lanjutan di §6 |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
@@ -89,4 +97,4 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 - `npm run typecheck` dan `npm test` memeriksa tipe, validasi proyek, dan operasi SQLite.
 - `npx expo export --platform android` memeriksa bundel JS dan aset.
 - `npm run android` membuat dan memasang build pengembangan dengan Android SDK dan JDK 17. Modul Kotlin memeriksa sumber MP4 di build ini. Expo Go menggunakan expo/fetch.
-- UI memakai poster statis, daftar proyek bertahap, dan satu pemutar untuk satu klip. Target buffer awal 16 MiB atau 12 detik untuk pratinjau perlu diuji pada HP kelas menengah. Pembaruan waktu dibatasi ke kontrol pemutaran. Ukur penggunaan RAM, frame yang terlewat, latensi seek dan sinkronisasi audio pada build rilis, termasuk ketika beberapa layer aktif nanti. Kualitas ekspor ditentukan terpisah.
+- UI memakai poster statis, daftar proyek bertahap, dan satu pemutar untuk satu klip. Target buffer awal 16 MiB atau 12 detik untuk pratinjau perlu diuji pada HP kelas menengah. Pembaruan waktu dibatasi ke kontrol pemutaran. Ukur penggunaan RAM, frame yang terlewat, latensi seek dan sinkronisasi audio pada build rilis, termasuk ketika beberapa layer aktif. Kualitas ekspor ditentukan terpisah.

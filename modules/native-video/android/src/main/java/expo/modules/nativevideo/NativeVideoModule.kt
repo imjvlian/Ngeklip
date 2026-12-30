@@ -13,16 +13,18 @@ import javax.net.ssl.HttpsURLConnection
 
 @UnstableApi
 class NativeVideoModule : Module() {
-  private val exporter = VideoExport()
+  private val exporter = ExportJob.engine
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
     AsyncFunction("startExport") { request: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
-      exporter.start(context, request)
+      ExportJob.start(context, request)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("exportStatus") { exporter.status() }.runOnQueue(Queues.MAIN)
     AsyncFunction("cancelExport") { exporter.cancel() }.runOnQueue(Queues.MAIN)
-    OnDestroy { exporter.dispose() }
+    AsyncFunction("interrupted") { ExportJob.interrupted(requireNotNull(appContext.reactContext)) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("retryExport") { ExportJob.retry(requireNotNull(appContext.reactContext).applicationContext) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("discardExport") { ExportJob.discard(requireNotNull(appContext.reactContext)) }.runOnQueue(Queues.MAIN)
     AsyncFunction("inspectAudio") Coroutine { uri: String, extract: Boolean ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { inspectAudio(context, uri, extract) }

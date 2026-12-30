@@ -119,9 +119,13 @@ function AuxiliaryVideo({
 }: AuxiliaryProps) {
   const source = useMemo(() => playerSource(clip.uri), [clip.uri]);
   const player = useVideoPlayer(source, (p) => {
+    p.audioMixingMode = "mixWithOthers";
     p.muted = muted;
     p.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
-    p.bufferOptions = bufferFor("Hemat");
+    p.bufferOptions = {
+      ...bufferFor("Hemat"),
+      maxBufferBytes: 4 * 1024 * 1024,
+    };
     p.timeUpdateEventInterval = muted ? 0 : 0.1;
   });
   const { status } = useEvent(player, "statusChange", {

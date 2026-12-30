@@ -113,10 +113,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Buat jalur Media3 Transformer untuk potong, crop, skala, teks dan ekspor H.264/AAC.
 - [ ] Tentukan kemampuan tiap mesin, integrasikan fallback FFmpeg dan inventarisasikan lisensi codec.
 - [x] Simpan hasil melalui MediaStore. Uji Senja di OPPO CPH2387 dengan dua bagian dan dua teks bergantian. Android memutar MP4 720 × 1280 berdurasi 4,96 detik untuk pilihan 5 detik.
-- [ ] Uji ketepatan durasi, audio sumber, 1080p, video panjang dan perangkat kedua.
+- [ ] Uji ketepatan durasi, audio sumber, video panjang dan perangkat kedua.
 - [x] Tampilkan progres, pembatalan, kegagalan serta opsi mencoba ulang.
 - [ ] Jalankan antrean render serial. Simpan status dan titik pemulihan di SQLite.
-- [ ] Uji WorkManager dan layanan latar depan sesuai jenis pekerjaan. Pulihkan proses yang dihentikan dari tahap aman.
+- [ ] Uji WorkManager untuk pekerjaan yang dapat ditunda. Pulihkan proses yang dihentikan dari tahap aman.
 - [x] Bersihkan berkas sementara saat render selesai, gagal atau dibatalkan. Uji pembatalan Senja tanpa menambah berkas galeri.
 - [ ] Periksa sisa berkas jika proses Android dihentikan paksa.
 
@@ -144,7 +144,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tampilkan jalur video, teks bertiming dan audio sumber. Sediakan layar penuh dengan pemutar yang sama.
 - [x] Uji pratinjau layar penuh dan geser teks pada Senja di OPPO CPH2387.
 
-### Editor MVP
+### Tahap 10–11 · Video, teks dan audio
 
 - [x] Gunakan dokumen editor berversi dengan validasi Zod, simpan otomatis dan riwayat urungkan/ulangi hingga 40 perubahan.
 - [x] Perbesar timeline hingga 8×, belah klip, hapus bagian dan lewati celah saat pratinjau. Hitung durasi dari bagian yang tersisa.
@@ -155,8 +155,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
 - [x] Tambahkan audio sumber dan satu trek musik lokal dengan offset, volume, mute serta fade in dan fade out. Ekstraksi ke WAV dan waveform tersedia di build Android.
 - [ ] Tambahkan track gambar dan dukungan lebih banyak trek musik.
-- [ ] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
+- [x] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
 - [ ] Cocokkan komposisi pratinjau dengan hasil ekspor, termasuk saat beberapa video aktif.
+
+### Tahap 12 · Ekspor latar belakang dan performa
+
+- [x] Jalankan ekspor Android melalui layanan latar depan dengan progres dan pembatalan di notifikasi. Sediakan pilihan ekspor ulang dari awal di Beranda jika proses terputus.
+- [x] Lepas tampilan pratinjau saat ekspor, batasi buffer pemutar tambahan ke 4 MiB dan batasi FPS tanpa menahan tekstur GPU tambahan.
+- [x] Uji build debug di OPPO CPH2387 dengan demo Senja, dua klip, teks, PiP bertiming, zoom dan nada buatan. Ekspor dilanjutkan di latar belakang. MP4 9 detik berisi video H.264 1080 × 1920 dan audio AAC stereo 44,1 kHz. Periksa frame, jeda awal dan perubahan volume.
+- [ ] Uji pemulihan setelah penghentian paksa, pembatalan dari notifikasi, dua PiP bersamaan dan tekanan memori saat video panjang di build rilis.
 
 ### Tahap lanjutan sesuai §6.1.2
 

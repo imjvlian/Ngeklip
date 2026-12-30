@@ -174,6 +174,7 @@ export default function Editor({
     (p) => {
       p.timeUpdateEventInterval = 0.1;
       p.bufferOptions = bufferFor(preview);
+      p.audioMixingMode = "mixWithOthers";
     },
   );
   const { status } = useEvent(player, "statusChange", {
@@ -380,18 +381,20 @@ export default function Editor({
               ) : null
             }
           >
-            <PreviewVideo
-              player={player}
-              doc={doc}
-              extra={appended ? Math.min(total, extra!) : null}
-              playingExtra={playingExtra}
-              onTime={setExtra}
-              onEnd={() => setPlayingExtra(false)}
-              onError={(msg) => {
-                setError(msg);
-                jumpPrimary();
-              }}
-            />
+            {!exporting && (
+              <PreviewVideo
+                player={player}
+                doc={doc}
+                extra={appended ? Math.min(total, extra!) : null}
+                playingExtra={playingExtra}
+                onTime={setExtra}
+                onEnd={() => setPlayingExtra(false)}
+                onError={(msg) => {
+                  setError(msg);
+                  jumpPrimary();
+                }}
+              />
+            )}
           </ClipCanvas>
         </View>
         {status === "error" ? (
@@ -504,7 +507,7 @@ export default function Editor({
               </>
             )}
           </>
-        )}{" "}
+        )}
       </View>
       {exporting && <ExportSheet doc={doc} close={() => setExporting(false)} />}
       {makingTemplate && (

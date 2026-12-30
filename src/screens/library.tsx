@@ -1,3 +1,4 @@
+import { ExportRecovery } from "./export-recovery";
 import { ProjectCover } from "./project-cover";
 import { useScrollToTop } from "expo-router";
 import { useOpenEditor } from "./use-open-editor";
@@ -118,6 +119,7 @@ export default function Library({
             gallery={importVideo}
             link={() => showSheet("link")}
           />
+          <ExportRecovery />
           {busy && !sheet && (
             <View style={s.row}>
               <ActivityIndicator color={colors.accent} />
