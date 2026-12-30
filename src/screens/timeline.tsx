@@ -456,9 +456,24 @@ export function Timeline({
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: "600", color: "white" }}>
-              ♫ Audio sumber
+              ♫ Audio sumber {doc.audio?.source.muted ? "· Bisu" : ""}
             </Text>
           </Pressable>
+          {doc.audio?.track && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={tracks.audio}
+              style={{
+                backgroundColor: "#235653",
+                padding: 6,
+                borderRadius: 6,
+              }}
+            >
+              <Text numberOfLines={1} style={{ color: "white", fontSize: 12 }}>
+                ♫ {doc.audio.track.name} · {clock(doc.audio.track.start)}
+              </Text>
+            </Pressable>
+          )}
           <View
             pointerEvents="none"
             style={{

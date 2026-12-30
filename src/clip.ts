@@ -1,3 +1,4 @@
+import { audioSchema } from "./audio.ts";
 import { z } from "zod";
 
 export const source = z
@@ -89,6 +90,7 @@ const part = {
 export const projectSchema = z
   .object({
     uri: videoUri,
+    audio: audioSchema.optional(),
     ...motion,
     clips: z
       .array(

@@ -1,3 +1,5 @@
+import { AudioPanel, AudioPreview } from "./audio-panel";
+import { sourceGain } from "../audio";
 import {
   VideoLayers,
   PrimaryTransform,
@@ -443,7 +445,15 @@ export default function Editor({
                   />
                   {tab !== "Potong" && (
                     <View style={s.card}>
-                      {tab === "Audio" && <SourceAudio player={player} />}
+                      {tab === "Audio" && (
+                        <AudioPanel
+                          doc={doc}
+                          change={change}
+                          pause={pause}
+                          onImport={(uri) => assets.current.add(uri)}
+                          seek={seekOutput}
+                        />
+                      )}
                       {tab === "Bingkai" && (
                         <VideoLayers
                           doc={doc}
@@ -686,27 +696,6 @@ function PlayBar({
     </View>
   );
 }
-function SourceAudio({
-  player,
-}: {
-  player: ReturnType<typeof useVideoPlayer>;
-}) {
-  const { s } = useAppearance();
-  const [muted, setMuted] = useState(player.muted);
-  return (
-    <>
-      <Text style={s.label}>Audio sumber</Text>
-      <Button
-        label={muted ? "Aktifkan suara pratinjau" : "Bisukan pratinjau"}
-        onPress={() => {
-          player.muted = !muted;
-          setMuted(!muted);
-        }}
-      />
-    </>
-  );
-}
-
 function PreviewVideo({
   doc,
   player,
@@ -753,6 +742,7 @@ function PreviewVideo({
       </PrimaryTransform>
       {extra !== null && (
         <AppendedPreview
+          volume={sourceGain(doc.audio, time, outputDuration(doc))}
           doc={doc}
           time={time}
           playing={playing}
@@ -761,6 +751,7 @@ function PreviewVideo({
           onError={onError}
         />
       )}
+      <AudioPreview doc={doc} player={player} time={time} playing={playing} />
       <Pips doc={doc} time={time} playing={playing} />
     </>
   );

@@ -3,6 +3,9 @@ package expo.modules.nativevideo
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.functions.Queues
+import expo.modules.kotlin.functions.Coroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.media3.common.util.UnstableApi
 import java.net.URL
 import java.net.SocketTimeoutException
@@ -20,6 +23,10 @@ class NativeVideoModule : Module() {
     AsyncFunction("exportStatus") { exporter.status() }.runOnQueue(Queues.MAIN)
     AsyncFunction("cancelExport") { exporter.cancel() }.runOnQueue(Queues.MAIN)
     OnDestroy { exporter.dispose() }
+    AsyncFunction("inspectAudio") Coroutine { uri: String, extract: Boolean ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.IO) { inspectAudio(context, uri, extract) }
+    }
     AsyncFunction("probeRange") { uri: String ->
       val connection = URL(uri).openConnection() as HttpsURLConnection
       try {

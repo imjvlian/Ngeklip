@@ -29,6 +29,6 @@ export const renameProject =
 export const duplicateProject = `INSERT INTO projects (title, document, updated_at)
   SELECT 'Salinan ' || name, document, ? FROM project_library WHERE id = ?`;
 export const deleteProject = "DELETE FROM projects WHERE id = ?";
-export const findSource = `SELECT id FROM projects WHERE json_extract(document, '$.uri') = ?1
+export const findSource = `SELECT id FROM projects WHERE json_extract(document, '$.uri') = ?1 OR json_extract(document, '$.audio.track.uri') = ?1
  OR EXISTS (SELECT 1 FROM json_each(document, '$.clips') WHERE json_extract(value, '$.uri') = ?1)
  OR EXISTS (SELECT 1 FROM json_each(document, '$.pip') WHERE json_extract(value, '$.uri') = ?1) LIMIT 1`;

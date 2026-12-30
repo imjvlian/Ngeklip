@@ -153,7 +153,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Duplikasi video sebagai PiP dengan sumber bersama, transformasi independen dan audio dibisukan. Batasi pratinjau hingga dua PiP pada tahap ini.
 - [ ] Uji ketepatan waktu PiP, gerak dan transisi pada perangkat dengan decoder terbatas.
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
-- [ ] Tambahkan track audio, pengaturan volume dan gambar.
+- [x] Tambahkan audio sumber dan satu trek musik lokal dengan offset, volume, mute serta fade in dan fade out. Ekstraksi ke WAV dan waveform tersedia di build Android.
+- [ ] Tambahkan track gambar dan dukungan lebih banyak trek musik.
 - [ ] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
 - [ ] Cocokkan komposisi pratinjau dengan hasil ekspor, termasuk saat beberapa video aktif.
 

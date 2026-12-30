@@ -71,6 +71,7 @@ internal class ExportPlan(json: JSONObject) {
     json.rows("clips").forEach { append(it, listOf(it.range())) }
   }
   private val duration = parts.sumOf { it.duration }
+  private val mix = AudioMix(json, duration)
   private val captions = json.rows("layers")
     .filter { it.getString("caption").isNotBlank() }
     .map { Caption(it) }
@@ -105,7 +106,10 @@ internal class ExportPlan(json: JSONObject) {
 
   private fun mainSequence(): EditedMediaItemSequence {
     val items = parts.flatMap { part ->
+      var audioOffset = part.offset
       part.ranges.map { range ->
+        val processors = mix.primaryProcessors(audioOffset)
+        audioOffset += range.duration
         val effects = framing(part.fit, part.motion)
         effects.add(0, FrameDropEffect.createDefaultFrameDropEffect(fps.toFloat()))
         if (part.motion.from != Keyframe() || part.motion.to != null) {
@@ -113,7 +117,7 @@ internal class ExportPlan(json: JSONObject) {
         }
         if (part.fade) effects.add(FadeToBlack(part.offset, part.duration))
         EditedMediaItem.Builder(media(part.uri, range))
-          .setEffects(Effects(emptyList(), effects))
+          .setEffects(Effects(processors, effects))
           .build()
       }
     }
@@ -139,7 +143,7 @@ internal class ExportPlan(json: JSONObject) {
     if (captions.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments)))))
     }
-    val sequences = overlays.map(::overlaySequence) + mainSequence()
+    val sequences = overlays.map(::overlaySequence) + mainSequence() + listOfNotNull(mix.track())
     val builder = Composition.Builder(sequences)
     if (overlays.isNotEmpty()) builder.setVideoCompositorSettings(PipCompositor(width, overlays))
     return builder

@@ -1,3 +1,4 @@
+import { exportAudio } from "./audio-files";
 import { requireOptionalNativeModule } from "expo";
 import { Asset } from "expo-asset";
 import { PermissionsAndroid, Platform } from "react-native";
@@ -69,6 +70,7 @@ export async function startExport(
       end: doc.end,
       duration: doc.duration,
       fit: doc.fit,
+      audio: exportAudio(doc.audio),
       clips,
       pip,
       transform: doc.transform,
