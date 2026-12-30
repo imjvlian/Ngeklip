@@ -1,3 +1,4 @@
+import { pipFields } from "./pip-style.ts";
 import { gradeSchema } from "./color-grade.ts";
 import { audioSchema } from "./audio.ts";
 import { z } from "zod";
@@ -137,6 +138,7 @@ export const projectSchema = z
         z
           .object({
             ...part,
+            ...pipFields,
             grade: gradeSchema.optional(),
             offset: z.int().nonnegative(),
             transform,

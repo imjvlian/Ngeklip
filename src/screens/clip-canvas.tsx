@@ -70,6 +70,7 @@ export function CaptionOverlay(props: CaptionProps) {
 }
 const styles = StyleSheet.create({
   canvas: {
+    isolation: "isolate",
     alignSelf: "center",
     backgroundColor: "black",
     overflow: "hidden",

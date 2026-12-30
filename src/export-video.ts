@@ -1,3 +1,4 @@
+import { hasPipEffect } from "./pip-style";
 import { colorValues } from "./color-grade";
 import { speedMap } from "./speed";
 import { imageFile } from "./image-files";
@@ -22,6 +23,7 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  supportsPipBlend?: boolean;
   supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
   supportsImages?: boolean;
@@ -41,6 +43,10 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (!engine.supportsPipBlend && doc.pip?.some(hasPipEffect))
+    throw new Error(
+      "Perbarui APK Ngeklip untuk mengekspor masker dan blend mode PiP.",
+    );
   if (
     !engine.supportsColor &&
     [doc, ...(doc.clips ?? []), ...(doc.pip ?? [])].some((c) =>

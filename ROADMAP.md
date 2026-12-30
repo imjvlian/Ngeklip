@@ -206,7 +206,11 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Uji pendekatan linear pada Android 12 atau lebih lama, video HDR dan kombinasi beberapa klip dengan PiP pada perangkat lain.
 
 ### Tahap 18 · Penyuntingan lanjutan sesuai §6.1.2
-- [ ] Tahap 2 — masking, blend mode dan sinkronisasi ketukan.
+
+- [x] Tahap 18A — masker lingkaran, persegi dan oval dengan ukuran 20–100% per PiP. Tambahkan Normal, Multiply, Screen, Overlay dan Difference.
+- [x] Bandingkan pratinjau OPPO CPH2387 dan dua MP4 Senja 720p berdurasi tiga detik. Uji lingkaran dengan Multiply, lalu oval berotasi dengan Screen dan persegi bertumpuk dengan Difference.
+- [ ] Uji Overlay di perangkat, sumber berbeda, dua PiP pada 1080p dan perubahan opasitas selama animasi.
+- [ ] Tahap 18B — sinkronisasi ketukan.
 - [ ] Tahap 3 — penghapusan latar, chroma key, pelacakan gerak dan stabilisasi.
 
 ### Optimasi setelah fitur editor lebih lengkap

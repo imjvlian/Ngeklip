@@ -1,3 +1,4 @@
+import { masks, blends, maskBox, type PipStyle } from "../pip-style";
 import { ColorVideo } from "./color-video";
 import { speedMap, type Speed } from "../speed";
 import { useEvent, useEventListener } from "expo";
@@ -10,6 +11,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -48,6 +50,7 @@ type ClockCallbacks = {
   onError?: (message: string) => void;
 };
 type TransformProps = {
+  pip?: PipStyle;
   transform?: Transform;
   transition?: Transition;
   time: number;
@@ -56,6 +59,7 @@ type TransformProps = {
 };
 
 export function PrimaryTransform({
+  pip,
   transform = centered,
   transition,
   time,
@@ -63,6 +67,7 @@ export function PrimaryTransform({
   children,
 }: TransformProps) {
   const pose = poseAt(transform, time, duration);
+  const box = maskBox(pip ?? {});
   const zoom = 1 / (1 - transform.crop * 2);
   return (
     <View
@@ -74,7 +79,8 @@ export function PrimaryTransform({
             (pose.opacity ?? 1) *
             (transition === "fade" ? fadeOpacity(time, duration) : 1),
           overflow: "hidden",
-          backgroundColor: "black",
+          backgroundColor: pip ? "transparent" : "black",
+          mixBlendMode: pip?.blend === "normal" ? undefined : pip?.blend,
           transform: [
             { translateX: `${(pose.x - 0.5) * 100}%` },
             { translateY: `${(pose.y - 0.5) * 100}%` },
@@ -84,8 +90,29 @@ export function PrimaryTransform({
         },
       ]}
     >
-      <View style={[StyleSheet.absoluteFill, { transform: [{ scale: zoom }] }]}>
-        {children}
+      <View
+        style={{
+          position: "absolute",
+          overflow: "hidden",
+          width: `${100 * box.width}%`,
+          height: `${100 * box.height}%`,
+          left: `${50 * (1 - box.width)}%`,
+          top: `${50 * (1 - box.height)}%`,
+          borderRadius: box.round ? "50%" : 0,
+        }}
+      >
+        <View
+          style={{
+            position: "absolute",
+            width: `${100 / box.width}%`,
+            height: `${100 / box.height}%`,
+            left: `${50 * (1 - 1 / box.width)}%`,
+            top: `${50 * (1 - 1 / box.height)}%`,
+            transform: [{ scale: zoom }],
+          }}
+        >
+          {children}
+        </View>
       </View>
     </View>
   );
@@ -270,6 +297,7 @@ export function Pips({ doc, time, playing }: PreviewProps) {
         return (
           <PrimaryTransform
             key={index + ":" + clip.uri}
+            pip={clip}
             transform={clip.transform}
             time={time - clip.offset}
             duration={clip.end - clip.start}
@@ -471,6 +499,11 @@ export function VideoLayers({
     } else if (!overlay) change(patch);
   }
 
+  function editPip(patch: PipStyle) {
+    change({
+      pip: pip.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    });
+  }
   function updatePose(patch: Partial<Pose>) {
     editVideo({
       transform: point
@@ -753,20 +786,74 @@ export function VideoLayers({
         </>
       )}
       {overlay ? (
-        <Adjust
-          title="Mulai PiP"
-          value={overlay.offset}
-          step={500}
-          min={0}
-          max={Math.max(0, total - 1)}
-          show={clock}
-          apply={(offset) => {
-            change({
-              pip: pip.map((p, i) => (i === index ? { ...p, offset } : p)),
-            });
-            onSeek?.(offset);
-          }}
-        />
+        <>
+          <Text style={s.label}>Masker PiP</Text>
+          <View style={[s.row, styles.wrap]}>
+            {masks.map((mask, i) => (
+              <Button
+                key={mask}
+                label={["Tanpa", "Lingkaran", "Persegi", "Oval"][i]}
+                active={(overlay.mask ?? "none") === mask}
+                onPress={() => editPip({ mask })}
+              />
+            ))}
+          </View>
+          {overlay.mask && overlay.mask !== "none" && (
+            <Adjust
+              title="Ukuran masker"
+              min={0.2}
+              max={1}
+              step={0.05}
+              value={overlay.maskSize ?? 1}
+              apply={(maskSize) => editPip({ maskSize })}
+            />
+          )}
+          <Text style={s.label}>Blend mode</Text>
+          <View style={[s.row, styles.wrap]}>
+            {blends.map((blend) => (
+              <Button
+                key={blend}
+                label={blend[0].toUpperCase() + blend.slice(1)}
+                active={(overlay.blend ?? "normal") === blend}
+                onPress={() => editPip({ blend })}
+              />
+            ))}
+          </View>
+          {Platform.OS === "android" &&
+            Platform.Version < 29 &&
+            overlay.blend &&
+            overlay.blend !== "normal" && (
+              <Text style={s.hint}>
+                Pratinjau blend mode memerlukan Android 10 atau lebih baru. Efek
+                tetap diterapkan saat ekspor.
+              </Text>
+            )}
+          <Button
+            label="Atur ulang masker dan blend"
+            icon="refresh-outline"
+            onPress={() =>
+              editPip({
+                mask: undefined,
+                maskSize: undefined,
+                blend: undefined,
+              })
+            }
+          />
+          <Adjust
+            title="Mulai PiP"
+            value={overlay.offset}
+            step={500}
+            min={0}
+            max={Math.max(0, total - 1)}
+            show={clock}
+            apply={(offset) => {
+              change({
+                pip: pip.map((p, i) => (i === index ? { ...p, offset } : p)),
+              });
+              onSeek?.(offset);
+            }}
+          />
+        </>
       ) : (
         <>
           <View style={[s.row, styles.wrap]}>

@@ -16,6 +16,7 @@ class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    Constant("supportsPipBlend") { true }
     Constant("supportsColor") { true }
     View(ColorVideoView::class) {
       GroupView<ColorVideoView> {}

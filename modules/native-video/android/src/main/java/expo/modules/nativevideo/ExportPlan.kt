@@ -38,7 +38,7 @@ private fun JSONObject.sourceUri(): Uri {
 }
 
 @UnstableApi
-internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?)
+internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?, val style: PipStyle)
 
 private class RangeSpeed(private val rates: List<Rate>, private val offset: Long, private val length: Long) : SpeedProvider {
   override fun getSpeed(timeUs: Long): Float =
@@ -98,7 +98,7 @@ internal class ExportPlan(json: JSONObject) {
   // Media3 draws video inputs back to front, first input on top.
   private val overlays = json.rows("pip").asReversed().mapNotNull {
     val span = OverlaySpan(it.getLong("offset"), it.range()).clipped(duration) ?: return@mapNotNull null
-    PictureInPicture(it.sourceUri(), span, VideoMotion(it.optJSONObject("transform")), it.colorEffect())
+    PictureInPicture(it.sourceUri(), span, VideoMotion(it.optJSONObject("transform")), it.colorEffect(), it.pipStyle())
   }
 
   init {
@@ -163,12 +163,16 @@ internal class ExportPlan(json: JSONObject) {
 
   fun composition(): Composition {
     val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
+    val blend = overlays.any { it.style.active }
+    if (blend) effects.add(GlEffect { _, hdr -> PipBlend(width, overlays, hdr) })
     if (captions.isNotEmpty() || images.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images))))
     }
     val sequences = overlays.map(::overlaySequence) + mainSequence() + listOfNotNull(mix.track())
     val builder = Composition.Builder(sequences)
-    if (overlays.isNotEmpty()) builder.setVideoCompositorSettings(PipCompositor(width, overlays))
+    if (overlays.isNotEmpty()) builder.setVideoCompositorSettings(
+      if (blend) TileLayout(width, overlays.size + 1) else PipCompositor(width, overlays)
+    )
     return builder
       .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
       .setEffects(Effects(emptyList(), effects))
@@ -184,7 +188,7 @@ internal class ExportPlan(json: JSONObject) {
     }
     return Transformer.Builder(context)
       .apply {
-        if (parts.any { it.color != null } || overlays.any { it.color != null }) {
+        if (parts.any { it.color != null } || overlays.any { it.color != null || it.style.active }) {
           setVideoFrameProcessorFactory(DefaultVideoFrameProcessor.Factory.Builder()
             .setSdrWorkingColorSpace(DefaultVideoFrameProcessor.WORKING_COLOR_SPACE_ORIGINAL)
             .build())

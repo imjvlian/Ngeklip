@@ -1,3 +1,4 @@
+import type { PipStyle } from "./pip-style";
 import type { Grade } from "./color-grade";
 import { speedMap, type Speed } from "./speed.ts";
 import type { ProjectDocument } from "./clip";
@@ -29,7 +30,7 @@ export type ExtraClip = VideoStyle & {
   duration: number;
   fit: "cover" | "contain";
 };
-export type Pip = {
+export type Pip = PipStyle & {
   grade?: Grade;
   uri: string;
   start: number;
