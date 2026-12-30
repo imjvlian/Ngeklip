@@ -78,6 +78,10 @@ OpenRouter dan OpenCode selalu membuka tab **Gratis** terlebih dahulu. Hanya mod
 
 #### Cadangan model analisis momen
 
+Di YouTube, pilih durasi 15, 30, 60 detik atau Auto untuk mengikuti isi percakapan. Jumlah Auto meminta hingga tiga momen per bagian dan menyaring hasil yang tumpang tindih hingga maksimal 50 rekomendasi. Gunakan kolom pencarian opsional untuk mengutamakan topik tertentu. Mengubah topik mengulang analisis teks.
+
+Ngeklip membagi masukan di batas frasa dengan anggaran sekitar 7.500 karakter per permintaan. Satu frasa panjang tetap utuh. Bagian yang lebih kecil bisa menambah jumlah permintaan. Aplikasi mengambil waktu dari caption dan menyaring indeks yang keliru sebelum menilai keberhasilan model. Jika semua usulan dalam respons nonkosong gagal divalidasi, cadangan dapat mencoba bagian tersebut.
+
 Untuk model gratis OpenRouter dan OpenCode, pilih **Sekeluarga** (bawaan), **Lintas keluarga** atau **Mati** sebelum menyetujui analisis YouTube atau editor. Jika workspace hanya memiliki satu Intellect gratis, pilih **Lintas keluarga** agar model gratis lain bisa membantu. Aplikasi memeriksa katalog, koneksi, protokol, kemampuan teks dan tarif. OpenRouter boleh mencoba penyedia lain untuk model yang sama dengan batas harga input, output dan permintaan nol saat cadangan aktif.
 
 Dalam **Lintas keluarga**, pilih **Cek** pada penyedia lain yang sudah terhubung. Aplikasi memakai kunci layanan itu untuk memeriksa katalog. Tinjau model dan alamat tujuan, lalu pilih **Gunakan** sebelum menyetujui analisis. Hanya model teks dengan tarif nol terkonfirmasi dan koneksi langsung yang ditawarkan. Koneksi yang hanya menyebut kuota uji bisa tidak memiliki model yang memenuhi syarat. Tanpa pilihan tambahan, analisis tetap memakai penyedia utama.

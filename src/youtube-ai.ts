@@ -13,7 +13,6 @@ import {
   momentCost,
   momentDestination,
   momentBatches,
-  decodeMoments,
   rankMoments,
   type Moment,
 } from "./moments.ts";
@@ -48,6 +47,7 @@ export type AnalysisPlan = {
   analysis: ModelChoice;
   target: number;
   limit: number;
+  focus?: string;
 };
 type Reply = LimitInfo & { rows?: unknown; timing?: "word" | "segment" };
 type Client = {
@@ -328,7 +328,13 @@ export async function analyzeLink(
   const { transcript, speechFee } = reuse ?? (await obtainTranscript());
   check();
   const { duration, cues } = transcript;
-  const batches = momentBatches(phrases(cues), plan.target, plan.limit, heat);
+  const batches = momentBatches(
+    phrases(cues),
+    plan.target,
+    plan.limit,
+    heat,
+    plan.focus,
+  );
   const estimate: Estimate = {
     speech: speechFee,
     analysis: momentCost(analysis.provider, model, batches),
@@ -337,6 +343,7 @@ export async function analyzeLink(
     reuse &&
     reuse.plan.target === plan.target &&
     reuse.plan.limit === plan.limit &&
+    reuse.plan.focus === plan.focus &&
     reuse.plan.analysis.provider === analysis.provider &&
     reuse.plan.analysis.route === analysis.route &&
     reuse.plan.analysis.protocol === analysis.protocol &&
@@ -368,6 +375,7 @@ export async function analyzeLink(
       result,
       model: used,
       provider: via,
+      items: decoded = [],
     } = await execute(
       job.id,
       batch.prompt,
@@ -378,6 +386,7 @@ export async function analyzeLink(
           "Cadangan · " + name + " · " + (i + 1) + "/" + batches.length,
           4,
         ),
+      { batch, duration },
     );
     check();
     if (result.status === "limited")
@@ -388,7 +397,7 @@ export async function analyzeLink(
     if (result.status === "credit") throw new FlowError("analysisCredit");
     if (result.status !== "ok") throw new FlowError(result.status);
     candidates.push(
-      ...decodeMoments(batch, result.rows, duration).map((m) => ({
+      ...decoded.map((m) => ({
         ...m,
         analyzedBy: used.id,
         analyzedVia: via,
@@ -398,7 +407,7 @@ export async function analyzeLink(
   }
   const items = rankMoments(
     candidates.filter((m) => m.end - m.start <= 300000),
-    plan.limit,
+    plan.limit || 50,
   );
   if (!items.length) {
     job.checkpoint?.({

@@ -27,7 +27,6 @@ import {
   momentBatches,
   momentCost,
   momentDestination,
-  decodeMoments,
   rankMoments,
   type Moment,
   type Batch,
@@ -215,26 +214,26 @@ export function MomentPanel({
           result,
           model: used,
           provider: via,
+          items: decoded = [],
         } = await execute(
           id,
           batch.prompt,
           (spec) => api!.analyzeMoments!(spec),
           () => job.current === id,
           setUsedName,
+          { batch, duration: transcript.duration },
         );
         if (job.current !== id) return;
         if (result.status === "limited")
           return close(limitMessage(result, "Analisis momen"));
         if (result.status !== "ok") return fail(result.status);
         candidates.push(
-          ...decodeMoments(batch, result.rows, transcript.duration).map(
-            (m) => ({
-              ...m,
-              analyzedBy: used.id,
-              analyzedVia: via,
-              byok: result.byok,
-            }),
-          ),
+          ...decoded.map((m) => ({
+            ...m,
+            analyzedBy: used.id,
+            analyzedVia: via,
+            byok: result.byok,
+          })),
         );
       }
       const items = rankMoments(candidates, limit);

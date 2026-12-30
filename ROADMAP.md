@@ -361,6 +361,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Analisis momen · Cadangan model gratis
 
+- [x] YouTube mendukung durasi dan jumlah otomatis, pencarian topik dan target awal 30 detik.
+- [x] Permintaan lebih pendek dan pemeriksaan indeks per momen sebelum keputusan memakai cadangan.
+- [x] Uji model memakai contoh sintetis 15 detik dan memeriksa waktu momen. Saring model khusus terjemahan, kalibrasi, moderasi dan pemanggilan alat.
+- [x] Uji melalui layar YouTube di HP dengan target 30 detik dan jumlah Auto. Cadangan Nemotron sekeluarga berjalan, tetapi belum menghasilkan momen valid.
 - [x] Pilihan lintas penyedia dengan persetujuan per analisis, verifikasi ulang tarif dan atribusi penyedia per momen.
 - [x] Uji di HP dengan caption YouTube selama 10 menit. OpenRouter beralih otomatis ke OpenCode saat kapasitas penuh. OpenCode kemudian mengembalikan 429 tanpa rincian.
 - [ ] Verifikasi hasil momen valid dari cadangan lintas penyedia dengan caption video nyata.

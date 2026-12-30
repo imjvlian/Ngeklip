@@ -122,7 +122,8 @@ export function YoutubeAiPanel({
     useState<import("../model-preferences").ModelChoice>();
   const [fallback, setModelFallback] = useState<FallbackMode>("family");
   const [target, setTarget] = useState(30);
-  const [limit, setLimit] = useState(3);
+  const [limit, setLimit] = useState(0);
+  const [focus, setFocus] = useState("");
   const [step, setStep] = useState(0);
   const [preview, view] = useState<{ index: number; uri: string }>();
   const [files] = useState(previewFiles);
@@ -203,6 +204,7 @@ export function YoutubeAiPanel({
             analysis,
             target,
             limit,
+            focus: focus.trim(),
             language,
             range,
             audioFallback,
@@ -383,7 +385,8 @@ export function YoutubeAiPanel({
       {result ? (
         <>
           <Text style={s.hint}>
-            {result.items.length} momen · Target {result.plan.target} detik ·{" "}
+            {result.items.length} momen · Target{" "}
+            {result.plan.target ? result.plan.target + " detik" : "otomatis"} ·{" "}
             {selected.length} dipilih
           </Text>
           <View style={s.card}>
@@ -611,7 +614,20 @@ export function YoutubeAiPanel({
               </Text>
             )}
           </View>
+          <Text style={s.label}>Cari momen tertentu (opsional)</Text>
+          <TextInput
+            style={s.input}
+            placeholder="Contoh, reaksi lucu saat membuka kartu"
+            placeholderTextColor={colors.muted}
+            maxLength={160}
+            value={focus}
+            onChangeText={(v) => {
+              setFocus(v);
+              approve(false);
+            }}
+          />
           <MomentOptions
+            auto
             target={target}
             limit={limit}
             onTarget={(n) => {
@@ -688,8 +704,9 @@ export function YoutubeAiPanel({
             <Text style={[s.label, { flex: 1 }]}>
               Saya memiliki hak atau izin untuk mengambil dan membuat klip video
               ini serta mengirim{" "}
-              {audioFallback ? "audio bila diperlukan, " : ""}transkrip, waktu
-              dan data putar ulang ke penyedia AI di atas.
+              {audioFallback ? "audio bila diperlukan, " : ""}transkrip, waktu,
+              data putar ulang{focus.trim() ? " dan fokus pencarian" : ""} ke
+              penyedia AI di atas.
             </Text>
           </View>
           <Button

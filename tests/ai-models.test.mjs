@@ -464,3 +464,21 @@ test("NIM and routed Nemotron Omni support audio without confusing other Nemotro
     "Berbayar",
   );
 });
+
+test("specialized text endpoints aren't suggested for moment selection", () => {
+  for (const id of [
+    "nvidia/ising-calibration-1.5-31b",
+    "nvidia/riva-translate-4b-instruct-v2",
+    "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
+    "scaledown/toolcall:free",
+  ]) {
+    assert.equal(
+      describeModel(
+        openCodeId,
+        { ...text, id, prompt: 0, completion: 0 },
+        "analysis",
+      ).supported,
+      false,
+    );
+  }
+});

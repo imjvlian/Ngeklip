@@ -68,7 +68,7 @@ test("chunking covers original phrases and keeps absolute output times", () => {
     data,
   );
   for (const b of batches) {
-    assert.ok(b.prompt.length <= 12000);
+    assert.ok(b.prompt.length <= 7550);
     assert.equal(
       decodeMoments(b, [{ ...raw, first: 0, last: 0 }], 180000)[0].start,
       b.rows[0][0],
@@ -143,4 +143,24 @@ test("workspace routes stay on their provider and support Fusion", () => {
     momentDestination({ provider, model: "m", route: "custom/conn_a/../b" }),
     "",
   );
+});
+
+test("auto prompts bound local IDs and encode the optional topic as data", () => {
+  const [group] = momentBatches(rows, 0, 0, [], 'kartu "langka"\nbaru');
+  assert.match(group.prompt, /natural duration/);
+  assert.match(group.prompt, /up to 3 per batch/);
+  assert.ok(group.prompt.includes(JSON.stringify('kartu "langka"\nbaru')));
+  assert.match(group.prompt, /Valid IDs: 0 through 1/);
+});
+test("valid moments survive an invalid sibling without accepting arbitrary timestamps", () => {
+  assert.deepEqual(
+    decodeMoments(
+      batch,
+      [{ ...raw, last: 200 }, { ...raw, score: 104 }, raw],
+      4000,
+    ),
+    [item],
+  );
+  assert.deepEqual(decodeMoments(batch, [], 4000), []);
+  assert.throws(() => decodeMoments(batch, Array(11).fill(raw), 4000));
 });

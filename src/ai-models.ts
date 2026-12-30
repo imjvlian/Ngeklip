@@ -184,7 +184,7 @@ function capability(provider: string, model: Model, task: Task): Capability {
         : "Router memilih model secara otomatis. Tarif bergantung pada rute.",
     );
   if (
-    /(^|[-_/])(whisper|transcribe|embed(dings?)?|rerank(er)?|moderation)([-_/]|$)/.test(
+    /(^|[-_/])(whisper|transcribe|embed(dings?)?|rerank(er)?|moderation|safety-guard|riva-translate|ising-calibration|toolcall)([-_/:]|$)/.test(
       id,
     )
   )

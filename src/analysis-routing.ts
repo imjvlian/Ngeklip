@@ -5,7 +5,12 @@ import {
   modelKey,
   type Model,
 } from "./ai-models.ts";
-import { momentDestination } from "./moments.ts";
+import {
+  decodeMoments,
+  type Moment,
+  type Batch,
+  momentDestination,
+} from "./moments.ts";
 import type { ModelChoice } from "./model-preferences";
 import type { LimitInfo } from "./ai-limit";
 
@@ -185,10 +190,12 @@ export function analysisRunner(
     call: (spec: string) => Promise<Reply>,
     active: () => boolean,
     changed: (name: string) => void,
+    context?: { batch: Batch; duration: number },
   ) => {
     if (index === 1 && pending && !active())
       return {
         result: { status: "cancelled" } as Reply,
+        items: [] as Moment[],
         model: primary,
         provider,
       };
@@ -202,6 +209,7 @@ export function analysisRunner(
       if (!active())
         return {
           result: { status: "cancelled" } as Reply,
+          items: [] as Moment[],
           model,
           provider: via,
         };
@@ -209,8 +217,13 @@ export function analysisRunner(
         changed(providerLabel(via) + " · " + model.id);
       const destination = momentDestination(next);
       if (!destination)
-        return { result: { status: "missing" } as Reply, model, provider: via };
-      const result = await call(
+        return {
+          result: { status: "missing" } as Reply,
+          items: [] as Moment[],
+          model,
+          provider: via,
+        };
+      let result = await call(
         JSON.stringify({
           ...next,
           id,
@@ -222,11 +235,20 @@ export function analysisRunner(
       if (!active())
         return {
           result: { status: "cancelled" } as Reply,
+          items: [] as Moment[],
           model,
           provider: via,
         };
+      let items: Moment[] = [];
+      if (context && result.status === "ok") {
+        try {
+          items = decodeMoments(context.batch, result.rows, context.duration);
+        } catch {
+          result = { status: "response" };
+        }
+      }
       recordResult(via, model, result);
-      const done = { result, model, provider: via };
+      const done = { result, model, provider: via, items };
       if (!temporary(result) && result.status !== "response") return done;
       if (index === 0 && pending) {
         await prepareBackup();

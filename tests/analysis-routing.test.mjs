@@ -230,3 +230,42 @@ test("unreadable reply switches to approved backup but cancellation during verif
     assert.equal(result.result.status, abort ? "cancelled" : "ok");
   }
 });
+
+test("invalid local indices retry on a free sibling before recording a success", async () => {
+  const models = [
+    free("nvidia/nemotron-3:free"),
+    free("nvidia/nemotron-4:free"),
+    free("other/gemma-3:free"),
+  ];
+  const run = analysisRunner(choice(models[0]), models[0], models, "family");
+  const sent = [];
+  const batch = { rows: [[0, 1000, "test"]], prompt: "sample" };
+  const result = await run(
+    "id",
+    batch.prompt,
+    async (raw) => {
+      sent.push(JSON.parse(raw).model);
+      return {
+        status: "ok",
+        rows: [
+          {
+            first: 0,
+            last: sent.length === 1 ? 999 : 0,
+            score: 89,
+            hook: "A",
+            reason: "B",
+          },
+        ],
+      };
+    },
+    () => true,
+    () => {},
+    { batch, duration: 1000 },
+  );
+  assert.deepEqual(
+    sent,
+    models.slice(0, 2).map((m) => m.id),
+  );
+  assert.equal(result.items[0].end, 1000);
+  assert.equal(modelHealth("openrouter", models[0]).verified, false);
+});

@@ -577,3 +577,31 @@ test("free fallback retries only the failed portion and credits the actual model
   assert.deepEqual(items.map((x) => x.analyzedBy).sort(), [...ids].sort());
   assert.equal(items.find((x) => x.byok).analyzedBy, ids[1]);
 });
+
+test("auto count keeps valid suggestions and changing topic invalidates the text checkpoint", async () => {
+  const { client, job } = setup();
+  const prompts = [];
+  job.checkpoint = (point) => {
+    job.resume = point;
+  };
+  client.analyzeMoments = async (raw) => {
+    prompts.push(JSON.parse(raw).prompt);
+    return {
+      status: "ok",
+      rows: [0, 1, 999].map((i) => ({
+        first: i,
+        last: i,
+        score: 90,
+        hook: "Judul",
+        reason: "Alasan",
+      })),
+    };
+  };
+  const auto = { ...plan, target: 0, limit: 0, focus: "senja" };
+  const { items } = await analyzeLink(auto, true, client, job);
+  assert.equal(items.length, 2);
+  job.resume = { ...job.resume, completed: 1, candidates: items };
+  await analyzeLink({ ...auto, focus: "malam" }, true, client, job);
+  assert.match(prompts[0], /senja/);
+  assert.match(prompts[1], /malam/);
+});

@@ -37,6 +37,7 @@ export const errors: Record<string, string> = {
   network: "Koneksi terputus. Periksa jaringan dan penggunaan akun.",
   redirect: "Pengalihan alamat diblokir.",
   unavailable: "Penyedia sedang bermasalah.",
+  failed: "Permintaan AI gagal tanpa rincian dari penyedia. Coba model lain.",
   response: "Teks atau penanda waktu tidak valid. Coba model lain.",
   decode: "Audio MP4 tidak dapat dibaca.",
   busy: "Transkripsi lain masih berlangsung.",

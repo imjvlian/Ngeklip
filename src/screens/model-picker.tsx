@@ -1,7 +1,7 @@
 import { api, errors } from "../ai-client";
 import { modelHealth, recordResult } from "../analysis-routing";
 import { limitMessage } from "../ai-limit";
-import { momentDestination } from "../moments";
+import { momentDestination, sampleHighlight, decodeMoments } from "../moments";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
@@ -231,26 +231,36 @@ export function ModelPicker({
         route: match.route,
         protocol: match.protocol,
       };
-      const result = await api.analyzeMoments(
+      const batch = sampleHighlight();
+      let result = await api.analyzeMoments(
         JSON.stringify({
           ...choice,
           id: "probe-" + Date.now(),
           freeOnly: true,
           destination: momentDestination(choice),
-          prompt:
-            'Synthetic connection test. No speech. Reply with JSON only: {"moments":[]}',
+          prompt: batch.prompt,
         }),
       );
+      if (result.status === "ok") {
+        try {
+          if (!decodeMoments(batch, result.rows, 15000).length)
+            result = { status: "empty" };
+        } catch {
+          result = { status: "response" };
+        }
+      }
       recordResult(provider.id, item, result);
       updated((n) => n + 1);
       Alert.alert(
         item.id,
         result.status === "ok"
-          ? "Model merespons dengan format yang sesuai." +
+          ? "Model menemukan momen dengan waktu yang valid." +
               (result.byok ? " OpenRouter mengonfirmasi BYOK." : "")
           : result.status === "limited"
             ? limitMessage(result, "Uji model")
-            : (errors[result.status] ?? "Model belum dapat digunakan."),
+            : result.status === "empty"
+              ? "Respons terbaca, tetapi model tidak menemukan momen contoh."
+              : (errors[result.status] ?? "Model belum dapat digunakan."),
       );
     } catch {
       Alert.alert("Uji gagal", "Periksa koneksi dan katalog model.");

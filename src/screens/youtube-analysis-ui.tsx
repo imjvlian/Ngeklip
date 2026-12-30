@@ -5,9 +5,11 @@ import type { Estimate } from "../youtube-ai";
 export function MomentOptions({
   target,
   limit,
+  auto = false,
   onTarget,
   onLimit,
 }: {
+  auto?: boolean;
   target: number;
   limit: number;
   onTarget: (n: number) => void;
@@ -17,22 +19,22 @@ export function MomentOptions({
   return (
     <>
       <Text style={s.label}>Target durasi</Text>
-      <View style={s.row}>
-        {[15, 30, 60].map((n) => (
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        {(auto ? [0, 15, 30, 60] : [15, 30, 60]).map((n) => (
           <Button
             key={n}
-            label={n + " dtk"}
+            label={n ? n + " dtk" : "Auto"}
             active={target === n}
             onPress={() => onTarget(n)}
           />
         ))}
       </View>
       <Text style={s.label}>Jumlah maksimal</Text>
-      <View style={s.row}>
-        {[1, 3, 5].map((n) => (
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        {(auto ? [0, 1, 3, 5] : [1, 3, 5]).map((n) => (
           <Button
             key={n}
-            label={String(n)}
+            label={n ? String(n) : "Auto"}
             active={limit === n}
             onPress={() => onLimit(n)}
           />
@@ -98,7 +100,7 @@ export function Processing({
   const { s, colors } = useAppearance();
   return (
     <View style={[s.card, { backgroundColor: colors.page }]}>
-      <View style={s.row}>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
         <ActivityIndicator color={colors.accent} />
         <Text accessibilityLiveRegion="polite" style={[s.label, { flex: 1 }]}>
           {message}
