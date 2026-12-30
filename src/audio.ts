@@ -21,12 +21,18 @@ export const audioSchema = z.object({
       inPoint: z.int().nonnegative().optional(),
       outPoint: z.int().positive().optional(),
       start: z.int().nonnegative(),
+      beats: z.array(z.int().nonnegative()).max(20000).optional(),
+      beatsHidden: z.boolean().optional(),
       peaks: z.array(z.number().min(0).max(1)).max(64),
     })
     .refine(
       (t) =>
         (t.inPoint ?? 0) < (t.outPoint ?? t.duration) &&
-        (t.outPoint ?? t.duration) <= t.duration,
+        (t.outPoint ?? t.duration) <= t.duration &&
+        (!t.beats ||
+          t.beats.every(
+            (ms, i, all) => ms < t.duration && (!i || ms > all[i - 1]),
+          )),
     )
     .optional(),
 });

@@ -34,6 +34,7 @@ internal fun inspectAudio(context: Context, uri: String, extract: Boolean): Map<
       output = File.createTempFile("ngeklip-audio-", ".wav", context.cacheDir)
     }
     val peaks = DoubleArray(48)
+    val detector = BeatDetector()
     val codec = MediaCodec.createDecoderByType(requireNotNull(format.getString(MediaFormat.KEY_MIME)))
     try {
       codec.configure(format, null, null, 0)
@@ -41,7 +42,7 @@ internal fun inspectAudio(context: Context, uri: String, extract: Boolean): Map<
       val writer = output?.let { RandomAccessFile(it, "rw") }
       writer.use {
         writer?.seek(44)
-        decode(reader, codec, duration, peaks, writer)
+        decode(reader, codec, duration, peaks, writer, detector)
         if (writer != null) {
           val pcm = codec.outputFormat
           val channels = pcm.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -58,6 +59,7 @@ internal fun inspectAudio(context: Context, uri: String, extract: Boolean): Map<
     return mapOf(
       "duration" to maxOf(1L, duration / 1000),
       "peaks" to peaks.toList(),
+      "beats" to detector.result(duration / 1000),
       "uri" to (output?.let { Uri.fromFile(it).toString() } ?: uri)
     )
   } catch (e: Exception) {
@@ -68,7 +70,7 @@ internal fun inspectAudio(context: Context, uri: String, extract: Boolean): Map<
   }
 }
 
-private fun decode(reader: MediaExtractor, codec: MediaCodec, duration: Long, peaks: DoubleArray, writer: RandomAccessFile?) {
+private fun decode(reader: MediaExtractor, codec: MediaCodec, duration: Long, peaks: DoubleArray, writer: RandomAccessFile?, detector: BeatDetector) {
   var ended = false
   val info = MediaCodec.BufferInfo()
   val scratch = ByteArray(32768)
@@ -101,10 +103,13 @@ private fun decode(reader: MediaExtractor, codec: MediaCodec, duration: Long, pe
           pcm.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_16BIT)
         val data = requireNotNull(codec.getOutputBuffer(index)).order(ByteOrder.LITTLE_ENDIAN)
         val slot = (((info.presentationTimeUs - origin) * peaks.size) / duration).coerceIn(0, peaks.lastIndex.toLong()).toInt()
+        detector.configure(pcm.getInteger(MediaFormat.KEY_SAMPLE_RATE), pcm.getInteger(MediaFormat.KEY_CHANNEL_COUNT))
         var peak = 0
         var pos = data.position()
         while (pos + 1 < data.limit()) {
-          peak = maxOf(peak, abs(data.getShort(pos).toInt()))
+          val value = data.getShort(pos).toInt()
+          detector.sample(value)
+          peak = maxOf(peak, abs(value))
           pos += 2
         }
         peaks[slot] = maxOf(peaks[slot], peak / 32768.0)

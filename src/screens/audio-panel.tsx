@@ -1,3 +1,4 @@
+import { alignJoins, beatCuts, visibleBeats } from "../beats";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useVideoPlayer, type VideoPlayer } from "expo-video";
@@ -5,6 +6,7 @@ import { useEvent } from "expo";
 import { clock, type ProjectDocument } from "../clip";
 import {
   audioSource,
+  analyzeBeats,
   importAudio,
   deleteAudio,
   supportsExtraction,
@@ -155,6 +157,10 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
   const audio = doc.audio ?? { source: defaults };
   const track = audio.track;
   const duration = outputDuration(doc);
+  const [every, setEvery] = useState<1 | 2 | 4>(1);
+  const beats = visibleBeats(track, duration);
+  const cuts = beatCuts(doc, beats, every);
+  const joins = alignJoins(doc, beats);
   const latest = useRef(audio);
   latest.current = audio;
   async function pick(extract: boolean) {
@@ -176,6 +182,37 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
       if (mounted.current)
         setError(
           "Audio tidak dapat dibuka. Periksa trek suara, format dan ruang kosong.",
+        );
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  async function detect() {
+    if (!track || busy) return;
+    pause();
+    setBusy(true);
+    setError("");
+    try {
+      const values = await analyzeBeats(track.uri);
+      const current = latest.current.track;
+      if (mounted.current && current?.uri === track.uri) {
+        change({
+          audio: {
+            ...latest.current,
+            track: {
+              ...current,
+              beats: values.filter((t) => t < current.duration),
+              beatsHidden: false,
+            },
+          },
+        });
+      }
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof Error && e.message.startsWith("Perbarui")
+            ? e.message
+            : "Ketukan tidak dapat dibaca. Periksa salinan audio.",
         );
     } finally {
       if (mounted.current) setBusy(false);
@@ -256,6 +293,91 @@ export function AudioPanel({ doc, change, pause, onImport, seek }: Props) {
           <Text style={s.hint}>
             Mulai {clock(track.start)} · Durasi {clock(trackLength(track))}
           </Text>
+          <Text style={s.label}>Beat Sync</Text>
+          {track.beats === undefined ? (
+            <Button label="Deteksi ketukan" disabled={busy} onPress={detect} />
+          ) : !track.beats.length ? (
+            <Text style={s.hint}>
+              Tidak ada ketukan yang cukup jelas pada trek ini.
+            </Text>
+          ) : (
+            <>
+              <Button
+                label={
+                  track.beatsHidden
+                    ? "Tampilkan ketukan"
+                    : "Sembunyikan ketukan"
+                }
+                active={!track.beatsHidden}
+                onPress={() =>
+                  change({
+                    audio: {
+                      ...audio,
+                      track: { ...track, beatsHidden: !track.beatsHidden },
+                    },
+                  })
+                }
+              />
+              {track.beats.length === 20000 && (
+                <Text style={s.hint}>
+                  Hanya 20.000 ketukan pertama yang disimpan.
+                </Text>
+              )}
+              {!track.beatsHidden && (
+                <>
+                  <Text style={s.hint}>
+                    {beats.length} ketukan dalam hasil. Aktifkan magnet untuk
+                    menarik tepi klip ke penanda ketukan.
+                  </Text>
+                  {beats.length > 0 && (
+                    <>
+                      <View style={[s.row, { flexWrap: "wrap" }]}>
+                        {([1, 2, 4] as const).map((n) => (
+                          <Button
+                            key={n}
+                            label={n + " ketuk"}
+                            active={every === n}
+                            onPress={() => setEvery(n)}
+                          />
+                        ))}
+                      </View>
+                      <Button
+                        label={"Bagi video utama · " + cuts.count + " titik"}
+                        disabled={!cuts.count}
+                        onPress={() => {
+                          pause();
+                          change({ segments: cuts.segments });
+                        }}
+                      />
+                      <Text style={s.hint}>
+                        Mulai dari ketukan pertama dalam hasil. Durasi video
+                        tetap.
+                        {cuts.truncated ? " Batas 64 bagian tercapai." : ""}
+                      </Text>
+                      {!!doc.clips?.length && (
+                        <>
+                          <Button
+                            label={"Selaraskan " + joins.count + " sambungan"}
+                            disabled={!joins.count}
+                            onPress={() => {
+                              pause();
+                              change(joins.patch);
+                              seek(0);
+                            }}
+                          />
+                          <Text style={s.hint}>
+                            Pangkas akhir klip hingga 0,5 detik agar klip
+                            berikutnya mulai pada ketukan sebelumnya. Durasi
+                            hasil akan berkurang.
+                          </Text>
+                        </>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </>
+          )}
           {(track.inPoint !== undefined || track.outPoint !== undefined) && (
             <Button
               label="Pulihkan potongan musik"

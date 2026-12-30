@@ -6,7 +6,12 @@ import { Platform } from "react-native";
 import { audioKey, defaults, type Audio, type Track } from "./audio";
 import { imports } from "./gallery";
 
-type Inspection = { duration: number; peaks: number[]; uri: string };
+type Inspection = {
+  beats?: number[];
+  duration: number;
+  peaks: number[];
+  uri: string;
+};
 const native = requireOptionalNativeModule<{
   inspectAudio?: (uri: string, extract: boolean) => Promise<Inspection>;
 }>("NativeVideo");
@@ -29,13 +34,32 @@ export function audioSource(key: string) {
   if (!file.exists) return null;
   return localUri(file);
 }
+export async function analyzeBeats(key: string) {
+  const uri = audioSource(key);
+  if (!uri) throw new Error("Salinan audio tidak ditemukan.");
+  if (!native?.inspectAudio)
+    throw new Error("Perbarui APK Ngeklip untuk mendeteksi ketukan.");
+  const info = await native.inspectAudio(uri, false);
+  if (!info.beats)
+    throw new Error("Perbarui APK Ngeklip untuk mendeteksi ketukan.");
+  return info.beats;
+}
 export function exportAudio(audio?: Audio) {
   const track = audio?.track;
   if (!track || track.muted || !track.volume)
     return audio ? { source: audio.source } : undefined;
   const uri = audioSource(track.uri);
   if (!uri) throw new Error("Salinan audio tidak ditemukan.");
-  return { source: audio.source, track: { ...track, uri, peaks: undefined } };
+  return {
+    source: audio.source,
+    track: {
+      ...track,
+      uri,
+      beats: undefined,
+      beatsHidden: undefined,
+      peaks: undefined,
+    },
+  };
 }
 
 async function inspect(file: File, extract: boolean): Promise<Inspection> {
@@ -121,6 +145,7 @@ export async function importAudio(
       start: 0,
       duration: info.duration,
       peaks: info.peaks,
+      beats: info.beats,
     };
     await imported.move(target);
     return track;

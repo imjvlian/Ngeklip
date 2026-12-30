@@ -1,3 +1,4 @@
+import { visibleBeats } from "../beats";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -74,9 +75,14 @@ export function OutputTracks({
   const origin = useRef(0);
   const total = outputDuration(doc);
   const rows = useMemo(() => timelineRows(doc), [doc]);
+  const track = doc.audio?.track;
+  const beats = useMemo(() => visibleBeats(track, total), [track, total]);
   const boundaries = useMemo(
-    () => Array.from(new Set(rows.flat().flatMap((b) => [b.start, b.end]))),
-    [rows],
+    () =>
+      Array.from(
+        new Set([...beats, ...rows.flat().flatMap((b) => [b.start, b.end])]),
+      ),
+    [rows, beats],
   );
   const span = total / view.zoom;
   const start = clamp(view.start, total - span);
@@ -157,7 +163,17 @@ export function OutputTracks({
     const edge = Math.min(17, size * 0.3);
     const handle =
       offset <= edge ? "start" : offset >= size - edge ? "end" : "move";
-    const anchors = [0, total, now];
+    const anchors =
+      b.group === "music"
+        ? [0, total, now]
+        : [
+            0,
+            total,
+            now,
+            ...beats.filter(
+              (t) => t >= start - tolerance && t <= start + span + tolerance,
+            ),
+          ];
     for (const other of rows.flat())
       if (other !== b) anchors.push(other.start, other.end);
     touch.current = { block: b, x, y, handle, anchors, scale };
@@ -219,6 +235,36 @@ export function OutputTracks({
     handlers.current = { begin, slide, actions, time };
   });
   const selected = actions.selected;
+  const markers = useMemo(() => {
+    const nodes = [];
+    let last = -5;
+    for (const ms of beats) {
+      const left = (ms - start) * scale;
+      if (left > width) break;
+      if (left < 0 || left - last < 4) continue;
+      last = left;
+      nodes.push(
+        <View
+          pointerEvents="none"
+          key={ms}
+          style={{
+            position: "absolute",
+            left,
+            top: 0,
+            bottom: 0,
+            width: 1,
+            zIndex: 3,
+            backgroundColor: "#FFB18F88",
+          }}
+        >
+          <View
+            style={{ width: 3, height: 11, backgroundColor: colors.accent }}
+          />
+        </View>,
+      );
+    }
+    return nodes;
+  }, [beats, start, scale, width, colors.accent]);
   const ticks = useMemo(
     () =>
       Array.from({ length: 25 }, (_, i) => (
@@ -481,6 +527,7 @@ export function OutputTracks({
           {ticks}
         </View>
         {blocks}
+        {markers}
         <View
           pointerEvents="none"
           style={{

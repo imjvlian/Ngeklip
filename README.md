@@ -89,6 +89,13 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 
 Di **Audio**, atur suara sumber dan tambahkan satu trek lokal. Geser waktu mulai trek, sesuaikan volume dan atur suara masuk atau keluar perlahan. Ekstraksi WAV dan tampilan gelombang suara memerlukan build Android Ngeklip.
 
+### Beat Sync
+
+- Impor musik atau ekstrak audio dari video di **Audio**. APK Android mendeteksi kenaikan energi suara secara lokal saat membaca trek tambahan. Pada proyek lama pilih **Deteksi ketukan**. Penanda bisa melewatkan ketukan lembut atau mengikuti bunyi lain yang menonjol.
+- Penanda di penggaris **Hasil** mengikuti posisi dan potongan trek. Aktifkan magnet untuk menempelkan tepi klip ke penanda terdekat. Sembunyikan ketukan untuk mengabaikannya tanpa menghapus analisis. Maksimal 20.000 penanda disimpan per trek.
+- Pilih **1 ketuk**, **2 ketuk** atau **4 ketuk**, lalu **Bagi video utama** untuk membuat batas potongan dari ketukan pertama yang terlihat, hingga 64 bagian. Durasi hasil tetap sama.
+- Untuk multiklip, **Selaraskan sambungan** memangkas ujung klip sampai 0,5 detik agar klip berikutnya mulai pada ketukan sebelumnya. Klip terakhir tetap utuh. Gunakan **Urungkan** untuk membatalkan seluruh penyesuaian.
+
 ## Ekspor ke galeri
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
@@ -106,7 +113,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
-| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker dan blend mode, gambar, audio, transisi pudar, kurva kecepatan, keyframe multipoin, filter dan koreksi warna | Beberapa trek musik dan tahap lanjutan di §6 |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker dan blend mode, gambar, audio, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, filter dan koreksi warna | Beberapa trek musik dan tahap lanjutan di §6 |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
