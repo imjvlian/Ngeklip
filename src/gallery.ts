@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { hasVideoHeader } from "./video-info";
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { launchImageLibraryAsync } from "expo-image-picker";
@@ -10,6 +11,12 @@ export function imports() {
 export function localFile(uri: string) {
   const key = localSource.parse(uri);
   return new File(imports(), key.slice("local:".length));
+}
+
+// Android thumbnail extraction treats encoded file URLs as literal paths.
+export function playbackSource(uri: string) {
+  const file = localFile(uri);
+  return Platform.OS === "android" ? file.contentUri : file.uri;
 }
 
 export class GalleryError extends Error {}

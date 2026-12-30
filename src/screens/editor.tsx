@@ -21,7 +21,7 @@ import {
   localSource,
   type ProjectDocument,
 } from "../clip";
-import { localFile } from "../gallery";
+import { localFile, playbackSource } from "../gallery";
 import { saveProject } from "../database/migrations";
 import { Button, brand, useAppearance } from "./ui";
 
@@ -44,7 +44,7 @@ export default function Editor({
 }: Props) {
   const { s } = useAppearance();
   const [playbackUri] = useState(() =>
-    localSource.safeParse(uri).success ? localFile(uri).uri : uri,
+    localSource.safeParse(uri).success ? playbackSource(uri) : uri,
   );
   const db = useSQLiteContext();
   const [doc, setDoc] = useState<ProjectDocument>(() =>

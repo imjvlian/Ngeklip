@@ -4,7 +4,7 @@ import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import type { VideoPlayer } from "expo-video";
 import { localSource } from "./clip";
-import { imports, localFile } from "./gallery";
+import { imports, localFile, playbackSource } from "./gallery";
 
 export function coverFile(uri: string) {
   const key = localSource.parse(uri);
@@ -62,7 +62,7 @@ export function restoreCover(uri: string, durationMs: number) {
     const target = coverFile(uri);
     if (target.exists && target.size > 0) return;
     const player = createVideoPlayer({
-      uri: source.uri,
+      uri: playbackSource(uri),
       contentType: "progressive",
     });
     try {

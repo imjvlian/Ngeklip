@@ -36,7 +36,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Sediakan tiga contoh gaya teks lokal yang bisa dibuka dengan video Senja dan disimpan sebagai proyek.
 - [x] Tampilkan thumbnail video galeri di Beranda serta daftar dan grid Proyek setelah proyek disimpan.
 - [x] Buat otomatis thumbnail yang hilang pada proyek galeri lama dan tampilkan juga di pemilih proyek Template.
-- [ ] Uji thumbnail di Android untuk impor baru, proyek lama dan duplikat setelah aplikasi dibuka ulang.
+- [x] Verifikasi di Expo Go Android bahwa thumbnail proyek galeri lama berhasil dibuat dan dimuat lagi saat kartu ditampilkan ulang.
+- [ ] Uji thumbnail impor baru dan duplikat setelah aplikasi ditutup dan dibuka ulang.
 - [ ] Tambahkan Supporter dan status antrean saat layanan terkait siap.
 - [ ] Hubungkan Klip AI dan YouTube sesuai fase 4 dan §21.
 
@@ -186,4 +187,3 @@ Catat model HP, RAM, versi Android, build, sumber video dan hasil setiap penguji
 - [ ] Selesaikan alur MP4 → pilih rentang → teks 9:16 → simpan dan buka ulang → ekspor → galeri. Periksa akurasi waktu, audio, visual dan pembersihan cache.
 - [ ] Ukur target awal keberhasilan render ≥95% pada perangkat yang didukung dan penyelesaian klip pertama ≥70%.
 - [ ] Pastikan tidak ada cacat kehilangan proyek yang diketahui, kebocoran kunci, akses tulis tanpa izin atau unduhan penuh tanpa pemberitahuan.
-
