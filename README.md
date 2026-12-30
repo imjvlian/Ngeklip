@@ -167,6 +167,15 @@ Subtitle tersimpan terpisah dari transkrip dan teks manual. Menghapus transkrip 
 
 Transkrip panjang dibagi menjadi beberapa permintaan. Setiap bagian dinilai terpisah sehingga momen yang melintasi batas bagian bisa terlewat. Ngeklip mengurutkan hasil dan menyaring rentang yang sangat bertumpuk. Estimasi biaya menggunakan tarif katalog atau tarif bawaan jika tersedia. Pembatalan dan kegagalan mempertahankan hasil lama. Permintaan yang sudah dikirim mungkin tetap ditagih. Pengujian lokal menggunakan respons simulasi.
 
+### Buat proyek dari momen
+
+- Dari **Beranda → Klip AI**, pilih MP4 galeri untuk langsung membuka panel AI. Memilih video tidak mengirim data ke penyedia.
+- Pada proyek dengan rekomendasi, buka **AI → Momen pilihan**. Tekan **Tandai** pada momen yang diinginkan lalu **Buat klip ditandai**, atau pilih **Buat semua klip**. Periksa daftar judul dan konfirmasi.
+- Buka hasil melalui tab **Proyek**. Setiap klip dapat disunting dan diekspor sendiri. Klip memakai media yang sama dan tidak memerlukan permintaan AI tambahan. Penyimpanan satu kelompok berlangsung sekaligus agar tidak ada proyek setengah jadi.
+- Potongan mengikuti waktu hasil edit, termasuk jeda sumber yang dibuang, kurva kecepatan dan klip tambahan. Transkrip, subtitle, lapisan teks, gambar, PiP dan trek audio dipangkas ke rentang klip. Rekomendasi tetap di proyek asal. Jika waktu subtitle sudah tidak sesuai, buat ulang atau hapus subtitle sebelum membuat klip.
+
+Durasi dapat bergeser beberapa milidetik karena pembulatan waktu sumber. Posisi keyframe dibulatkan ke persen terdekat. Transisi dan efek audio di tepi klip mengikuti batas baru. **Ubah kurva** mengubah kurva hasil potongan menjadi tiga titik yang dapat diatur lagi.
+
 ## Ekspor ke galeri
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
@@ -185,7 +194,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan tinjauan momen | Verifikasi penyedia dengan kunci aktif dan pembuatan klip dari pilihan |
+| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |

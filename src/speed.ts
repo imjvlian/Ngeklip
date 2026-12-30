@@ -1,20 +1,31 @@
 // Rates are sampled in source time, shared by preview, trimming and Media3.
-export type Speed = number | [number, number, number];
+export type Speed =
+  number | [number, number, number] | { steps: [number, number][] };
 export function speedMap(length: number, speed: Speed = 1) {
-  const count = Array.isArray(speed)
-    ? Math.max(1, Math.min(16, Math.floor(length / 100)))
-    : 1;
+  const sampled =
+    typeof speed === "object" && !Array.isArray(speed)
+      ? speed.steps.filter(([start]) => start < length)
+      : undefined;
+  const count =
+    sampled?.length ||
+    (Array.isArray(speed)
+      ? Math.max(1, Math.min(16, Math.floor(length / 100)))
+      : 1);
   let elapsed = 0;
   const steps: { start: number; rate: number; output: number }[] = [];
   for (let i = 0; i < count; i++) {
-    const start = Math.round((i * length) / count);
-    const end = Math.round(((i + 1) * length) / count);
+    const start = sampled?.[i]?.[0] ?? Math.round((i * length) / count);
+    const end = sampled
+      ? (sampled[i + 1]?.[0] ?? length)
+      : Math.round(((i + 1) * length) / count);
     const t = ((i + 0.5) * 2) / count;
     const j = Math.floor(t);
     const rate =
       typeof speed === "number"
         ? speed
-        : speed[j] + (speed[j + 1] - speed[j]) * (t - j);
+        : Array.isArray(speed)
+          ? speed[j] + (speed[j + 1] - speed[j]) * (t - j)
+          : speed.steps[i][1];
     steps.push({ start, rate, output: elapsed });
     elapsed += (end - start) / rate;
   }

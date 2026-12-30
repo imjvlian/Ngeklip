@@ -40,6 +40,7 @@ export default function Library({
     open,
     playDemo,
     importVideo,
+    importAI,
     busy,
     error,
     sheet,
@@ -117,6 +118,7 @@ export default function Library({
             disabled={!!busy}
             create={() => showSheet("create")}
             gallery={importVideo}
+            ai={importAI}
             link={() => showSheet("link")}
           />
           <ExportRecovery />

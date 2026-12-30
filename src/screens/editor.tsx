@@ -80,6 +80,7 @@ import { localFile, playbackSource } from "../gallery";
 import { Button, useAppearance } from "./ui";
 
 type Props = {
+  startInAI?: boolean;
   preset?: CaptionStyle;
   uri: string;
   fileName?: string;
@@ -89,6 +90,7 @@ type Props = {
 };
 
 export default function Editor({
+  startInAI,
   preset,
   uri,
   fileName,
@@ -146,9 +148,7 @@ export default function Editor({
   );
   const { doc } = history;
   const db = useSQLiteContext();
-  const [assets] = useState(
-    () => new Set(original ? projectAssets(original) : []),
-  );
+  const [assets] = useState(() => new Set(projectAssets(original ?? doc)));
   const [extra, setExtra] = useState<number | null>(null);
   const [playingExtra, setPlayingExtra] = useState(false);
   const primary = primaryDuration(doc);
@@ -210,7 +210,9 @@ export default function Editor({
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState(uri === demo || preset ? "Teks" : "Potong");
+  const [tab, setTab] = useState(
+    startInAI ? "AI" : uri === demo || preset ? "Teks" : "Potong",
+  );
 
   const preview = usePreferences((state) => state.values.preview);
   const player = useVideoPlayer(
@@ -353,7 +355,7 @@ export default function Editor({
   useEventListener(player, "timeUpdate", (e) => {
     if (!ready) return;
     const ms = Math.round(e.currentTime * 1000);
-    if (Array.isArray(doc.speed)) syncRate(ms);
+    if (typeof doc.speed === "object") syncRate(ms);
     if (!player.playing) return;
     const next = playbackTime(doc, ms);
     if (next === null) {

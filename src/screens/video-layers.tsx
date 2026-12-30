@@ -12,6 +12,7 @@ import { MotionControls } from "./motion-controls";
 import { cameraAt, cameraPlan, activeCamera, type Camera } from "../camera";
 import { ColorVideo } from "./color-video";
 import { speedMap, type Speed } from "../speed";
+import { clipDuration } from "../timeline";
 import { useEvent, useEventListener } from "expo";
 import {
   createVideoPlayer,
@@ -955,10 +956,25 @@ export function VideoLayers({
               />
             ))}
             <Button
-              label="Kurva"
-              active={Array.isArray(speed)}
+              label={
+                typeof speed === "object" && !Array.isArray(speed)
+                  ? "Ubah kurva"
+                  : "Kurva"
+              }
+              active={typeof speed === "object"}
               onPress={() => {
-                if (!Array.isArray(speed)) setSpeed([speed, 0.5, 2]);
+                if (typeof speed === "number") setSpeed([speed, 0.5, 2]);
+                else if (!Array.isArray(speed)) {
+                  const map = speedMap(
+                    clip ? clip.end - clip.start : clipDuration(doc),
+                    speed,
+                  );
+                  setSpeed(
+                    [0, 0.5, 1].map(
+                      (t) => map.stepAt(map.toSource(t * map.duration)).rate,
+                    ) as [number, number, number],
+                  );
+                }
               }}
             />
           </View>

@@ -1,3 +1,5 @@
+import { CreateClips } from "./create-clips";
+import type { ProjectDocument } from "../clip";
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -40,12 +42,14 @@ type Review = {
   source: Transcript;
 };
 export function MomentPanel({
+  doc,
   transcript,
   rows,
   change,
   seek,
   pause,
 }: {
+  doc: ProjectDocument;
   transcript: Transcript;
   rows: Cue[];
   change: (v: Transcript) => void;
@@ -252,6 +256,7 @@ export function MomentPanel({
                   </View>
                 </View>
               ))}
+              <CreateClips doc={doc} items={analysis.items} pause={pause} />
               <Button
                 label="Hapus rekomendasi"
                 onPress={() =>

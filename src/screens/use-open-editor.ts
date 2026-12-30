@@ -33,7 +33,7 @@ export function useOpenEditor(preset?: CaptionStyle) {
   const [busy, setBusy] = useState<"gallery" | "link" | null>(null);
   const [error, setError] = useState("");
 
-  async function importVideo() {
+  async function importVideo(startInAI = false) {
     if (busy) return;
     Keyboard.dismiss();
     setError("");
@@ -41,7 +41,7 @@ export function useOpenEditor(preset?: CaptionStyle) {
     setBusy("gallery");
     try {
       const video = await pickVideo();
-      if (video) launchEditor(video);
+      if (video) launchEditor({ ...video, startInAI });
     } catch (err) {
       setError(
         err instanceof GalleryError
@@ -99,7 +99,8 @@ export function useOpenEditor(preset?: CaptionStyle) {
   return {
     open,
     playDemo,
-    importVideo,
+    importVideo: () => importVideo(),
+    importAI: () => importVideo(true),
     busy,
     error,
     sheet,

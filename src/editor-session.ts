@@ -9,6 +9,7 @@ export type Project = {
   data: ProjectDocument;
 };
 export type Session = {
+  startInAI?: boolean;
   uri: string;
   preset?: CaptionStyle;
   project?: Project;

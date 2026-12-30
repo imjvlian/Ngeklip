@@ -9,16 +9,17 @@ type Actions = {
   disabled: boolean;
   create: () => void;
   gallery: () => void;
+  ai: () => void;
   link: () => void;
 };
 
-export function HomeHeader({ disabled, create, gallery, link }: Actions) {
+export function HomeHeader({ disabled, create, gallery, ai, link }: Actions) {
   const { s, colors } = useAppearance();
   const shortcuts = [
     ["Galeri", "images", gallery],
     ["Tautan", "link", link],
     ["YouTube", "logo-youtube", null],
-    ["Klip AI", "sparkles", null],
+    ["Klip AI", "sparkles", ai],
   ] as const;
   return (
     <>

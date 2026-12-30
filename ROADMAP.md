@@ -39,7 +39,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Verifikasi di Expo Go Android bahwa thumbnail proyek galeri lama berhasil dibuat dan dimuat lagi saat kartu ditampilkan ulang.
 - [ ] Uji thumbnail impor baru dan duplikat setelah aplikasi ditutup dan dibuka ulang.
 - [ ] Tambahkan Supporter dan status antrean saat layanan terkait siap.
-- [ ] Hubungkan Klip AI dan YouTube sesuai fase 4 dan §21.
+- [x] Hubungkan Klip AI ke pemilih MP4 dan panel AI editor.
+- [ ] Hubungkan YouTube sesuai §21.
 
 ### Proyek
 
@@ -299,9 +300,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Simpan sumber model dan pilihan pengguna bersama transkrip. Pertahankan hasil lama jika analisis gagal atau dibatalkan.
 - [x] Uji lokal di OPPO CPH2387 dengan dua frasa simulasi. Verifikasi batal, izin, satu permintaan, penandaan dan navigasi batas waktu.
 
-### Tahap 20F dan lanjutan · Pembuatan klip dan verifikasi
+### Tahap 20F · Pembuatan klip
 
-- [ ] Buat klip dari rekomendasi yang dipilih tanpa mengubah proyek sumber.
+- [x] Buat satu proyek per momen yang ditandai atau seluruh rekomendasi tanpa mengubah proyek sumber. Simpan satu kelompok secara atomik di SQLite.
+- [x] Petakan potongan, klip tambahan, kecepatan, keyframe, teks, gambar, PiP, audio, transkrip dan subtitle ke waktu baru.
+- [x] Periksa referensi media sebelum membersihkan sumber sementara atau menghapus proyek.
+- [x] Uji simulasi OPPO CPH2387 di SQLite dalam memori. Buka kedua hasil Senja di editor, periksa subtitle, durasi 1,5 dan 1,9 detik serta keutuhan proyek sumber.
+
+### Verifikasi lanjutan fase 4
+
 - [ ] Verifikasi penyedia dengan kunci aktif dan data uji yang disetujui, termasuk kegagalan layanan serta batas penggunaan.
 - [ ] Pastikan alur lokal dari impor hingga ekspor tetap berjalan tanpa internet, akun komunitas atau kunci AI.
 

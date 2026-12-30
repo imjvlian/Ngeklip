@@ -108,7 +108,23 @@ const transform = pose.extend({
 const motion = {
   camera: cameraSchema.optional(),
   grade: gradeSchema.optional(),
-  speed: z.union([rate, z.tuple([rate, rate, rate])]).optional(),
+  speed: z
+    .union([
+      rate,
+      z.tuple([rate, rate, rate]),
+      z.object({
+        steps: z
+          .array(z.tuple([z.int().nonnegative(), rate]))
+          .min(1)
+          .max(16)
+          .refine((rows) =>
+            rows.every(([start], i) =>
+              i ? start > rows[i - 1][0] : start === 0,
+            ),
+          ),
+      }),
+    ])
+    .optional(),
   transform: transform.optional(),
   transition: z.enum(["fade", "none"]).optional(),
 };

@@ -267,6 +267,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         !stale &&
         doc.transcript.duration === plan?.duration && (
           <MomentPanel
+            doc={doc}
             transcript={doc.transcript}
             rows={rows}
             change={(transcript) => change({ transcript })}
