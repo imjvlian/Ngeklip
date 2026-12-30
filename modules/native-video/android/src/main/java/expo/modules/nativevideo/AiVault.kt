@@ -82,15 +82,15 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return try { fetchCatalog(provider, task, token) } finally { token.fill(0) }
   }
 
-  fun analyze(job: SpeechJob, model: String, prompt: String, protocol: String, route: String, freeOnly: Boolean, allowFallbacks: Boolean): Map<String, Any> {
+  fun analyze(job: SpeechJob, model: String, prompt: String, protocol: String, route: String, freeOnly: Boolean, allowFallbacks: Boolean, structured: Boolean): Map<String, Any> {
     val url = momentEndpoint(provider, model, protocol, route)
-    val body = momentBody(provider, model, prompt, protocol).protectFreeRoute(provider,freeOnly,allowFallbacks).toString().toByteArray()
+    val body = momentBody(provider, model, prompt, protocol, structured).protectFreeRoute(provider,freeOnly,allowFallbacks).toString().toByteArray()
     val token = try { synchronized(lock) { decrypt() } }
       catch (_: Exception) { throw SpeechFailure("locked") }
     return try {
       val secret = String(token, Charsets.US_ASCII)
       job.post(provider, url, secret, "application/json", body) {
-        momentResponse(it, provider == AiProvider.GEMINI, secret, protocolFor(provider, model, protocol))
+        checkedMoments(it, provider == AiProvider.GEMINI, secret, protocolFor(provider, model, protocol))
       }
     } finally { token.fill(0); body.fill(0) }
   }

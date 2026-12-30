@@ -19,6 +19,26 @@ class MomentRequestTest {
   private val answer = """{"moments":[{"first":0,"last":1,"score":85,"hook":"Senja","reason":"Jelas"}]}"""
   private fun chat(text: String) = JSONObject("""{"choices":[{"message":{"content":${JSONObject.quote(text)}}}]}""")
 
+  @Test fun strictOutputOnlyWhenAdvertised() {
+    val body = momentBody(AiProvider.ROUTER,"vendor/model:free","test",structured=true)
+      .protectFreeRoute(AiProvider.ROUTER,true)
+    assertTrue(body.getJSONObject("response_format").getJSONObject("json_schema").getBoolean("strict"))
+    assertEquals(0,body.getJSONObject("provider").getJSONObject("max_price").getInt("request"))
+    assertFalse(momentBody(AiProvider.ROUTER,"vendor/model:free","test").has("response_format"))
+  }
+
+  @Test fun preserveValidRowsAndReportFailureTypes() {
+    fun read(text: String) = checkedMoments(chat(text),false,"dummy-key","")
+    val mixed = answer.replace("[{","[{},{" ).replace(":85",":\"85\"")
+    assertEquals(read(answer),read("Result: $mixed"))
+    assertEquals(read(answer),read(JSONObject(answer).getJSONArray("moments").toString()))
+    assertEquals("momentJson",read("bad")["status"])
+    assertEquals("momentFields",read(answer.replace("Senja","dummy-key"))["status"])
+    val cut = chat("{")
+    cut.getJSONArray("choices").getJSONObject(0).put("finish_reason","length")
+    assertEquals("truncated",checkedMoments(cut,false,"dummy-key","")["status"])
+  }
+
   @Test fun workspaceRoutesAndOutputs() {
     val oc = AiProvider.find(OPEN_CODE_ID)!!
     assertEquals("https://openrouter.ai/api/v1/responses",momentEndpoint(AiProvider.ROUTER,"openrouter/fusion"))

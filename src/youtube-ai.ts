@@ -1,10 +1,12 @@
-import { shortlistBatches } from "./highlight-windows.ts";
+import { autoRunner, freeRoutes } from "./auto-free.ts";
+import { highlightWindows, shortlistBatches } from "./highlight-windows.ts";
 import { analysisRunner, type FallbackMode } from "./analysis-routing.ts";
 import { limitMessage, type LimitInfo } from "./ai-limit.ts";
 import {
   estimateCost,
   describeModel,
   usesAudioChat,
+  openCodeId,
   type Model,
   type Task,
 } from "./ai-models.ts";
@@ -15,6 +17,7 @@ import {
   momentDestination,
   momentBatches,
   rankMoments,
+  type Batch,
   type Moment,
 } from "./moments.ts";
 import {
@@ -32,6 +35,7 @@ import { buildSubtitles } from "./subtitles.ts";
 import { downloadClips, type Result } from "./youtube-clips.ts";
 import {
   sourceSignals,
+  replayLevel,
   type Signals,
   type Replay,
   type CaptionLanguage,
@@ -51,6 +55,7 @@ export type AnalysisPlan = {
   focus?: string;
   shortlist?: boolean;
   singleRequest?: boolean;
+  autoFree?: string[];
 };
 type Reply = LimitInfo & { rows?: unknown; timing?: "word" | "segment" };
 type Client = {
@@ -106,6 +111,7 @@ export type ResumePoint = {
   total?: number;
   lastSuccess?: ModelChoice;
   candidates: Moment[];
+  splitBatches?: Batch[];
 };
 export async function analyzeLink(
   plan: AnalysisPlan,
@@ -193,7 +199,32 @@ export async function analyzeLink(
         previous.plan.transcription?.protocol === transcription?.protocol))
       ? previous
       : undefined;
-  const model = await verify("analysis");
+  const routes = plan.autoFree?.length
+    ? freeRoutes(
+        await Promise.all(
+          [...new Set(plan.autoFree)]
+            .filter((p) => p === "openrouter" || p === openCodeId)
+            .map(async (provider) => {
+              try {
+                const saved =
+                  provider === "openrouter"
+                    ? (await client.statuses())[provider]
+                    : await client.customStatus(provider);
+                if (saved === "saved" && job.active()) {
+                  const r = await client.models(provider, "analysis");
+                  if (r.status === "ok") return { provider, models: r.models };
+                }
+              } catch {
+                /* An unavailable catalog cannot authorize a request. */
+              }
+              return { provider, models: [] };
+            }),
+        ),
+      )
+    : [];
+  check();
+  if (plan.autoFree?.length && !routes.length) throw new FlowError("noFree");
+  const model = routes[0]?.model ?? (await verify("analysis"));
   let heat: Replay[] = reuse?.heat ?? [];
   async function obtainTranscript() {
     check();
@@ -332,7 +363,7 @@ export async function analyzeLink(
   const { transcript, speechFee } = reuse ?? (await obtainTranscript());
   check();
   const { duration, cues } = transcript;
-  const batches =
+  let batches: Batch[] =
     plan.shortlist && !plan.singleRequest
       ? shortlistBatches(cues, plan.target, plan.limit, heat, plan.focus)
       : momentBatches(
@@ -358,7 +389,7 @@ export async function analyzeLink(
   }
   const estimate: Estimate = {
     speech: speechFee,
-    analysis: momentCost(analysis.provider, model, batches),
+    analysis: routes.length ? 0 : momentCost(analysis.provider, model, batches),
   };
   const same =
     reuse &&
@@ -373,18 +404,23 @@ export async function analyzeLink(
     reuse.plan.analysis.route === analysis.route &&
     reuse.plan.analysis.protocol === analysis.protocol &&
     reuse.plan.analysis.model === analysis.model;
+  if (same && reuse.splitBatches) batches = reuse.splitBatches;
+  let splitBatches = same ? reuse.splitBatches : undefined;
   const candidates: Moment[] = same ? [...reuse.candidates] : [];
   let lastSuccess = sameModel ? reuse.lastSuccess : undefined;
-  const execute = analysisRunner(
-    analysis,
-    model,
-    catalog,
-    plan.singleRequest ? "off" : plan.fallback,
-    !plan.singleRequest && plan.backup
-      ? { choice: plan.backup, load: (p, t) => client.models(p, t) }
-      : undefined,
-    lastSuccess,
-  );
+  const execute =
+    routes.length && !plan.singleRequest
+      ? autoRunner(routes, lastSuccess)
+      : analysisRunner(
+          routes[0]?.choice ?? analysis,
+          model,
+          catalog,
+          plan.singleRequest ? "off" : plan.fallback,
+          !plan.singleRequest && plan.backup
+            ? { choice: plan.backup, load: (p, t) => client.models(p, t) }
+            : undefined,
+          lastSuccess,
+        );
   const start = same ? reuse.completed : 0;
   for (let i = start; i < batches.length; i++) {
     const batch = batches[i];
@@ -394,6 +430,7 @@ export async function analyzeLink(
       speechFee,
       heat,
       completed: i,
+      splitBatches,
       total: batches.length,
       lastSuccess,
       candidates: [...candidates],
@@ -420,12 +457,43 @@ export async function analyzeLink(
       job.active,
       (name) =>
         job.progress(
-          "Cadangan · " + name + " · " + (i + 1) + "/" + batches.length,
+          (routes.length ? "Auto Free · " : "Cadangan · ") +
+            name +
+            " · " +
+            (i + 1) +
+            "/" +
+            batches.length,
           4,
         ),
       { batch, duration },
     );
     check();
+    if (
+      (result.status === "truncated" || result.limitKind === "tooLarge") &&
+      routes.length &&
+      !plan.singleRequest &&
+      !batch.independent &&
+      batch.rows.length >= 4 &&
+      batch.prompt.length > 4000
+    ) {
+      const mid = Math.floor(batch.rows.length / 2);
+      const parts = [batch.rows.slice(0, mid), batch.rows.slice(mid)].flatMap(
+        (rows) =>
+          momentBatches(
+            rows,
+            plan.target,
+            Math.min(plan.limit || 2, 2),
+            heat,
+            plan.focus,
+            false,
+            true,
+          ),
+      );
+      batches = [...batches.slice(0, i), ...parts, ...batches.slice(i + 1)];
+      splitBatches = batches;
+      i--;
+      continue;
+    }
     if (result.status === "limited")
       throw new LimitError(
         result,
@@ -467,6 +535,32 @@ export async function analyzeLink(
   return { plan, transcript, items, estimate, heat };
 }
 export type LinkResult = Awaited<ReturnType<typeof analyzeLink>>;
+export function localHighlights(point: ResumePoint): LinkResult {
+  const { plan, transcript, heat = [], speechFee } = point;
+  const windows = highlightWindows(
+    transcript.cues,
+    plan.target,
+    heat,
+    plan.focus ?? "",
+  );
+  const local = windows.map(([start, end, text]) => ({
+    start,
+    end,
+    hook: text.slice(0, 85),
+    reason:
+      "Pilihan lokal dari caption dan data putar ulang. Belum dinilai AI.",
+    score: Math.round((replayLevel(heat, start, end) ?? 0) * 100),
+    analyzedVia: "Lokal",
+    analyzedBy: "Sorotan",
+  }));
+  return {
+    plan,
+    transcript,
+    heat,
+    estimate: { speech: speechFee, analysis: 0 },
+    items: rankMoments([...point.candidates, ...local], plan.limit || 13),
+  };
+}
 export async function importMoments(
   result: LinkResult,
   indices: number[],

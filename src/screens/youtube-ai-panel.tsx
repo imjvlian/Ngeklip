@@ -27,6 +27,7 @@ import { speechDestination } from "../transcript";
 import type { VODReference } from "../vod";
 import {
   analyzeLink,
+  localHighlights,
   sampleEstimate,
   type ResumePoint,
   importMoments,
@@ -124,6 +125,7 @@ export function YoutubeAiPanel({
   }
   const [backup, setBackup] =
     useState<import("../model-preferences").ModelChoice>();
+  const [autoFree, setAutoFree] = useState<string[]>();
   const [fallback, setModelFallback] = useState<FallbackMode>("family");
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(0);
@@ -214,6 +216,7 @@ export function YoutubeAiPanel({
             focus: focus.trim(),
             shortlist,
             singleRequest,
+            autoFree,
             language,
             range,
             audioFallback,
@@ -356,6 +359,12 @@ export function YoutubeAiPanel({
     return (
       <>
         <Processing step={step} message={progress} resuming={resuming} />
+        {autoFree && step === 4 && (
+          <Text style={s.hint}>
+            Auto Free · {resume.current?.candidates.length ?? 0} kandidat
+            terkumpul
+          </Text>
+        )}
         {step === 4 && !!resume.current?.candidates.length && (
           <View style={s.card}>
             <Text style={s.label}>
@@ -576,9 +585,19 @@ export function YoutubeAiPanel({
           Perbarui aplikasi Android agar dapat menganalisis tautan.
         </Text>
       ) : !analysis || !momentDestination(analysis) ? (
-        <Text style={s.hint}>
-          Pilih model Analisis momen beserta kunci di Pengaturan → Penyedia AI.
-        </Text>
+        <>
+          <Text style={s.hint}>
+            Hubungkan penyedia AI di Pengaturan, lalu pilih model untuk sesi
+            ini.
+          </Text>
+          <LinkModelSwitch
+            choose={(next, providers) => {
+              setAutoFree(providers);
+              setModels({ transcription, analysis: next });
+              approve(false);
+            }}
+          />
+        </>
       ) : (
         <>
           <View style={s.card}>
@@ -771,8 +790,27 @@ export function YoutubeAiPanel({
               ))}
             </View>
           )}
+          {!!error && resume.current && (
+            <Button
+              label="Lihat kandidat lokal tanpa mengirim ulang"
+              onPress={() => {
+                const local = localHighlights(resume.current!);
+                if (!local.items.length) {
+                  report("Belum ada kandidat lokal yang cukup panjang.");
+                  return;
+                }
+                report("");
+                setResult(local);
+                select(local.items.map((_, i) => i));
+                approve(true);
+                setRetryAt(0);
+              }}
+            />
+          )}
           <LinkModelSwitch
-            choose={(next) => {
+            choose={(next, providers) => {
+              setAutoFree(providers);
+              setRetryAt(0);
               setModels({ transcription, analysis: next });
               setBackup(undefined);
               setModelFallback("family");
@@ -780,7 +818,7 @@ export function YoutubeAiPanel({
               report("");
             }}
           />
-          {!singleRequest && (
+          {!singleRequest && !autoFree && (
             <AnalysisFallback
               choice={analysis}
               mode={fallback}
@@ -796,8 +834,28 @@ export function YoutubeAiPanel({
               }}
             />
           )}
-          <Text style={s.label}>Transkrip dan waktu · {analysis.model}</Text>
-          <Text style={s.hint}>{momentDestination(analysis)}</Text>
+          {autoFree ? (
+            <View style={s.card}>
+              <Text style={s.label}>
+                Auto Free · {autoFree.map(providerLabel).join(" + ")}
+              </Text>
+              <Text style={s.hint}>
+                Hanya model gratis langsung.{" "}
+                {singleRequest
+                  ? "Satu permintaan tanpa cadangan."
+                  : "Model yang berhasil dipakai lagi. Maksimal tiga model per bagian. Jawaban terpotong dapat memicu pembagian ulang."}{" "}
+                {autoFree.map(providerLabel).join(" dan ")} dapat menerima teks,
+                waktu dan data putar ulang.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <Text style={s.label}>
+                Transkrip dan waktu · {analysis.model}
+              </Text>
+              <Text style={s.hint}>{momentDestination(analysis)}</Text>
+            </>
+          )}
           {momentDestination(analysis) ===
             "https://openrouter.ai/api/v1/responses" && (
             <Text style={s.hint}>

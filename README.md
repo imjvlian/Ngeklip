@@ -78,6 +78,12 @@ OpenRouter dan OpenCode selalu membuka tab **Gratis** terlebih dahulu. Hanya mod
 
 #### Cadangan model analisis momen
 
+Di panel YouTube, pilih **Pilih Auto Free atau model gratis** lalu **Auto Free**. Periksa nama penyedia sebelum menyetujui. Pilihan ini berlaku selama sesi berlangsung dan hanya memakai katalog langsung OpenRouter dan OpenCode yang tercantum di panel. Ngeklip mengecek ulang tarif teks sebelum analisis dan mengabaikan rute workspace, model NVIDIA, model perute otomatis dan tarif yang tidak terverifikasi. Transkripsi audio opsional memiliki izin dan tarif tersendiri.
+
+Mode Per bagian mempertahankan model yang berhasil. Auto Free mencoba maksimal tiga model secara berurutan per bagian dan menjeda penyedia yang melaporkan batas akun. Jika keluaran terpotong, aplikasi dapat membagi lagi bagian panjang yang gagal. Model OpenRouter yang mendukung keluaran terstruktur menerima skema JSON. Jika beberapa baris rusak, aplikasi mempertahankan baris yang lolos pemeriksaan. Indeks baris dipetakan kembali ke waktu caption di HP.
+
+Jika analisis terhenti sesudah transkrip tersedia, pilih **Lihat kandidat lokal tanpa mengirim ulang**. Kandidat berlabel Lokal memakai isi caption dan data putar ulang. Skor lokal mengikuti persentase putar ulang dan bernilai nol jika data itu tidak tersedia.
+
 **Sekali kirim** tersedia sebagai opsi manual. Ngeklip mengirim seluruh teks dari rentang pilihan beserta waktu dan sinyal putar ulang dalam satu permintaan analisis tanpa cadangan otomatis. Jumlah Auto meminta hingga 10 momen. Batas aplikasi 240.000 karakter termasuk instruksi. Batas konteks model bisa lebih kecil. Jika teks terlalu panjang, pilih **Per bagian** atau ubah rentang. Pengambilan caption dan transkripsi audio opsional tetap terpisah dari analisis.
 
 **Per bagian** adalah pilihan awal. Ngeklip mengirim semua caption secara berurutan, mempertahankan model yang berhasil, lalu menggabungkan dan mengurutkan rekomendasi. Cadangan awal dibatasi pada model gratis sekeluarga untuk pilihan gratis yang didukung. **Sorotan** memeriksa seluruh rentang di HP, menyusun maksimal 24 kandidat yang tidak tumpang tindih berdasarkan topik, isi percakapan, target durasi, persebaran waktu dan minat putar ulang, lalu mengirim cuplikan teks kandidat dalam kelompok berisi maksimal delapan klip. AI diminta memilih hingga dua klip per kelompok dengan judul, alasan dan skor. Skor merupakan penilaian model, bukan prediksi jumlah penonton.

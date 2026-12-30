@@ -30,6 +30,11 @@ export function modelHealth(provider: string, m: Model) {
     byok: state?.byok,
   };
 }
+export function badMomentReply(status: string) {
+  return ["response", "momentJson", "momentFields", "momentIds"].includes(
+    status,
+  );
+}
 function temporary(r: Reply) {
   return (
     r.status === "unavailable" ||
@@ -243,6 +248,9 @@ export function analysisRunner(
           id,
           destination,
           prompt,
+          structured:
+            via === "openrouter" &&
+            !!model.methods?.includes("structured_outputs"),
           allowFallbacks: enabled && via === "openrouter",
         }),
       );
@@ -258,19 +266,19 @@ export function analysisRunner(
         try {
           items = decodeMoments(context.batch, result.rows, context.duration);
         } catch {
-          result = { status: "response" };
+          result = { status: "momentIds" };
         }
       }
       recordResult(via, model, result);
       const done = { result, model, provider: via, items };
       if (result.status === "ok") successful = next;
       if (
-        result.status === "response" &&
+        badMomentReply(result.status) &&
         successful?.provider === via &&
         successful?.model === model.id
       )
         return done;
-      if (!temporary(result) && result.status !== "response") return done;
+      if (!temporary(result) && !badMomentReply(result.status)) return done;
       if (index === 0 && pending) {
         await prepareBackup();
         if (!active()) return { ...done, result: { status: "cancelled" } };

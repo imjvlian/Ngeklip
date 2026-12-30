@@ -1,3 +1,4 @@
+import { freeRoutes, type FreeRoute } from "../auto-free";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { accountModels, api } from "../ai-client";
@@ -10,17 +11,19 @@ type Option = { choice: ModelChoice; label: string };
 export function LinkModelSwitch({
   choose,
 }: {
-  choose: (c: ModelChoice) => void;
+  choose: (c: ModelChoice, providers?: string[]) => void;
 }) {
   const { s, colors } = useAppearance();
   const [options, set] = useState<Option[]>(),
     [query, search] = useState(""),
     [busy, loading] = useState(false),
     [note, message] = useState("");
+  const [auto, setAuto] = useState<FreeRoute[]>([]);
   async function find() {
     if (!api || busy) return;
     loading(true);
     message("");
+    const catalogs = [];
     const rows: Option[] = [],
       failed: string[] = [];
     try {
@@ -33,6 +36,7 @@ export function LinkModelSwitch({
           if (status !== "saved") continue;
           const r = await accountModels(provider, "analysis");
           if (r.status !== "ok") throw Error();
+          catalogs.push({ provider, models: r.models });
           for (const { model: m, supported, price } of rankedModels(
             provider,
             r.models,
@@ -59,6 +63,7 @@ export function LinkModelSwitch({
           failed.push(providerLabel(provider));
         }
       }
+      setAuto(freeRoutes(catalogs));
       set(rows);
       if (failed.length) message("Katalog gagal dimuat · " + failed.join(", "));
     } finally {
@@ -80,7 +85,7 @@ export function LinkModelSwitch({
             ? "Memeriksa katalog…"
             : options
               ? "Tutup daftar model"
-              : "Ganti model gratis untuk sesi ini"
+              : "Pilih Auto Free atau model gratis"
         }
         disabled={busy}
         onPress={() => {
@@ -98,6 +103,19 @@ export function LinkModelSwitch({
             OpenRouter dan OpenCode · {list.length} pilihan. Bagian yang selesai
             tetap tersimpan selama sesi ini. Pilihan utama tidak berubah.
           </Text>
+          {!!auto.length && (
+            <Button
+              active
+              label="Auto Free · Direkomendasikan"
+              onPress={() => {
+                choose(auto[0].choice, [
+                  ...new Set(auto.map((r) => r.choice.provider)),
+                ]);
+                set(undefined);
+                search("");
+              }}
+            />
+          )}
           <TextInput
             value={query}
             onChangeText={search}

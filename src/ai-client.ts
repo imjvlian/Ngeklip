@@ -38,7 +38,16 @@ export const errors: Record<string, string> = {
   redirect: "Pengalihan alamat diblokir.",
   unavailable: "Penyedia sedang bermasalah.",
   failed: "Permintaan AI gagal tanpa rincian dari penyedia. Coba model lain.",
-  response: "Teks atau penanda waktu tidak valid. Coba model lain.",
+  response: "Jawaban penyedia tidak dapat dibaca. Coba model lain.",
+  momentJson: "Format jawaban AI tidak dapat dibaca sebagai daftar momen.",
+  momentFields:
+    "Isi rekomendasi tidak lengkap atau skor dan nomor baris tidak valid.",
+  momentIds: "AI memilih nomor baris atau rentang waktu di luar caption.",
+  truncated:
+    "Jawaban terpotong karena batas keluaran model. Coba Sorotan atau kurangi jumlah klip.",
+  refused: "Model menolak permintaan ini.",
+  noFree:
+    "Tidak ada model gratis siap pakai di katalog yang dipilih. Tunggu atau ganti penyedia.",
   decode: "Audio MP4 tidak dapat dibaca.",
   busy: "Transkripsi lain masih berlangsung.",
   silent: "Tidak ada ucapan bertiming. Periksa trek suara dan rentang video.",

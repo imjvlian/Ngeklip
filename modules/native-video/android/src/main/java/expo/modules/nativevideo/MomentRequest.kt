@@ -47,7 +47,7 @@ internal fun momentEndpoint(provider: AiProvider, model: String, requested: Stri
   }
 }
 
-internal fun momentBody(provider: AiProvider, model: String, prompt: String, requested: String = ""): JSONObject {
+internal fun momentBody(provider: AiProvider, model: String, prompt: String, requested: String = "", structured: Boolean = false): JSONObject {
   // A complete timed transcript can exceed the legacy per-batch input cap.
   require(prompt.length in 1..240000)
   val protocol = protocolFor(provider, model, requested)
@@ -64,6 +64,21 @@ internal fun momentBody(provider: AiProvider, model: String, prompt: String, req
   val message = JSONObject().put("role", "user").put("content", prompt)
   return JSONObject().put("model", model).put("messages", JSONArray().put(message))
     .put(if (provider == AiProvider.OPENAI) "max_completion_tokens" else "max_tokens", 2048)
+    .apply {
+      if (structured && provider == AiProvider.ROUTER) {
+        val schema = JSONObject("""{
+          "type":"object","additionalProperties":false,"required":["moments"],
+          "properties":{"moments":{"type":"array","items":{
+            "type":"object","additionalProperties":false,
+            "required":["first","last","score","hook","reason"],
+            "properties":{"first":{"type":"integer"},"last":{"type":"integer"},
+              "score":{"type":"integer"},"hook":{"type":"string"},"reason":{"type":"string"}}
+          }}}
+        }""")
+        put("response_format",JSONObject().put("type","json_schema").put("json_schema",
+          JSONObject().put("name","highlights").put("strict",true).put("schema",schema)))
+      }
+    }
 }
 
 private fun textBlocks(blocks: JSONArray, type: String) = buildString {
@@ -95,24 +110,49 @@ internal fun generatedText(json: JSONObject, gemini: Boolean, protocol: String):
   return text
 }
 
+// Keep failure categories, never the provider's raw response.
+internal fun checkedMoments(json: JSONObject, gemini: Boolean, secret: String, protocol: String): Map<String,Any> {
+  val choice = json.optJSONArray("choices")?.optJSONObject(0)
+  val finish = choice?.optString("finish_reason")
+  if (finish == "length" || json.optString("stop_reason") == "max_tokens" ||
+      json.optJSONObject("incomplete_details")?.optString("reason") == "max_output_tokens" ||
+      json.optJSONArray("candidates")?.optJSONObject(0)?.optString("finishReason") == "MAX_TOKENS")
+    return mapOf("status" to "truncated")
+  if (finish == "content_filter" || choice?.optJSONObject("message")?.optString("refusal")?.let { it.isNotBlank() && it != "null" } == true)
+    return mapOf("status" to "refused")
+  return try { momentResponse(json,gemini,secret,protocol) }
+  catch (_: IllegalArgumentException) { mapOf("status" to "momentFields") }
+  catch (_: Exception) { mapOf("status" to "momentJson") }
+}
+
 internal fun momentResponse(json: JSONObject, gemini: Boolean, secret: String, protocol: String = ""): Map<String, Any> {
   val text = generatedText(json, gemini, protocol)
   val clean = text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
-  val rows = parseProviderJson(clean).getJSONArray("moments")
+  val rows = if (clean.startsWith("[")) parseProviderJson("""{"moments":$clean}""").getJSONArray("moments")
+    else parseProviderJson(clean.substring(clean.indexOf('{'),clean.lastIndexOf('}') + 1)).getJSONArray("moments")
   require(rows.length() <= 10)
-  val result = (0 until rows.length()).map { i ->
-    val row = rows.getJSONObject(i)
-    fun field(name: String): String {
-      val value = (row.get(name) as String).trim()
-      require(value.length in 1..240 && !value.contains(secret, ignoreCase = true))
-      return value
+  val result = (0 until rows.length()).mapNotNull { i ->
+    val row = rows.optJSONObject(i) ?: return@mapNotNull null
+    fun field(name: String) = (row.opt(name) as? String)?.trim()?.takeIf {
+      it.length in 1..240 && !it.contains(secret, ignoreCase = true)
     }
-    fun number(name: String) = (row.get(name) as Number).toDouble().also {
-      require(it in 0.0..40000.0 && it % 1.0 == 0.0)
-    }.toInt()
-    mapOf<String, Any>("first" to number("first"), "last" to number("last"),
-      "score" to number("score"), "hook" to field("hook"), "reason" to field("reason"))
+    fun number(name: String, max: Int = 40000): Int? {
+      val n = when(val raw = row.opt(name)) {
+        is Number -> raw.toDouble()
+        is String -> raw.trim().toIntOrNull()?.toDouble()
+        else -> null
+      } ?: return null
+      return if (n >= 0 && n <= max && n % 1.0 == 0.0) n.toInt() else null
+    }
+    val first = number("first") ?: return@mapNotNull null
+    val last = number("last") ?: return@mapNotNull null
+    if (last < first) return@mapNotNull null
+    mapOf<String, Any>("first" to first, "last" to last,
+      "score" to (number("score",100) ?: return@mapNotNull null),
+      "hook" to (field("hook") ?: return@mapNotNull null),
+      "reason" to (field("reason") ?: return@mapNotNull null))
   }
+  require(rows.length() == 0 || result.isNotEmpty())
   val reply = mutableMapOf<String,Any>("status" to "ok", "rows" to result)
   (json.optJSONObject("usage")?.opt("is_byok") as? Boolean)?.let { reply["byok"] = it }
   return reply

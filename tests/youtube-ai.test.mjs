@@ -9,6 +9,7 @@ import { PreviewFiles } from "../src/youtube-preview-files.ts";
 import {
   analyzeLink,
   importMoments,
+  localHighlights,
   sampleEstimate,
 } from "../src/youtube-ai.ts";
 import { resolveYouTube } from "../src/vod.ts";
@@ -804,4 +805,114 @@ test("an interrupted import keeps complete clips until the panel closes and skip
   assert.equal((await cache.take(1, assert.fail)).uri, second);
   cache.clear();
   assert.deepEqual([...disk], [uri, second]);
+});
+
+test("Auto Free verifies prices, requests a schema, retries only a truncated part and preserves valid results", async () => {
+  const { client, job } = setup();
+  const cues = Array.from({ length: 900 }, (_, i) => [
+    i * 3000,
+    i * 3000 + 2900,
+    "Baris " + i + "! " + "abc ".repeat(10),
+  ]);
+  job.signals = async () => ({
+    status: "ok",
+    duration: 2700000,
+    cues,
+    heat: [],
+  });
+  job.checkpoint = (q) => (job.resume = q);
+  const free = {
+    id: "particle-ai/particle-1:free",
+    prompt: 0,
+    completion: 0,
+    input: ["text"],
+    output: ["text"],
+    methods: ["structured_outputs"],
+  };
+  client.models = async () => ({
+    status: "ok",
+    models: [{ ...free, id: "paid", completion: 0.01 }, free],
+  });
+  const calls = [];
+  client.analyzeMoments = async (raw) => {
+    const s = JSON.parse(raw);
+    assert.equal(s.model, free.id);
+    assert.equal(s.freeOnly, true);
+    assert.equal(s.structured, true);
+    calls.push(s.prompt);
+    return calls.length === 2
+      ? { status: "truncated" }
+      : calls.length === 4
+        ? { status: "network" }
+        : {
+            status: "ok",
+            rows: [
+              { first: 0, last: 1, score: 80, hook: "Top", reason: "Lucu" },
+            ],
+          };
+  };
+  const p = { ...plan, autoFree: ["openrouter"], audioFallback: false };
+  await assert.rejects(analyzeLink(p, true, client, job), /network/);
+  assert.equal(job.resume.completed, 2);
+  assert.ok(calls[2].length < calls[1].length);
+  assert.ok(localHighlights(job.resume).items.length);
+  const result = await analyzeLink(p, true, client, job);
+  assert.equal(calls[3], calls[4]);
+  assert.deepEqual(
+    calls
+      .filter((_, i) => i !== 1 && i !== 3)
+      .join("")
+      .match(/Baris \d+!/g),
+    cues.map((_, i) => "Baris " + i + "!"),
+  );
+  assert.ok(result.items.length);
+  client.models = async () => ({
+    status: "ok",
+    models: [{ ...free, completion: 0.1 }],
+  });
+  await assert.rejects(analyzeLink(p, true, client, job), /noFree/);
+});
+
+test("Auto Free skips a rate-limited provider and retains the working provider", async () => {
+  const { openCodeId } = await import("../src/ai-models.ts");
+  const { freeRoutes, autoRunner } = await import("../src/auto-free.ts");
+  const free = (id) => ({
+    id,
+    prompt: 0,
+    completion: 0,
+    input: ["text"],
+    output: ["text"],
+  });
+  const routes = freeRoutes([
+    {
+      provider: "openrouter",
+      models: [
+        free("particle-ai/particle-1:free"),
+        free("other:free"),
+        free("openrouter/free"),
+        free("nvidia/test:free"),
+      ],
+    },
+    { provider: openCodeId, models: [free("big-pickle")] },
+  ]);
+  assert.equal(routes.length, 3);
+  const run = autoRunner(routes);
+  const calls = [];
+  const invoke = () =>
+    run(
+      "id",
+      "prompt",
+      async (raw) => {
+        const { provider } = JSON.parse(raw);
+        calls.push(provider);
+        return provider === "openrouter"
+          ? { status: "limited", limitKind: "daily", retrySeconds: 60 }
+          : { status: "ok" };
+      },
+      () => true,
+      () => {},
+    );
+  await invoke();
+  await invoke();
+  assert.deepEqual(calls, ["openrouter", openCodeId, openCodeId]);
 });
