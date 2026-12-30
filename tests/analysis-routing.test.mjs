@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   alternatives,
+  freeBackup,
   analysisRunner,
   modelHealth,
   recordResult,
@@ -119,4 +120,113 @@ test("cooldown skips a busy primary, prioritizes verified models and caps backup
   assert.equal(calls.length, 2);
   assert.equal(calls[0], others[2].id);
   assert.ok(!calls.includes(a.id));
+});
+
+test("consented cross-provider fallback revalidates prices and carries the selected model into later batches", async () => {
+  const main = free("test/cross"),
+    alt = free("test-free");
+  const backup = freeBackup(openCodeId, [alt]);
+  let loads = 0;
+  const run = analysisRunner(choice(main), main, [main], "free", {
+    choice: backup,
+    load: async (p) => {
+      loads++;
+      assert.equal(p, openCodeId);
+      return { status: "ok", models: [alt] };
+    },
+  });
+  const calls = [];
+  const call = async (raw) => {
+    calls.push(JSON.parse(raw));
+    return calls.length === 1 ? busy : { status: "ok" };
+  };
+  for (const p of ["p1", "p2"]) {
+    const r = await run(
+      "id",
+      p,
+      call,
+      () => true,
+      () => {},
+    );
+    assert.equal(r.provider, openCodeId);
+  }
+  assert.equal(loads, 1);
+  assert.deepEqual(
+    calls.map((c) => [c.provider, c.prompt]),
+    [
+      ["openrouter", "p1"],
+      [openCodeId, "p1"],
+      [openCodeId, "p2"],
+    ],
+  );
+  assert.equal(
+    calls[1].destination,
+    "https://opencode.ai/inference/openai/v1/chat/completions",
+  );
+  assert.ok(calls.every((c) => c.freeOnly));
+});
+test("cross-provider permission is scoped to the chosen zero-price model and protocol", async () => {
+  const primary = free("test/guard"),
+    alt = free("backup-free");
+  for (const [mode, models] of [
+    ["free", [{ ...alt, prompt: 1 }]],
+    ["free", [{ ...alt, protocol: "messages" }]],
+    ["free", [free("different-free")]],
+    ["family", [alt]],
+    ["off", [alt]],
+  ]) {
+    let sent = 0,
+      loads = 0;
+    const run = analysisRunner(choice(primary), primary, [primary], mode, {
+      choice: choice(alt, openCodeId),
+      load: async () => {
+        loads++;
+        return { status: "ok", models };
+      },
+    });
+    await run(
+      "id",
+      "text",
+      async () => {
+        sent++;
+        return { status: "response" };
+      },
+      () => true,
+      () => {},
+    );
+    assert.equal(sent, 1);
+    assert.equal(loads, mode === "free" ? 1 : 0);
+  }
+});
+
+test("unreadable reply switches to approved backup but cancellation during verification prevents disclosure", async () => {
+  for (const abort of [true, false]) {
+    const main = free("test/json"),
+      other = free("format-free");
+    let active = true;
+    const run = analysisRunner(choice(main), main, [main], "free", {
+      choice: choice(other, openCodeId),
+      load: async () => {
+        active = !abort;
+        return { status: "ok", models: [other] };
+      },
+    });
+    const providers = [];
+    const result = await run(
+      "id",
+      "p",
+      async (raw) => {
+        const { provider } = JSON.parse(raw);
+        providers.push(provider);
+        return { status: provider === "openrouter" ? "response" : "ok" };
+      },
+      () => active,
+      () => {},
+    );
+    assert.deepEqual(
+      providers,
+      abort ? ["openrouter"] : ["openrouter", openCodeId],
+    );
+    assert.equal(result.result.status, abort ? "cancelled" : "ok");
+  }
 });

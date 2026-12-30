@@ -1,4 +1,10 @@
-import { rankedModels, openCodeId, modelKey, type Model } from "./ai-models.ts";
+import {
+  rankedModels,
+  nvidiaId,
+  openCodeId,
+  modelKey,
+  type Model,
+} from "./ai-models.ts";
 import { momentDestination } from "./moments.ts";
 import type { ModelChoice } from "./model-preferences";
 import type { LimitInfo } from "./ai-limit";
@@ -84,19 +90,95 @@ export function alternatives(
     .map((r) => r.model);
 }
 
+export function providerLabel(id: string) {
+  return id === openCodeId
+    ? "OpenCode"
+    : id === nvidiaId
+      ? "NVIDIA NIM"
+      : id === "openrouter"
+        ? "OpenRouter"
+        : id.replace(/^custom:/, "");
+}
+export function freeBackup(
+  provider: string,
+  models: Model[],
+  selected?: ModelChoice,
+) {
+  const row = rankedModels(provider, models, "analysis").find(
+    ({ model: m, price, supported }) =>
+      supported &&
+      price === "Gratis" &&
+      !m.unverified &&
+      !m.paidText &&
+      !m.route &&
+      !m.id.startsWith("openrouter/") &&
+      (!selected ||
+        (selected.model === m.id && selected.protocol === m.protocol)) &&
+      !modelHealth(provider, m).cooling &&
+      momentDestination({ provider, model: m.id, protocol: m.protocol }),
+  );
+  if (!row) return;
+  return {
+    provider,
+    model: row.model.id,
+    protocol: row.model.protocol,
+    freeOnly: true as const,
+  };
+}
+type Backup = {
+  choice: ModelChoice;
+  load: (
+    provider: string,
+    task: "analysis",
+  ) => Promise<{ status: string; models: Model[] }>;
+};
 export function analysisRunner(
   choice: ModelChoice,
   primary: Model,
   catalog: Model[],
   mode: FallbackMode = "family",
+  backup?: Backup,
 ) {
   const { provider } = choice;
   const enabled = mode !== "off" && canFallback(choice);
   const options = alternatives(choice, catalog, mode);
-  const queue = [primary, ...options.slice(0, 2)].filter(
-    (m, i) => i !== 0 || !options.length || !modelHealth(provider, m).cooling,
-  );
-  let index = 0;
+  const external =
+    enabled &&
+    mode === "free" &&
+    backup?.choice.freeOnly &&
+    !backup.choice.route &&
+    backup.choice.provider !== provider
+      ? backup
+      : undefined;
+  const queue = [primary, ...options.slice(0, 2)].map((model) => ({
+    model,
+    choice: { ...choice, model: model.id },
+  }));
+  let index =
+    modelHealth(provider, primary).cooling && (options.length || external)
+      ? 1
+      : 0;
+  let pending = external;
+  async function prepareBackup() {
+    if (!pending) return;
+    const { choice: other, load } = pending;
+    pending = undefined;
+    try {
+      const data = await load(other.provider, "analysis");
+      const valid =
+        data.status === "ok" && freeBackup(other.provider, data.models, other);
+      if (valid) {
+        const entry = data.models.find(
+          (m) =>
+            m.id === valid.model && !m.route && m.protocol === valid.protocol,
+        )!;
+        queue.splice(1, 0, { choice: valid, model: entry });
+        queue.splice(3);
+      }
+    } catch {
+      /* Offline catalogs never receive the transcript. */
+    }
+  }
   return async (
     id: string,
     prompt: string,
@@ -104,27 +186,53 @@ export function analysisRunner(
     active: () => boolean,
     changed: (name: string) => void,
   ) => {
+    if (index === 1 && pending && !active())
+      return {
+        result: { status: "cancelled" } as Reply,
+        model: primary,
+        provider,
+      };
+    if (index === 1 && pending) {
+      await prepareBackup();
+      if (!queue[index]) index = 0;
+    }
     while (true) {
-      const model = queue[index];
-      if (!active()) return { result: { status: "cancelled" } as Reply, model };
-      if (model.id !== primary.id) changed(model.id);
-      const next = { ...choice, model: model.id };
+      const { model, choice: next } = queue[index];
+      const via = next.provider;
+      if (!active())
+        return {
+          result: { status: "cancelled" } as Reply,
+          model,
+          provider: via,
+        };
+      if (model.id !== primary.id || via !== provider)
+        changed(providerLabel(via) + " · " + model.id);
       const destination = momentDestination(next);
       if (!destination)
-        return { result: { status: "missing" } as Reply, model };
+        return { result: { status: "missing" } as Reply, model, provider: via };
       const result = await call(
         JSON.stringify({
           ...next,
           id,
           destination,
           prompt,
-          allowFallbacks: enabled && provider === "openrouter",
+          allowFallbacks: enabled && via === "openrouter",
         }),
       );
-      if (!active()) return { result: { status: "cancelled" } as Reply, model };
-      recordResult(provider, model, result);
-      if (!temporary(result) || index + 1 >= queue.length)
-        return { result, model };
+      if (!active())
+        return {
+          result: { status: "cancelled" } as Reply,
+          model,
+          provider: via,
+        };
+      recordResult(via, model, result);
+      const done = { result, model, provider: via };
+      if (!temporary(result) && result.status !== "response") return done;
+      if (index === 0 && pending) {
+        await prepareBackup();
+        if (!active()) return { ...done, result: { status: "cancelled" } };
+      }
+      if (index + 1 >= queue.length) return done;
       index++;
     }
   };

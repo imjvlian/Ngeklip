@@ -44,6 +44,7 @@ export type AnalysisPlan = {
   language?: CaptionLanguage;
   audioFallback?: boolean;
   fallback?: FallbackMode;
+  backup?: ModelChoice;
   analysis: ModelChoice;
   target: number;
   limit: number;
@@ -341,7 +342,15 @@ export async function analyzeLink(
     reuse.plan.analysis.protocol === analysis.protocol &&
     reuse.plan.analysis.model === analysis.model;
   const candidates: Moment[] = same ? [...reuse.candidates] : [];
-  const execute = analysisRunner(analysis, model, catalog, plan.fallback);
+  const execute = analysisRunner(
+    analysis,
+    model,
+    catalog,
+    plan.fallback,
+    plan.backup
+      ? { choice: plan.backup, load: (p, t) => client.models(p, t) }
+      : undefined,
+  );
   const start = same ? reuse.completed : 0;
   for (let i = start; i < batches.length; i++) {
     const batch = batches[i];
@@ -355,7 +364,11 @@ export async function analyzeLink(
     });
     check();
     job.progress("Analisis momen " + (i + 1) + "/" + batches.length, 4);
-    const { result, model: used } = await execute(
+    const {
+      result,
+      model: used,
+      provider: via,
+    } = await execute(
       job.id,
       batch.prompt,
       (spec) => client.analyzeMoments(spec),
@@ -378,6 +391,7 @@ export async function analyzeLink(
       ...decodeMoments(batch, result.rows, duration).map((m) => ({
         ...m,
         analyzedBy: used.id,
+        analyzedVia: via,
         byok: result.byok,
       })),
     );
@@ -452,7 +466,7 @@ function captionedProject(
   model: ModelChoice,
 ) {
   const aiOrigin = {
-    provider: model.provider,
+    provider: m.analyzedVia ?? model.provider,
     model: m.analyzedBy ?? model.model,
     ...m,
   };

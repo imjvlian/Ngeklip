@@ -29,6 +29,7 @@ const item = z
     start: z.int().nonnegative(),
     end: z.int().positive(),
     saved: z.boolean().optional(),
+    analyzedVia: z.string().min(1).max(270).optional(),
     analyzedBy: z.string().min(1).max(192).optional(),
     byok: z.boolean().optional(),
   })

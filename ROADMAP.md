@@ -361,6 +361,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Analisis momen · Cadangan model gratis
 
+- [x] Pilihan lintas penyedia dengan persetujuan per analisis, verifikasi ulang tarif dan atribusi penyedia per momen.
+- [x] Uji di HP dengan caption YouTube selama 10 menit. OpenRouter beralih otomatis ke OpenCode saat kapasitas penuh. OpenCode kemudian mengembalikan 429 tanpa rincian.
+- [ ] Verifikasi hasil momen valid dari cadangan lintas penyedia dengan caption video nyata.
 - [x] Pilihan Mati, Sekeluarga dan Lintas keluarga sebelum persetujuan YouTube dan editor.
 - [x] Batasi cadangan ke dua model teks gratis pada koneksi yang sama. Pertahankan bagian sukses saat beralih.
 - [x] Uji model dengan teks contoh, prioritaskan model yang berhasil dan tandai BYOK bila terkonfirmasi.

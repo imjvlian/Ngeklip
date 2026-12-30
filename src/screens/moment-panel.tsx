@@ -1,3 +1,4 @@
+import { providerLabel } from "../analysis-routing";
 import { AnalysisFallback } from "./analysis-fallback";
 import { type FallbackMode, analysisRunner } from "../analysis-routing";
 import { limitMessage } from "../ai-limit";
@@ -67,6 +68,8 @@ export function MomentPanel({
   const provider = choice?.provider ?? "";
   const destination = choice ? momentDestination(choice) : "";
   const analysis = transcript.analysis;
+  const [backup, setBackup] =
+    useState<import("../model-preferences").ModelChoice>();
   const [fallback, setFallback] = useState<FallbackMode>("family");
   const [target, setTarget] = useState(analysis?.target ?? 30);
   const [limit, setLimit] = useState(analysis?.limit ?? 3);
@@ -202,12 +205,17 @@ export function MomentPanel({
       review.model,
       review.catalog,
       fallback,
+      backup ? { choice: backup, load: accountModels } : undefined,
     );
     try {
       for (const [i, batch] of review.batches.entries()) {
         if (job.current !== id) return;
         setProgress(i + 1);
-        const { result, model: used } = await execute(
+        const {
+          result,
+          model: used,
+          provider: via,
+        } = await execute(
           id,
           batch.prompt,
           (spec) => api!.analyzeMoments!(spec),
@@ -220,7 +228,12 @@ export function MomentPanel({
         if (result.status !== "ok") return fail(result.status);
         candidates.push(
           ...decodeMoments(batch, result.rows, transcript.duration).map(
-            (m) => ({ ...m, analyzedBy: used.id, byok: result.byok }),
+            (m) => ({
+              ...m,
+              analyzedBy: used.id,
+              analyzedVia: via,
+              byok: result.byok,
+            }),
           ),
         );
       }
@@ -271,6 +284,9 @@ export function MomentPanel({
                   </Text>
                   {item.analyzedBy && (
                     <Text style={s.time}>
+                      {item.analyzedVia
+                        ? providerLabel(item.analyzedVia) + " · "
+                        : ""}
                       {item.analyzedBy}
                       {item.byok ? " · BYOK" : ""}
                     </Text>
@@ -392,7 +408,13 @@ export function MomentPanel({
                 <AnalysisFallback
                   choice={choice}
                   mode={fallback}
+                  backup={backup}
+                  choose={(v) => {
+                    setBackup(v);
+                    approve(false);
+                  }}
                   set={(v) => {
+                    setBackup(undefined);
                     setFallback(v);
                     approve(false);
                   }}

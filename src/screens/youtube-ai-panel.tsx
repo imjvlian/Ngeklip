@@ -1,3 +1,4 @@
+import { providerLabel } from "../analysis-routing";
 import { AnalysisFallback } from "./analysis-fallback";
 import { type FallbackMode } from "../analysis-routing";
 import { requireOptionalNativeModule } from "expo";
@@ -117,6 +118,8 @@ export function YoutubeAiPanel({
     approve(false);
     report("");
   }
+  const [backup, setBackup] =
+    useState<import("../model-preferences").ModelChoice>();
   const [fallback, setModelFallback] = useState<FallbackMode>("family");
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(3);
@@ -204,6 +207,7 @@ export function YoutubeAiPanel({
             range,
             audioFallback,
             fallback,
+            backup,
           },
           approved,
           {
@@ -481,6 +485,7 @@ export function YoutubeAiPanel({
               )}
               {m.analyzedBy && (
                 <Text style={s.time}>
+                  {m.analyzedVia ? providerLabel(m.analyzedVia) + " · " : ""}
                   {m.analyzedBy}
                   {m.byok ? " · BYOK" : ""}
                 </Text>
@@ -649,7 +654,13 @@ export function YoutubeAiPanel({
           <AnalysisFallback
             choice={analysis}
             mode={fallback}
+            backup={backup}
+            choose={(v) => {
+              setBackup(v);
+              approve(false);
+            }}
             set={(v) => {
+              setBackup(undefined);
               setModelFallback(v);
               approve(false);
             }}
