@@ -5,7 +5,7 @@ import {
   modelPreferenceKey,
   type ModelPreferences,
 } from "../model-preferences";
-import type { Model, Task } from "../ai-models";
+import { openCodeId, type Model, type Task } from "../ai-models";
 import { requireOptionalNativeModule } from "expo";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +26,11 @@ const builtins = {
     "openrouter.ai",
     "Uji informasi kunci. Saat memakai AI, OpenRouter dapat meneruskan data ke penyedia model.",
   ],
+  [openCodeId]: [
+    "OpenCode",
+    "opencode.ai/inference/openai/v1/models",
+    "Gunakan kunci OpenCode Console. Katalog bersifat publik.",
+  ],
   groq: ["Groq", "api.groq.com", "Uji akses daftar model Groq."],
   gemini: [
     "Google Gemini",
@@ -36,6 +41,11 @@ const builtins = {
 } as const;
 type Id = string;
 const recommendations: Partial<Record<Id, { task: string; reason: string }>> = {
+  [openCodeId]: {
+    task: "Transkripsi",
+    reason:
+      "Whisper Large V3 Turbo menyediakan penanda waktu untuk subtitle. Transkripsi memakai saldo Console terpisah dari paket Go.",
+  },
   groq: {
     task: "Transkripsi",
     reason:
@@ -116,7 +126,10 @@ export function AiSettings() {
     const next = await native.statuses();
     if (native.customStatus) {
       const list = readCustom(Storage.getItemSync(storageKey));
-      for (const item of list) {
+      for (const item of [
+        ...list,
+        { base: openCodeId.slice(7), name: "OpenCode" },
+      ]) {
         const id = customId(item);
         const status = await native.customStatus(id);
         next[id] = status === "invalid" ? "locked" : status;
@@ -271,7 +284,7 @@ export function AiSettings() {
       {(Object.keys(providers) as Id[]).map((id) => {
         const [name, host, detail] = providers[id];
         const recommendation = recommendations[id];
-        const isCustom = id.startsWith("custom:");
+        const isCustom = id !== openCodeId && id.startsWith("custom:");
         const state = states[id],
           result = checks[id],
           open = selected === id;
@@ -281,7 +294,9 @@ export function AiSettings() {
           ? "Tidak terbaca"
           : saved
             ? result === "verified"
-              ? "Terverifikasi"
+              ? id.startsWith("custom:")
+                ? "Katalog tersedia"
+                : "Terverifikasi"
               : "Tersimpan"
             : state === "empty"
               ? "Belum diatur"
@@ -390,7 +405,7 @@ export function AiSettings() {
                     accessibilityLiveRegion="polite"
                     style={result === "verified" ? s.hint : s.error}
                   >
-                    {isCustom && result === "verified"
+                    {id.startsWith("custom:") && result === "verified"
                       ? "Daftar model dapat diakses. Sebagian layanan mengizinkan akses ini tanpa memvalidasi kunci."
                       : messages[result]}
                   </Text>

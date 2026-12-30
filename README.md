@@ -48,7 +48,7 @@ Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perint
 
 ### Penyedia AI di Android
 
-Tag **Direkomendasikan** menandai Groq untuk transkripsi bertiming dan OpenRouter untuk analisis momen. Ketuk nama penyedia untuk membaca alasannya. Tag ini tidak memilih penyedia secara otomatis.
+Tag **Direkomendasikan** menandai Groq dan OpenCode untuk transkripsi bertiming dan OpenRouter untuk analisis momen. Ketuk nama penyedia untuk membaca alasannya. Tag ini tidak memilih penyedia secara otomatis.
 
 Di **Pengaturan → Penyedia AI**, pilih OpenRouter, Groq, Google Gemini atau OpenAI. Pilih **Tambah kunci** untuk memasukkan kunci pribadi di dialog Android. Gunakan kunci khusus dengan izin dan batas pengeluaran seperlunya. Gunakan kunci dummy pada build pengembangan.
 
@@ -77,7 +77,7 @@ Rekomendasi transkripsi Groq mengutamakan Whisper Large V3 Turbo untuk waktu per
 
 Setiap Base URL memiliki kunci terpisah, termasuk jika alamatnya sama dengan layanan bawaan. Untuk mengganti alamat, hapus penyedia dan daftarkan lagi. **Hapus kunci** mempertahankan konfigurasi. **Hapus penyedia** menghapus konfigurasi beserta kunci lokalnya.
 
-Untuk mencoba [OpenCode Console](https://opencode.ai/docs/console/api/inference), gunakan nama **OpenCode**, Base URL `https://opencode.ai/inference/openai/v1` dan kunci khusus Console. Pilih `whisper-large-v3-turbo` untuk transkripsi. Katalog publik dapat diakses tanpa kunci, sehingga keberhasilan memuat daftar tidak menjamin akses berbayar. Transkripsi memerlukan saldo tersendiri di luar paket Go. Periksa [daftar model dan tarif](https://opencode.ai/docs/console/models/) sebelum mengirim audio. Pengujian Ngeklip sejauh ini mencakup akses katalog publik dan pemetaan endpoint.
+Untuk mencoba [OpenCode Console](https://opencode.ai/docs/console/api/inference), pilih **OpenCode** di pengaturan AI lalu masukkan kunci khusus Console. Pilih `whisper-large-v3-turbo` untuk transkripsi. Katalog publik dapat diakses tanpa kunci, sehingga keberhasilan memuat daftar tidak menjamin akses berbayar. Transkripsi memerlukan saldo tersendiri di luar paket Go. Periksa [daftar model dan tarif](https://opencode.ai/docs/console/models/) sebelum mengirim audio. Pengujian Ngeklip sejauh ini mencakup akses katalog publik dan pemetaan endpoint.
 - Pilih buffer pemutar Hemat (8 MiB), Seimbang (16 MiB) atau Lancar (32 MiB). Perubahan berlaku saat editor dibuka kembali.
 - Simpan preferensi resolusi, batas FPS dan bitrate untuk ekspor Android.
 - Buka Penyimpanan untuk melihat jumlah proyek, ukuran salinan impor, cache pemutar dan ruang kosong. Mengosongkan unduhan demo tidak menghapus proyek, suka atau favorit.

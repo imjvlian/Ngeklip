@@ -203,3 +203,17 @@ test("provider-specific model ID fallbacks yield to explicit capabilities", () =
     false,
   );
 });
+
+test("OpenCode recommendation is limited to its timed Whisper endpoint", () => {
+  const id = "custom:https://opencode.ai/inference/openai/v1";
+  assert.equal(describeModel(id, whisper, "transcription").recommended, true);
+  assert.equal(
+    describeModel(id, { ...whisper, input: ["text"] }, "transcription")
+      .supported,
+    false,
+  );
+  assert.equal(
+    describeModel(id + "/other", whisper, "transcription").recommended,
+    false,
+  );
+});

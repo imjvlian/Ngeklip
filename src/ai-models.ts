@@ -1,3 +1,4 @@
+export const openCodeId = "custom:https://opencode.ai/inference/openai/v1";
 export type Task = "transcription" | "analysis";
 
 // A catalog rate is USD per single unit, never per million or per minute.
@@ -48,6 +49,11 @@ function capability(provider: string, model: Model, task: Task): Capability {
     )
       return unavailable(
         "Format masukan atau keluaran tidak cocok untuk transkripsi.",
+      );
+    if (provider === openCodeId && id === "whisper-large-v3-turbo")
+      return available(
+        "Whisper dengan penanda waktu. Memerlukan saldo OpenCode Console.",
+        true,
       );
     if (provider === "groq" && /^whisper-large-v3(-turbo)?$/.test(id))
       return available(

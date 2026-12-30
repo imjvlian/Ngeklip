@@ -280,6 +280,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Periksa katalog publik OpenCode Console lewat Base URL kompatibel OpenAI. Whisper Large v3 Turbo tercantum dengan dukungan WAV.
 - [ ] Verifikasi pengiriman dengan akun uji berizin dan rekaman ucapan. Periksa biaya aktual, batas antarbagian, timestamp, kondisi jaringan serta respons layanan kustom termasuk OpenCode.
 
+- [x] Rekomendasikan OpenCode Console untuk transkripsi Whisper dan pertahankan kunci dari alamat kustom yang sama.
+
 ### Tahap 20D dan lanjutan · Subtitle dan analisis
 
 - [ ] Integrasikan analisis momen melalui model teks pilihan pengguna. Validasi ulang kemampuan dan harga sebelum pemrosesan.
