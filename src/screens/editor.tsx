@@ -1,3 +1,4 @@
+import { TranscriptPanel } from "./transcript-panel";
 import { ColorPanel } from "./color-panel";
 import { ColorVideo } from "./color-video";
 import { speedMap } from "../speed";
@@ -576,6 +577,14 @@ export default function Editor({
                                   Math.round(player.currentTime * 1000),
                                 )
                           }
+                        />
+                      )}
+                      {tab === "AI" && (
+                        <TranscriptPanel
+                          doc={doc}
+                          change={change}
+                          pause={pause}
+                          seek={seekOutput}
                         />
                       )}
                       {tab === "Audio" && (

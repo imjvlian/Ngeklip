@@ -128,7 +128,7 @@ private fun decode(reader: MediaExtractor, codec: MediaCodec, duration: Long, pe
   check(received)
 }
 
-private fun waveHeader(channels: Int, rate: Int, size: Int) =
+internal fun waveHeader(channels: Int, rate: Int, size: Int) =
   ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
     .put("RIFF".toByteArray()).putInt(size + 36).put("WAVEfmt ".toByteArray())
     .putInt(16).putShort(1).putShort(channels.toShort())

@@ -270,12 +270,22 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Uji katalog publik pada OPPO CPH2387 tanpa kunci atau pengiriman media. Saat pengujian, filter analisis menampilkan 482 dari 491 model dan filter transkripsi bertiming menampilkan 26 dari 40 model.
 - [ ] Uji katalog terautentikasi dengan akun uji berizin dan ukur kemampuan nyata model yang dipilih saat pemrosesan tersedia.
 
-### Tahap 20C dan lanjutan · Pemrosesan AI
+### Tahap 20C · Transkripsi otomatis
 
-- [ ] Integrasikan minimal dua penyedia melalui adapter BYOK untuk pemrosesan. Prioritaskan Groq untuk transkrip bertiming dan OpenRouter untuk analisis momen. Validasi ulang kemampuan dan harga sebelum pemrosesan.
+- [x] Ekstrak audio asli MP4 lokal di Android per bagian hingga 60 detik, mengikuti rentang utama dan klip tambahan. Jangan sertakan video, musik tambahan, PiP atau rekaman terpisah.
+- [x] Periksa ulang model sebelum meminta persetujuan. Tampilkan alamat tujuan, durasi, jumlah bagian, peringatan untuk sumber bisu, tarif bila tersedia dan penerusan audio oleh OpenRouter.
+- [x] Sediakan permintaan transkripsi dengan kunci lokal untuk Groq, OpenAI, OpenRouter, Gemini Transcribe 1 dan layanan kompatibel. Batasi upaya ulang HTTP 429, tolak pengalihan dan sediakan pembatalan.
+- [x] Validasi waktu per kata atau segmen, sesuaikan dengan timeline dan kecepatan, simpan transkrip beserta asal model di proyek dan sediakan navigasi melalui teks. Tandai perubahan timeline.
+- [x] Uji lokal di OPPO CPH2387 menggunakan MP4 sintetis 68 detik, 64 detik terpilih, tiga bagian dan kecepatan 2×. Respons simulasi ketiga mengarah ke 31.060 ms. Uji pembatalan sebelum dan sesudah persetujuan, tanpa mengunggah audio.
+- [x] Periksa katalog publik OpenCode Console lewat Base URL kompatibel OpenAI. Whisper Large v3 Turbo tercantum dengan dukungan WAV.
+- [ ] Verifikasi pengiriman dengan akun uji berizin dan rekaman ucapan. Periksa biaya aktual, batas antarbagian, timestamp, kondisi jaringan serta respons layanan kustom termasuk OpenCode.
+
+### Tahap 20D dan lanjutan · Subtitle dan analisis
+
+- [ ] Integrasikan analisis momen melalui model teks pilihan pengguna. Validasi ulang kemampuan dan harga sebelum pemrosesan.
 - [ ] Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks. Aktifkan caption otomatis hanya jika waktu tervalidasi.
 - [ ] Sebelum pemrosesan, tampilkan data yang dikirim dan tujuannya, termasuk kemungkinan penerusan ke penyedia model lewat OpenRouter. Minta persetujuan untuk audio maupun transkrip. Jangan ganti penyedia otomatis tanpa izin.
-- [ ] Bagi audio panjang, buat transkrip bertiming, nilai momen dan tampilkan kandidat untuk ditinjau.
+- [ ] Nilai momen dari transkrip bertiming dan tampilkan kandidat untuk ditinjau.
 - [ ] Validasi timestamp serta uji kunci salah, pembatasan permintaan dan kegagalan penyedia.
 - [ ] Pastikan alur lokal dari impor hingga ekspor tetap berjalan tanpa internet, akun komunitas atau kunci AI.
 

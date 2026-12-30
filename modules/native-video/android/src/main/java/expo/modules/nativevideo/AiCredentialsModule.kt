@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
 class AiCredentialsModule : Module() {
+  private val speech = java.util.concurrent.atomic.AtomicReference<SpeechJob?>()
   private var dialog: AlertDialog? = null
   private val worker = Executors.newSingleThreadExecutor()
 
@@ -51,6 +52,31 @@ class AiCredentialsModule : Module() {
         }
       }
     }
+    AsyncFunction("cancelSpeech") { id: String ->
+      speech.get()?.takeIf { it.id == id }?.cancel()
+      true
+    }
+    AsyncFunction("transcribe") Coroutine { raw: String ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        val spec = org.json.JSONObject(raw)
+        val job = SpeechJob(spec.getString("id"))
+        if (!speech.compareAndSet(null,job)) return@withContext mapOf<String,Any>("status" to "busy")
+        try {
+          val provider = requireNotNull(AiProvider.find(spec.getString("provider")))
+          require(spec.getString("destination") == speechEndpoint(provider))
+          val wav = speechAudio(context, spec.getString("uri"), spec.getLong("start"),
+            spec.getLong("end"), job::checkActive)
+          if (wav == null) mapOf<String,Any>("status" to "silent")
+          else try {
+            job.checkActive()
+            AiVault(context,provider).transcribe(job,spec.getString("model"),spec.getString("timing"),wav)
+          } finally { wav.fill(0) }
+        } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
+          catch (_: Exception) { mapOf<String,Any>("status" to "decode") }
+          finally { speech.compareAndSet(job,null) }
+      }
+    }
     AsyncFunction("remove") { id: String ->
       val provider = requireNotNull(AiProvider.find(id))
       AiVault(requireNotNull(appContext.reactContext), provider).remove()
@@ -61,6 +87,7 @@ class AiCredentialsModule : Module() {
     OnActivityEntersBackground { dialog?.dismiss() }
     OnDestroy {
       dialog?.dismiss()
+      speech.get()?.cancel()
       worker.shutdown()
     }
   }

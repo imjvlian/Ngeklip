@@ -1,3 +1,4 @@
+import { transcriptSchema } from "./transcript.ts";
 import { cameraSchema } from "./camera.ts";
 import { pipFields } from "./pip-style.ts";
 import { gradeSchema } from "./color-grade.ts";
@@ -121,6 +122,7 @@ export const projectSchema = z
     uri: videoUri,
     images: z.array(picture).max(6).optional(),
     audio: audioSchema.optional(),
+    transcript: transcriptSchema.optional(),
     ...motion,
     clips: z
       .array(

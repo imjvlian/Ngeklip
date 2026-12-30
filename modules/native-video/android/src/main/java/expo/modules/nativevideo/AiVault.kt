@@ -82,5 +82,11 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return try { fetchCatalog(provider, task, token) } finally { token.fill(0) }
   }
 
+  fun transcribe(job: SpeechJob, model: String, timing: String, wav: ByteArray): Map<String, Any> {
+    val token = try { synchronized(lock) { decrypt() } }
+      catch (_: Exception) { throw SpeechFailure("locked") }
+    return try { job.upload(provider, model, timing, wav, token) } finally { token.fill(0) }
+  }
+
   private companion object { val lock = Any() }
 }

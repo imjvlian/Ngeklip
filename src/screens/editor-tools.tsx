@@ -61,6 +61,7 @@ export const tabs = [
   ["Warna", "color-palette-outline"],
   ["Gambar", "image-outline"],
   ["Audio", "musical-notes-outline"],
+  ["AI", "sparkles-outline"],
 ] as const;
 export function ToolTabs({
   tab,

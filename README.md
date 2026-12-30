@@ -76,6 +76,8 @@ Rekomendasi transkripsi Groq mengutamakan Whisper Large V3 Turbo untuk waktu per
 4. **Uji koneksi** meminta konfirmasi sebelum mengirim kunci ke `GET <Base URL>/models`. Daftar model yang terbuka untuk umum dapat merespons tanpa memvalidasi kunci. Periksa kebijakan privasi layanan sebelum menggunakannya.
 
 Setiap Base URL memiliki kunci terpisah, termasuk jika alamatnya sama dengan layanan bawaan. Untuk mengganti alamat, hapus penyedia dan daftarkan lagi. **Hapus kunci** mempertahankan konfigurasi. **Hapus penyedia** menghapus konfigurasi beserta kunci lokalnya.
+
+Untuk mencoba [OpenCode Console](https://opencode.ai/docs/console/api/inference), gunakan nama **OpenCode**, Base URL `https://opencode.ai/inference/openai/v1` dan kunci khusus Console. Pilih `whisper-large-v3-turbo` untuk transkripsi. Katalog publik dapat diakses tanpa kunci, sehingga keberhasilan memuat daftar tidak menjamin akses berbayar. Transkripsi memerlukan saldo tersendiri di luar paket Go. Periksa [daftar model dan tarif](https://opencode.ai/docs/console/models/) sebelum mengirim audio. Pengujian Ngeklip sejauh ini mencakup akses katalog publik dan pemetaan endpoint.
 - Pilih buffer pemutar Hemat (8 MiB), Seimbang (16 MiB) atau Lancar (32 MiB). Perubahan berlaku saat editor dibuka kembali.
 - Simpan preferensi resolusi, batas FPS dan bitrate untuk ekspor Android.
 - Buka Penyimpanan untuk melihat jumlah proyek, ukuran salinan impor, cache pemutar dan ruang kosong. Mengosongkan unduhan demo tidak menghapus proyek, suka atau favorit.
@@ -138,6 +140,16 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 - Pilih **1 ketuk**, **2 ketuk** atau **4 ketuk**, lalu **Bagi video utama** untuk membuat batas potongan dari ketukan pertama yang terlihat, hingga 64 bagian. Durasi hasil tetap sama.
 - Untuk multiklip, **Selaraskan sambungan** memangkas ujung klip sampai 0,5 detik agar klip berikutnya mulai pada ketukan sebelumnya. Klip terakhir tetap utuh. Gunakan **Urungkan** untuk membatalkan seluruh penyesuaian.
 
+## Transkripsi otomatis di Android
+
+1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi dan pilih model transkripsi bertiming. Katalog publik OpenRouter dapat dibuka tanpa kunci, tetapi pemrosesan audio memerlukan kunci.
+2. Buka proyek yang memakai MP4 lokal dari galeri, atur potongan dan kecepatan, lalu pilih **AI → Periksa model**. Tahap ini memeriksa ketersediaan model tanpa mengirim audio. Untuk layanan kustom, periksa alamat katalog sebelum melanjutkan.
+3. Periksa alamat tujuan, model, durasi sumber, jumlah bagian dan estimasi biaya jika tersedia. Suara asli video utama dan klip tambahan yang dipertahankan akan dikirim sebelum efek kecepatan dan volume, termasuk sumber yang dibisukan. Musik, rekaman narasi tambahan, PiP dan gambar tidak dikirim. OpenRouter dapat meneruskan audio ke penyedia model.
+4. Aktifkan izin pada dialog dan ketuk **Kirim audio**. Tetap di editor sampai selesai. Aplikasi mengekstrak WAV mono 16 kHz di memori per bagian maksimal 60 detik. Batal atau berpindah aplikasi menghentikan proses. Bagian yang telah dikirim mungkin tetap ditagih dan disimpan sesuai kebijakan penyedia.
+5. Ketuk teks untuk melompat ke waktu hasil. Transkrip dan asal model disimpan bersama proyek setelah seluruh proses berhasil. Mengubah urutan, potongan atau kecepatan membuat waktu lama tidak berlaku. Hasil sebelumnya dapat dilihat, dihapus atau diganti dengan transkripsi baru.
+
+Tahap ini mendukung respons bertiming API kompatibel OpenAI, OpenRouter serta anotasi kata Gemini Transcribe 1. Pengujian dengan kunci aktif dan ucapan nyata masih diperlukan. Tautan daring dan demo tanpa suara belum didukung. Penyimpanan dibatasi hingga 40.000 entri dan 550.000 karakter JSON untuk data bertiming per proyek. Potong video jika melampaui batas. Transkrip belum otomatis tampil sebagai subtitle pada MP4.
+
 ## Ekspor ke galeri
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
@@ -156,7 +168,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Kunci pribadi, katalog model per tugas, filter dan simulasi biaya untuk penyedia bawaan serta kustom di Android | Transkripsi dan rekomendasi momen opsional |
+| AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal dan navigasi teks | Verifikasi penyedia dengan kunci aktif, subtitle dan rekomendasi momen |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |
