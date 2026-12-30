@@ -149,12 +149,13 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Gunakan dokumen editor berversi dengan validasi Zod, simpan otomatis dan riwayat urungkan/ulangi hingga 40 perubahan.
 - [x] Perbesar timeline hingga 8×, belah klip, hapus bagian dan lewati celah saat pratinjau. Hitung durasi dari bagian yang tersisa.
 - [x] Tambah dan susun hingga 12 klip sesudah video utama. Atur rentang, transisi pudar, crop simetris, posisi, skala dan rotasi dengan keyframe awal dan akhir di Bingkai.
-- [ ] Perluas timeline untuk penyuntingan bebas beberapa sumber dan lapisan.
+- [ ] Tambahkan pemotongan langsung pada tepi blok di timeline hasil dan teks lintas klip.
 - [x] Duplikasi video sebagai PiP dengan sumber bersama, transformasi independen dan audio dibisukan. Batasi pratinjau hingga dua PiP pada tahap ini.
 - [ ] Uji ketepatan waktu PiP, gerak dan transisi pada perangkat dengan decoder terbatas.
 - [x] Tambahkan, salin, hapus dan urutkan lapisan teks. Atur waktu tiap lapisan lewat timeline teks dan simpan di proyek.
 - [x] Tambahkan audio sumber dan satu trek musik lokal dengan offset, volume, mute serta fade in dan fade out. Ekstraksi ke WAV dan waveform tersedia di build Android.
-- [ ] Tambahkan track gambar dan dukungan lebih banyak trek musik.
+- [x] Tambahkan trek gambar.
+- [ ] Dukung lebih banyak trek musik.
 - [x] Sediakan crop, posisi, skala, rotasi, transisi dasar dan keyframe dasar.
 - [ ] Cocokkan komposisi pratinjau dengan hasil ekspor, termasuk saat beberapa video aktif.
 
@@ -164,6 +165,15 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Lepas tampilan pratinjau saat ekspor, batasi buffer pemutar tambahan ke 4 MiB dan batasi FPS tanpa menahan tekstur GPU tambahan.
 - [x] Uji build debug di OPPO CPH2387 dengan demo Senja, dua klip, teks, PiP bertiming, zoom dan nada buatan. Ekspor dilanjutkan di latar belakang. MP4 9 detik berisi video H.264 1080 × 1920 dan audio AAC stereo 44,1 kHz. Periksa frame, jeda awal dan perubahan volume.
 - [ ] Uji pemulihan setelah penghentian paksa, pembatalan dari notifikasi, dua PiP bersamaan dan tekanan memori saat video panjang di build rilis.
+
+### Tahap 13 · Timeline multisumber dan gambar
+
+- [x] Sinkronkan penggaris hasil, video, PiP, gambar, teks dan audio dengan waktu hasil setelah potongan dan klip tambahan.
+- [x] Ketuk jalur untuk mengedit, geser klip tambahan untuk menyusun urutan dan geser lapisan untuk memindahkan waktu. Simpan satu perubahan per gestur untuk urungkan dan ulangi.
+- [x] Tambahkan hingga enam gambar dengan transparansi, waktu tampil, posisi, ukuran, rotasi dan urutan. Kelola referensi salinan privat saat proyek diduplikasi dan dihapus.
+- [x] Uji geser logo transparan di OPPO CPH2387. Pada MP4 Senja 1080 × 1920, 24 fps, interval 2,025–5,025 detik menampilkan logo mulai frame 49 hingga 120 (indeks mulai nol).
+- [x] Uji geser kedua, urungkan, simpan otomatis dan buka ulang proyek Senja di Metro mode debug. Hindari render ulang saat posisi pemutar tidak berubah.
+- [ ] Uji pemilih galeri pada foto besar, orientasi EXIF, enam gambar aktif dan interaksi dengan dua PiP di build rilis.
 
 ### Tahap lanjutan sesuai §6.1.2
 

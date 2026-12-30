@@ -95,7 +95,8 @@ internal class Caption(json: JSONObject) {
 @UnstableApi
 internal class CaptionOverlay(
   private val layers: List<Caption>,
-  private val clock: SegmentClock
+  private val clock: SegmentClock,
+  private val images: List<PictureLayer>
 ) : CanvasOverlay(true) {
   private val visible = BooleanArray(layers.size)
   private var previousCanvas: Canvas? = null
@@ -105,6 +106,7 @@ internal class CaptionOverlay(
     val outputMs = presentationTimeUs / 1000
     val time = if (outputMs < clock.durationMs) clock.sourceMs(outputMs) else -1L
     var changed = previousCanvas !== canvas
+    for (image in images) if (image.update(outputMs)) changed = true
     layers.forEachIndexed { index, layer ->
       val show = time >= layer.start && time < layer.end
       if (visible[index] != show) changed = true
@@ -112,6 +114,7 @@ internal class CaptionOverlay(
     }
     if (!changed) return
     canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+    images.forEach { it.draw(canvas) }
     layers.forEachIndexed { index, layer -> if (visible[index]) layer.draw(canvas) }
     previousCanvas = canvas
   }

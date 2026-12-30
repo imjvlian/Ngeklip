@@ -16,6 +16,7 @@ class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    Constant("supportsImages") { true }
     AsyncFunction("startExport") { request: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       ExportJob.start(context, request)

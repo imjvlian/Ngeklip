@@ -67,6 +67,21 @@ const layerSchema = z.object({
 });
 export type TextLayer = z.infer<typeof layerSchema>;
 
+export const imageKey = z.string().regex(/^image:[a-zA-Z0-9_-]{1,96}\.png$/);
+const picture = z
+  .object({
+    uri: imageKey,
+    start: z.int().nonnegative(),
+    end: z.int().positive(),
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    width: z.number().min(0.05).max(1),
+    rotation: z.number().min(-180).max(180),
+    aspect: z.number().positive(),
+  })
+  .refine((p) => p.start < p.end);
+export type Picture = z.infer<typeof picture>;
+
 const videoUri = z.union([z.literal(demo), localSource, source]);
 const pose = z.object({
   x: z.number().min(0).max(1),
@@ -90,6 +105,7 @@ const part = {
 export const projectSchema = z
   .object({
     uri: videoUri,
+    images: z.array(picture).max(6).optional(),
     audio: audioSchema.optional(),
     ...motion,
     clips: z

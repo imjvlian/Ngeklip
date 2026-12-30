@@ -308,16 +308,18 @@ async function readDuration(uri: string) {
 }
 
 type Props = {
+  selection: Target;
+  setSelection: (t: Target) => void;
   doc: Montage;
   change: (patch: Partial<Montage>) => void;
   onSeek?: (time: number) => void;
   onImport?: (uri: string) => void;
 };
 type Group = "primary" | "clips" | "pip";
-type Target = { group: Group; index: number };
+export type Target = { group: Group; index: number };
 const primary: Target = { group: "primary", index: 0 };
 
-function Adjust({
+export function Adjust({
   title,
   value,
   min,
@@ -358,10 +360,17 @@ function Adjust({
   );
 }
 
-export function VideoLayers({ doc, change, onSeek, onImport }: Props) {
+export function VideoLayers({
+  selection,
+  setSelection,
+  doc,
+  change,
+  onSeek,
+  onImport,
+}: Props) {
   const { s } = useAppearance();
-  const [selection, setSelection] = useState<Target>(primary);
   const [endPose, setEndPose] = useState(false);
+  useEffect(() => setEndPose(false), [selection.group, selection.index]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const latest = useRef({ doc, onImport, change, onSeek });

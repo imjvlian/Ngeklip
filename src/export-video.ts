@@ -1,3 +1,4 @@
+import { imageFile } from "./image-files";
 import { exportAudio } from "./audio-files";
 import { requireOptionalNativeModule } from "expo";
 import { Asset } from "expo-asset";
@@ -19,6 +20,7 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  supportsImages?: boolean;
   interrupted: () => Promise<boolean>;
   retryExport: () => Promise<void>;
   discardExport: () => Promise<void>;
@@ -34,6 +36,14 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (doc.images?.length && !engine.supportsImages)
+    throw new Error("Perbarui build Android untuk mengekspor gambar.");
+  const images = doc.images?.map((p) => {
+    const file = imageFile(p.uri);
+    if (!file.exists)
+      throw new Error("Gambar tidak ditemukan. Impor ulang di tab Gambar.");
+    return { ...p, uri: file.uri };
+  });
   if (Platform.OS === "android" && Platform.Version >= 33) {
     await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
@@ -80,6 +90,7 @@ export async function startExport(
       fit: doc.fit,
       audio: exportAudio(doc.audio),
       clips,
+      images,
       pip,
       transform: doc.transform,
       transition: doc.transition,

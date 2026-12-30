@@ -53,6 +53,7 @@ export const tabs = [
   ["Potong", "cut-outline"],
   ["Teks", "text-outline"],
   ["Bingkai", "scan-outline"],
+  ["Gambar", "image-outline"],
   ["Audio", "musical-notes-outline"],
 ] as const;
 export function ToolTabs({

@@ -1,0 +1,219 @@
+import { memo, useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
+import { Image } from "expo-image";
+import { clock, type Picture, type ProjectDocument } from "../clip";
+import { imageFile, pickImage } from "../image-files";
+import { moveItem, outputDuration } from "../video-layers";
+import { Adjust } from "./video-layers";
+import { Button, useAppearance } from "./ui";
+
+const PictureView = memo(function PictureView({ p }: { p: Picture }) {
+  return (
+    <Image
+      pointerEvents="none"
+      source={{ uri: imageFile(p.uri).uri }}
+      contentFit="contain"
+      cachePolicy="none"
+      style={{
+        position: "absolute",
+        width: `${p.width * 100}%`,
+        aspectRatio: p.aspect,
+        left: `${(p.x - p.width / 2) * 100}%`,
+        top: `${(p.y - (p.width * 9) / 32 / p.aspect) * 100}%`,
+        transform: [{ rotate: `${p.rotation}deg` }],
+      }}
+    />
+  );
+});
+
+export function Pictures({
+  doc,
+  time,
+}: {
+  doc: ProjectDocument;
+  time: number;
+}) {
+  return (
+    <>
+      {doc.images?.map((p, i) =>
+        time >= p.start && time < p.end ? (
+          <PictureView key={p.uri + i} p={p} />
+        ) : null,
+      )}
+    </>
+  );
+}
+
+type Props = {
+  doc: ProjectDocument;
+  index: number;
+  select: (i: number) => void;
+  change: (patch: Partial<ProjectDocument>) => void;
+  onImport: (uri: string) => void;
+  seek: (ms: number) => void;
+  current: () => number;
+  pause: () => void;
+};
+export function PicturePanel(props: Props) {
+  const { doc, index, select, change, seek } = props;
+  const { s } = useAppearance();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const latest = useRef<Props | null>(props);
+  useEffect(() => {
+    latest.current = props;
+    return () => {
+      latest.current = null;
+    };
+  }, [props]);
+  const images = doc.images ?? [];
+  const total = outputDuration(doc);
+  const pos = Math.min(index, images.length - 1);
+  const p = images[pos];
+  function patch(values: Partial<Picture>) {
+    change({
+      images: images.map((v, i) => (i === pos ? { ...v, ...values } : v)),
+    });
+    seek(
+      Math.min(
+        total - 1,
+        values.end !== undefined ? values.end - 1 : (values.start ?? p.start),
+      ),
+    );
+  }
+  async function add() {
+    props.pause();
+    const current = props.current();
+    setBusy(true);
+    setError("");
+    try {
+      const file = await pickImage();
+      if (!file) return;
+      const active = latest.current;
+      const list = active?.doc.images ?? [];
+      if (!active || list.length >= 6) {
+        imageFile(file.uri).delete();
+        return;
+      }
+      const end = outputDuration(active.doc);
+      const start = Math.min(Math.max(0, current), Math.max(0, end - 1000));
+      active.onImport(file.uri);
+      active.change({
+        images: [
+          ...list,
+          {
+            ...file,
+            start,
+            end: Math.min(end, start + 3000),
+            x: 0.5,
+            y: 0.5,
+            width: Math.min(0.5, Math.max(0.05, file.aspect)),
+            rotation: 0,
+          },
+        ],
+      });
+      active.select(list.length);
+      active.seek(start);
+    } catch {
+      if (latest.current)
+        setError("Gambar gagal diimpor. Coba PNG atau JPEG lain.");
+    } finally {
+      if (latest.current) setBusy(false);
+    }
+  }
+  function move(to: number) {
+    change({ images: moveItem(images, pos, to) });
+    select(to);
+  }
+  return (
+    <>
+      <Text style={s.label}>Gambar · {images.length}/6</Text>
+      <Button
+        label={busy ? "Memuat…" : "Tambah gambar"}
+        icon="image-outline"
+        disabled={busy || images.length >= 6}
+        onPress={add}
+      />
+      {!!error && <Text style={s.error}>{error}</Text>}
+      {!p ? (
+        <Text style={s.hint}>
+          Pilih foto atau logo transparan dari galeri. Gambar muncul di atas
+          video dan di bawah teks.
+        </Text>
+      ) : (
+        <>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            {images.map((item, i) => (
+              <Button
+                key={i}
+                active={pos === i}
+                label={"Gambar " + (i + 1)}
+                onPress={() => {
+                  select(i);
+                  seek(Math.min(total - 1, item.start));
+                }}
+              />
+            ))}
+          </View>
+          <View style={s.row}>
+            <Button
+              label="Turun"
+              disabled={pos === 0}
+              onPress={() => move(pos - 1)}
+            />
+            <Button
+              label="Naik"
+              disabled={pos === images.length - 1}
+              onPress={() => move(pos + 1)}
+            />
+            <Button
+              label="Hapus"
+              onPress={() => {
+                change({ images: images.filter((_, i) => i !== pos) });
+                select(0);
+              }}
+            />
+          </View>
+          <Adjust
+            title="Mulai"
+            min={0}
+            max={Math.min(total, p.end) - 1}
+            step={100}
+            value={p.start}
+            apply={(start) => patch({ start })}
+            show={clock}
+          />
+          <Adjust
+            title="Selesai"
+            min={p.start + 1}
+            max={Math.max(total, p.start + 1)}
+            step={100}
+            value={p.end}
+            apply={(end) => patch({ end })}
+            show={clock}
+          />
+          {(["width", "x", "y"] as const).map((k) => (
+            <Adjust
+              key={k}
+              title={{ width: "Lebar", x: "Horizontal", y: "Vertikal" }[k]}
+              min={k === "width" ? 0.05 : 0}
+              max={1}
+              step={0.05}
+              value={p[k]}
+              apply={(value) => patch({ [k]: value })}
+            />
+          ))}
+          <Adjust
+            title="Rotasi"
+            min={-180}
+            max={180}
+            step={5}
+            value={p.rotation}
+            apply={(rotation) => patch({ rotation })}
+            show={(v) => v + "°"}
+          />
+        </>
+      )}
+    </>
+  );
+}

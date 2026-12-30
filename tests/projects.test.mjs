@@ -116,3 +116,28 @@ test("duration sorting uses retained segments before pagination", (t) => {
   );
   assert.equal(ordered.get("", 1).id, 3);
 });
+
+test("image references survive autosave and duplicates until the last deletion", (t) => {
+  const db = setup(t);
+  const image = {
+    uri: "image:layer.png",
+    start: 0,
+    end: 3000,
+    width: 0.5,
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    aspect: 1,
+  };
+  const save = db.prepare(saveProject);
+  save.run(1, JSON.stringify({ ...clip, images: [image] }), 2);
+  const moved = { ...image, start: 2025, end: 5025 };
+  save.run(1, JSON.stringify({ ...clip, images: [moved] }), 3);
+  const document = db.prepare(listProjects("recent")).get("", 1).document;
+  assert.deepEqual(projectSchema.parse(JSON.parse(document)).images, [moved]);
+  const id = db.prepare(duplicateProject).run(4, 1).lastInsertRowid;
+  db.prepare(deleteProject).run(1);
+  assert.equal(db.prepare(findSource).get(image.uri).id, id);
+  db.prepare(deleteProject).run(id);
+  assert.equal(db.prepare(findSource).get(image.uri), undefined);
+});

@@ -63,6 +63,12 @@ Pakai Node.js 24 dan Expo Go yang mendukung SDK 58. Jalankan `npm ci` lalu `npm 
 4. Gunakan **Belah klip** untuk memisahkan bagian video pada posisi putar. Di **Teks**, tambahkan dan pilih lapisan, geser batas waktu tampil, lalu geser, cubit atau putar teks langsung di kanvas. Simpan sebagai template mengambil gaya lapisan terpilih.
 5. Editor menyimpan perubahan ke proyek yang sama setelah 1,2 detik tanpa edit. **Urungkan** dan **Ulangi** menyimpan hingga 40 langkah selama editor terbuka. **Buang perubahan** hanya membatalkan edit yang belum tersimpan. Simpan proyek dan buka kembali dari beranda. Proyek hanya tersedia di aplikasi yang menyimpannya. Expo Go dan APK pengembangan memiliki penyimpanan terpisah.
 
+## Timeline hasil akhir dan gambar
+
+Strip thumbnail menunjukkan waktu sumber video utama. Penggaris **Hasil** di bawahnya mengikuti durasi setelah pemotongan dan penambahan klip. Geser penggaris untuk melihat hasil. Ketuk jalur untuk membuka pengaturannya. Geser klip tambahan untuk mengubah urutan, atau geser PiP, teks, gambar dan musik untuk menggeser waktu tampil. Satu geseran dapat dibatalkan dengan satu ketukan Urungkan.
+
+Di **Gambar**, tambahkan hingga enam foto atau logo. Atur waktu, lebar, posisi, rotasi dan urutan. Salinan PNG privat mempertahankan transparansi dan sisi terpanjangnya dibatasi 1280 piksel untuk menghemat memori. Gambar tampil di atas video dan PiP, di bawah teks. Ekspor gambar memerlukan build Android tahap 13 atau lebih baru.
+
 ## Klip tambahan, PiP dan audio
 
 Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga dua video kecil (PiP) tanpa suara. Atur potongan, posisi, ukuran, rotasi dan gerak dari bingkai awal ke akhir. Timeline teks saat ini mengikuti video utama.
@@ -86,7 +92,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
-| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, multiklip, PiP, audio, transisi pudar dan keyframe dasar | Trek gambar, timeline multisumber dan tahap lanjutan di §6 |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, multiklip, PiP, gambar, audio, transisi pudar dan keyframe dasar | Beberapa trek musik, teks lintas klip dan tahap lanjutan di §6 |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |

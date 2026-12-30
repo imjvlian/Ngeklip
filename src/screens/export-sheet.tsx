@@ -76,7 +76,8 @@ export function ExportSheet({
         state: "error",
         progress: 0,
         error:
-          err instanceof Error && err.message.startsWith("Izinkan")
+          err instanceof Error &&
+          /^(Izinkan|Perbarui build|Gambar tidak ditemukan)/.test(err.message)
             ? err.message
             : "Ekspor gagal dimulai. Periksa sumber dan ruang kosong.",
       });

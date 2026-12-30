@@ -1,3 +1,7 @@
+import { usePosition } from "./use-position";
+import { OutputTracks, type TrackActions } from "./output-tracks";
+import { PicturePanel, Pictures } from "./pictures";
+import type { Target } from "./video-layers";
 import { AudioPanel, AudioPreview } from "./audio-panel";
 import { sourceGain } from "../audio";
 import {
@@ -74,6 +78,8 @@ export default function Editor({
   const [fullscreen, expand] = useState(false);
   const [area, measure] = useState({ width: 340, height: 650 });
   const panel = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const controlsY = useRef(0);
+  const revealControls = useRef(false);
   const canvasHeight = Math.max(
     72,
     Math.min(
@@ -83,10 +89,16 @@ export default function Editor({
         : Math.min(area.height * 0.5, area.height - 310),
     ),
   );
-  function choose(name: string) {
+  function choose(name: string, reveal = true) {
     if (name === "Teks" || name === "Potong") jumpPrimary();
     setTab(name);
-    panel.current?.scrollTo({ y: 0, animated: false });
+    if (!reveal) return;
+    revealControls.current = name !== "Potong" && tab === "Potong";
+    if (!revealControls.current)
+      panel.current?.scrollTo({
+        y: name === "Potong" ? 0 : controlsY.current,
+        animated: true,
+      });
   }
 
   const [playbackUri] = useState(() =>
@@ -124,7 +136,7 @@ export default function Editor({
   }
   function seekOutput(ms: number) {
     pause();
-    if (ms >= primary && ms > 0) {
+    if (ms >= primary && ms > 0 && total > primary) {
       setExtra(ms);
       return;
     }
@@ -143,6 +155,11 @@ export default function Editor({
     setPlayingExtra(false);
   }
 
+  const [videoTarget, setVideoTarget] = useState<Target>({
+    group: "primary",
+    index: 0,
+  });
+  const [imageIndex, setImageIndex] = useState(0);
   const [selected, select] = useState("");
   const layers = textLayers(doc);
   const active = layers.find((layer) => layer.id === selected) ?? layers[0];
@@ -439,15 +456,67 @@ export default function Editor({
                     doc={doc}
                     change={change}
                     showTrim={tab === "Potong"}
-                    selectLayer={(id) => {
-                      select(id);
-                      choose("Teks");
+                    extra={appended ? extra : null}
+                    actions={{
+                      seekOutput,
+                      pause,
+                      selected:
+                        tab === "Gambar"
+                          ? "images" + imageIndex
+                          : tab === "Bingkai"
+                            ? videoTarget.group + videoTarget.index
+                            : tab === "Teks"
+                              ? "text" + layers.indexOf(active)
+                              : undefined,
+                      open: ({ group, index }, reveal = true) => {
+                        if (group === "text") {
+                          select(layers[index].id);
+                          choose("Teks", reveal);
+                        } else if (group === "images") {
+                          setImageIndex(index);
+                          choose("Gambar", reveal);
+                        } else if (group === "music" || group === "source")
+                          choose("Audio", reveal);
+                        else {
+                          setVideoTarget({ group, index });
+                          choose("Bingkai", reveal);
+                        }
+                      },
                     }}
-                    audio={() => choose("Audio")}
-                    activeId={tab === "Teks" ? active?.id : undefined}
                   />
                   {tab !== "Potong" && (
-                    <View style={s.card}>
+                    <View
+                      style={s.card}
+                      onLayout={(event) => {
+                        controlsY.current = event.nativeEvent.layout.y;
+                        if (revealControls.current) {
+                          revealControls.current = false;
+                          panel.current?.scrollTo({
+                            y: controlsY.current,
+                            animated: true,
+                          });
+                        }
+                      }}
+                    >
+                      {tab === "Gambar" && (
+                        <PicturePanel
+                          doc={doc}
+                          index={imageIndex}
+                          select={setImageIndex}
+                          pause={pause}
+                          change={change}
+                          onImport={(uri) => assets.current.add(uri)}
+                          seek={seekOutput}
+                          current={() =>
+                            appended
+                              ? extra!
+                              : primaryToOutput(
+                                  doc,
+                                  Math.round(player.currentTime * 1000),
+                                )
+                          }
+                        />
+                      )}
                       {tab === "Audio" && (
                         <AudioPanel
                           doc={doc}
@@ -459,6 +528,8 @@ export default function Editor({
                       )}
                       {tab === "Bingkai" && (
                         <VideoLayers
+                          selection={videoTarget}
+                          setSelection={setVideoTarget}
                           doc={doc}
                           change={change}
                           onSeek={seekOutput}
@@ -533,32 +604,20 @@ function Transport({
   doc,
   change,
   showTrim,
-  selectLayer,
-  audio,
-  activeId,
+  extra,
+  actions,
 }: {
   player: ReturnType<typeof useVideoPlayer>;
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
   jumpPrimary: () => void;
   showTrim: boolean;
-  selectLayer: (id: string) => void;
-  audio: () => void;
-  activeId?: string;
+  extra: number | null;
+  actions: TrackActions;
 }) {
   const { s } = useAppearance();
   const duration = doc.duration;
-  const { currentTime } = useEvent(player, "timeUpdate", {
-    currentTime: doc.start / 1000,
-    bufferedPosition: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-  });
-  const now = Math.max(
-    0,
-    Math.min(doc.duration, Math.round(currentTime * 1000)),
-  );
-
+  const now = Math.min(doc.duration, usePosition(player));
   function seek(ms: number) {
     jumpPrimary();
     player.pause();
@@ -568,12 +627,17 @@ function Transport({
   return (
     <>
       <Timeline
-        tracks={{ selectLayer, audio, activeId }}
         doc={doc}
         player={player}
         now={now}
         trim={showTrim}
         seek={seek}
+        change={change}
+      />
+      <OutputTracks
+        doc={doc}
+        now={extra ?? primaryToOutput(doc, now)}
+        actions={actions}
         change={change}
       />
       {showTrim && (
@@ -644,16 +708,7 @@ function PlayBar({
   const { isPlaying } = useEvent(player, "playingChange", {
     isPlaying: player.playing,
   });
-  const { currentTime } = useEvent(player, "timeUpdate", {
-    currentTime: player.currentTime,
-    bufferedPosition: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-  });
-  const now = Math.max(
-    0,
-    Math.min(doc.duration, Math.round(currentTime * 1000)),
-  );
+  const now = Math.min(doc.duration, usePosition(player));
   const playing = extra === null ? isPlaying : playingExtra;
   function togglePlay() {
     if (extra !== null) {
@@ -719,13 +774,8 @@ function PreviewVideo({
   const { isPlaying } = useEvent(player, "playingChange", {
     isPlaying: player.playing,
   });
-  const { currentTime } = useEvent(player, "timeUpdate", {
-    currentTime: player.currentTime,
-    bufferedPosition: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-  });
-  const time = extra ?? primaryToOutput(doc, Math.round(currentTime * 1000));
+  const now = usePosition(player);
+  const time = extra ?? primaryToOutput(doc, now);
   const playing = extra === null ? isPlaying : playingExtra;
   return (
     <>
@@ -756,6 +806,7 @@ function PreviewVideo({
       )}
       <AudioPreview doc={doc} player={player} time={time} playing={playing} />
       <Pips doc={doc} time={time} playing={playing} />
+      <Pictures doc={doc} time={time} />
     </>
   );
 }

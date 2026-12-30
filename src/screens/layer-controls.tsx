@@ -1,4 +1,4 @@
-import { useEvent } from "expo";
+import { usePosition } from "./use-position";
 import type { VideoPlayer } from "expo-video";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { clock, type ProjectDocument, type TextLayer } from "../clip";
@@ -15,16 +15,6 @@ type Props = {
   select: (id: string) => void;
   change: (p: Partial<ProjectDocument>) => void;
 };
-
-function usePosition(player: VideoPlayer) {
-  const { currentTime } = useEvent(player, "timeUpdate", {
-    currentTime: player.currentTime,
-    bufferedPosition: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-  });
-  return Math.max(0, Math.round(currentTime * 1000));
-}
 
 export function TextOverlays({
   player,

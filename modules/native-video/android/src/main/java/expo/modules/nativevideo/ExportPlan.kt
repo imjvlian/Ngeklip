@@ -72,6 +72,7 @@ internal class ExportPlan(json: JSONObject) {
   }
   private val duration = parts.sumOf { it.duration }
   private val mix = AudioMix(json, duration)
+  private val images = json.rows("images").map { PictureLayer(it) }
   private val captions = json.rows("layers")
     .filter { it.getString("caption").isNotBlank() }
     .map { Caption(it) }
@@ -140,8 +141,8 @@ internal class ExportPlan(json: JSONObject) {
 
   fun composition(): Composition {
     val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
-    if (captions.isNotEmpty()) {
-      effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments)))))
+    if (captions.isNotEmpty() || images.isNotEmpty()) {
+      effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments), images))))
     }
     val sequences = overlays.map(::overlaySequence) + mainSequence() + listOfNotNull(mix.track())
     val builder = Composition.Builder(sequences)
