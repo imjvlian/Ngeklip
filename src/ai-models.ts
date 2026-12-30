@@ -9,6 +9,11 @@ export type Model = {
   input?: string[];
   output?: string[];
   methods?: string[];
+  route?: string;
+  source?: string;
+  protocol?: "responses" | "messages" | "generate-content";
+  unsupportedApi?: boolean;
+  unverified?: boolean;
   paidText?: boolean;
   request?: number;
   prompt?: number;
@@ -35,7 +40,13 @@ const available = (detail: string, recommended = false): Capability => ({
   detail,
 });
 
+export const isFusion = (provider: string, id: string) =>
+  provider === "openrouter" &&
+  /^openrouter\/fusion(-[a-z0-9-]+)?(:[a-z0-9-]+)?$/.test(id);
+
 function capability(provider: string, model: Model, task: Task): Capability {
+  if (model.unsupportedApi)
+    return unavailable("Jenis API model ini tidak sesuai tugas.");
   const id = model.id.toLowerCase().replace(/^models\//, "");
   const input = model.input?.map((s) => s.toLowerCase()) ?? [];
   const output = model.output?.map((s) => s.toLowerCase()) ?? [];
@@ -52,7 +63,11 @@ function capability(provider: string, model: Model, task: Task): Capability {
       return unavailable(
         "Format masukan atau keluaran tidak cocok untuk transkripsi.",
       );
-    if (provider === openCodeId && id === "whisper-large-v3-turbo")
+    if (
+      provider === openCodeId &&
+      !model.route &&
+      id === "whisper-large-v3-turbo"
+    )
       return available(
         "Whisper dengan penanda waktu. Memerlukan saldo OpenCode Console.",
         true,
@@ -84,6 +99,13 @@ function capability(provider: string, model: Model, task: Task): Capability {
         "Mendukung penanda waktu. Ketelitian tergantung penyedia.",
       );
     }
+    if (
+      (provider === openCodeId || provider === "openrouter") &&
+      methods.includes("transcriptions")
+    )
+      return available(
+        "Waktu bergantung pada respons model. Tanpa penanda waktu, transkrip tidak dapat digunakan.",
+      );
     if (custom && whisper)
       return available(
         "Model Whisper terdeteksi dari ID. Periksa dukungan waktu di penyedia.",
@@ -102,27 +124,30 @@ function capability(provider: string, model: Model, task: Task): Capability {
     !methods.includes("generatecontent")
   )
     return unavailable("Model ini tidak menyediakan pembuatan teks.");
+  if (provider === "openrouter" && id === "openrouter/bodybuilder")
+    return unavailable("Perlu konfigurasi beberapa model secara manual.");
+  if (isFusion(provider, id))
+    return available(
+      "Fusion menggabungkan jawaban beberapa model. Biaya dapat mencakup beberapa panggilan.",
+    );
+  if (provider === "openrouter" && id.startsWith("openrouter/"))
+    return available(
+      id === "openrouter/free"
+        ? "Memilih model gratis secara otomatis."
+        : "Router memilih model secara otomatis. Tarif bergantung pada rute.",
+    );
   if (
-    /(^|[-_/])(whisper|transcribe|tts|audio|realtime|image|embedding[s]?|rerank|safeguard|guard|moderation|live|speech|imagen|veo)([-_/]|$)/.test(
+    /(^|[-_/])(whisper|transcribe|embed(dings?)?|rerank(er)?|moderation)([-_/]|$)/.test(
       id,
     )
   )
     return unavailable(
       "Model khusus ini tidak digunakan untuk analisis momen.",
     );
-  if (
-    provider === nvidiaId &&
-    [
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    ].includes(id)
-  )
-    return available(
-      "Model teks NVIDIA. Akses uji dan kuota bergantung pada akun. Katalog tidak menyatakan tarif nol.",
-    );
   if (input.includes("text") && output.includes("text")) {
     if (
       provider === openCodeId &&
+      !model.route &&
       model.prompt === 0 &&
       model.completion === 0 &&
       (model.request ?? 0) === 0
@@ -149,6 +174,20 @@ function capability(provider: string, model: Model, task: Task): Capability {
         (model.request ?? 0) === 0,
     );
   }
+  if (
+    /(^|[-_/])(tts|audio|realtime|image|safeguard|guard|live|speech|imagen|veo|asr|diffusion|ocr|dall-e|sora)([-_/]|$)/.test(
+      id,
+    )
+  )
+    return unavailable("Kemampuan analisis teks belum terkonfirmasi.");
+  if (
+    custom &&
+    provider !== openCodeId &&
+    (model.unverified || provider === nvidiaId)
+  )
+    return available(
+      "Katalog hanya memberi ID. Dukungan chat belum diverifikasi.",
+    );
   if (
     provider === "gemini" &&
     methods.includes("generatecontent") &&
@@ -181,6 +220,8 @@ function rates(
   model: Model,
   task: Task,
 ): [number, number] | null {
+  if (model.route?.startsWith("go/")) return null;
+  if (isFusion(provider, model.id) && !model.id.endsWith(":free")) return null;
   if (model.request !== undefined && !validRate(model.request)) return null;
   if (task === "transcription") {
     if (model.audioSecond !== undefined)
@@ -209,7 +250,7 @@ export type CatalogProvider = {
   name: string;
   host: string;
   connected: boolean;
-  publicCatalog: boolean;
+  workspaceCatalog: boolean;
 };
 export type ModelFilter = "free" | "paid" | "unknown" | "fit" | "all";
 export function firstFilter(id: string): ModelFilter {
@@ -223,6 +264,7 @@ export function preferredProvider(
   return (
     providers.find((p) => p.id === selected && p.connected) ??
     providers.find((p) => p.connected && firstFilter(p.id) === "free") ??
+    providers.find((p) => p.connected) ??
     providers.find(
       (p) => p.id === (task === "transcription" ? "groq" : "openrouter"),
     ) ??
@@ -245,6 +287,47 @@ export function matchesFilter(row: Description, filter: ModelFilter) {
   );
 }
 
+export function modelKey(model: { id: string; route?: string }) {
+  return (model.route ?? "") + "|" + model.id;
+}
+export function workspaceBase(provider: string, route?: string) {
+  if (
+    !route ||
+    provider !== openCodeId ||
+    !/^(custom\/conn_[A-Za-z0-9_-]{1,120}|go\/(openai\/v1|google\/v1beta|anthropic\/v1|v1))$/.test(
+      route,
+    )
+  )
+    return "";
+  return "https://opencode.ai/inference/" + route;
+}
+export function searchModels(
+  rows: ReturnType<typeof rankedModels>,
+  query: string,
+  filter: ModelFilter | "router",
+) {
+  const terms = query
+    .trim()
+    .toLowerCase()
+    .replace(/fussion/g, "fusion")
+    .split(/\s+/);
+  return rows.filter((row) => {
+    if (query.trim()) {
+      const label = (
+        (row.model.source ?? "") +
+        " " +
+        row.model.id +
+        " " +
+        (row.model.name ?? "")
+      ).toLowerCase();
+      return row.supported && terms.every((word) => label.includes(word));
+    }
+    return filter === "router"
+      ? row.supported && row.model.id.startsWith("openrouter/")
+      : matchesFilter(row, filter);
+  });
+}
+
 export function rankedModels(provider: string, models: Model[], task: Task) {
   return models
     .map((model) => ({ model, ...describeModel(provider, model, task) }))
@@ -253,6 +336,8 @@ export function rankedModels(provider: string, models: Model[], task: Task) {
         Number(b.supported) - Number(a.supported) ||
         Number(b.price === "Gratis") - Number(a.price === "Gratis") ||
         Number(b.recommended) - Number(a.recommended) ||
+        Number(isFusion(provider, b.model.id)) -
+          Number(isFusion(provider, a.model.id)) ||
         a.model.id.localeCompare(b.model.id),
     );
 }
@@ -270,6 +355,7 @@ export function describeModel(
       match.supported &&
       task === "analysis" &&
       provider === openCodeId &&
+      !model.route?.startsWith("go/") &&
       model.paidText
         ? "Berbayar"
         : !cost

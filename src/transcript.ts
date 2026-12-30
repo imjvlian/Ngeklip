@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ProjectDocument } from "./clip";
 import { sections, clipDuration } from "./timeline.ts";
 import { speedMap } from "./speed.ts";
-import { estimateCost, type Model } from "./ai-models.ts";
+import { workspaceBase, estimateCost, type Model } from "./ai-models.ts";
 
 const cue = z.tuple([
   z.int().nonnegative(),
@@ -160,7 +160,12 @@ export function phrases(cues: Cue[]) {
   }
   return rows;
 }
-export function destination(provider: string) {
+export function destination(provider: string, route?: string) {
+  if (route) {
+    const base = workspaceBase(provider, route);
+    if (!base) throw new RangeError();
+    return base + "/audio/transcriptions";
+  }
   switch (provider) {
     case "groq":
       return "https://api.groq.com/openai/v1/audio/transcriptions";

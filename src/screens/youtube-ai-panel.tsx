@@ -4,7 +4,7 @@ import Storage from "expo-sqlite/kv-store";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Switch, Text, View } from "react-native";
-import { api, errors } from "../ai-client";
+import { api, errors, accountModels } from "../ai-client";
 import { clock } from "../clip";
 import { CandidateVideo, previewFiles, removeClip } from "./youtube-preview";
 import { MomentOptions, EstimateCard, Processing } from "./youtube-analysis-ui";
@@ -139,7 +139,7 @@ export function YoutubeAiPanel({
           {
             statuses: () => client.statuses(),
             customStatus: (p) => client.customStatus(p),
-            models: (p, t) => client.models(p, t),
+            models: accountModels,
             transcribe: (spec) => client.transcribe!(spec),
             analyzeMoments: (spec) => client.analyzeMoments!(spec),
           },
@@ -203,7 +203,23 @@ export function YoutubeAiPanel({
       }
     } catch (e) {
       if (mounted.current) {
-        report(problem(active() ? e : new FlowError("cancelled")));
+        if (active() && e instanceof FlowError && e.message === "speechCredit")
+          report(
+            "Transkripsi · " +
+              transcription?.model +
+              " meminta kredit (402). Analisis teks belum dimulai. Cek kuota audio atau pilih penyedia lain.",
+          );
+        else if (
+          active() &&
+          e instanceof FlowError &&
+          e.message === "analysisCredit"
+        )
+          report(
+            "Analisis teks · " +
+              analysis?.model +
+              " ditolak (402). Periksa kuota atau pilih model Gratis.",
+          );
+        else report(problem(active() ? e : new FlowError("cancelled")));
         if (!result) approve(false);
       }
     } finally {
@@ -381,10 +397,23 @@ export function YoutubeAiPanel({
             estimate={sampleEstimate(transcription, analysis)}
             resuming={!!resume.current}
           />
+          {!resume.current && (
+            <Text style={s.hint}>
+              Transkripsi audio dapat memakai kredit meski analisis teks gratis.
+            </Text>
+          )}
           <Text style={s.label}>Audio · {transcription.model}</Text>
-          <Text style={s.hint}>{destination(transcription.provider)}</Text>
+          <Text style={s.hint}>
+            {destination(transcription.provider, transcription.route)}
+          </Text>
           <Text style={s.label}>Transkrip dan waktu · {analysis.model}</Text>
           <Text style={s.hint}>{momentDestination(analysis)}</Text>
+          {momentDestination(analysis) ===
+            "https://openrouter.ai/api/v1/responses" && (
+            <Text style={s.hint}>
+              Fusion dapat menagih beberapa panggilan model per analisis.
+            </Text>
+          )}
           <Text style={s.hint}>
             Setelah disetujui, Ngeklip memeriksa model dan menggunakan kunci
             masing-masing penyedia. Perantara seperti OpenRouter dapat

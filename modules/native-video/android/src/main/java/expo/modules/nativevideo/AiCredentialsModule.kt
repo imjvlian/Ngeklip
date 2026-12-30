@@ -24,7 +24,7 @@ class AiCredentialsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AiCredentials")
-    Constant("publicOpenCodeCatalog") { true }
+    Constant("workspaceCatalog") { true }
     AsyncFunction("statuses") Coroutine { ->
       val context = requireNotNull(appContext.reactContext)
       withContext(Dispatchers.IO) {
@@ -48,9 +48,7 @@ class AiCredentialsModule : Module() {
         val provider = AiProvider.find(id)
         when (provider) {
           null -> catalogResult("failed")
-          AiProvider.ROUTER -> fetchCatalog(provider, task, null)
-          else -> if (provider.id == OPEN_CODE_ID) fetchCatalog(provider, task, null)
-                  else AiVault(context, provider).models(task)
+          else -> AiVault(context, provider).models(task)
         }
       }
     }
@@ -67,8 +65,10 @@ class AiCredentialsModule : Module() {
         try {
           val provider = requireNotNull(AiProvider.find(spec.getString("provider")))
           val model = spec.getString("model")
-          require(spec.getString("destination") == momentEndpoint(provider, model))
-          AiVault(context, provider).analyze(job, model, spec.getString("prompt"))
+          val route = spec.optString("route", "")
+          val protocol = spec.optString("protocol", "")
+          require(spec.getString("destination") == momentEndpoint(provider, model, protocol, route))
+          AiVault(context, provider).analyze(job, model, spec.getString("prompt"), protocol, route)
         } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
           catch (_: Exception) { mapOf<String,Any>("status" to "failed") }
           finally { speech.compareAndSet(job, null) }
@@ -82,13 +82,14 @@ class AiCredentialsModule : Module() {
         if (!speech.compareAndSet(null,job)) return@withContext mapOf<String,Any>("status" to "busy")
         try {
           val provider = requireNotNull(AiProvider.find(spec.getString("provider")))
-          require(spec.getString("destination") == speechEndpoint(provider))
+          val route = spec.optString("route", "")
+          require(spec.getString("destination") == speechEndpoint(provider, route))
           val wav = speechAudio(context, spec.getString("uri"), spec.getLong("start"),
             spec.getLong("end"), job::checkActive)
           if (wav == null) mapOf<String,Any>("status" to "silent")
           else try {
             job.checkActive()
-            AiVault(context,provider).transcribe(job,spec.getString("model"),spec.getString("timing"),wav)
+            AiVault(context,provider).transcribe(job,spec.getString("model"),spec.getString("timing"),wav,route)
           } finally { wav.fill(0) }
         } catch (e: SpeechFailure) { mapOf<String,Any>("status" to e.code) }
           catch (_: Exception) { mapOf<String,Any>("status" to "decode") }

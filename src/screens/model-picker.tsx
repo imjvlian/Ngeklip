@@ -13,10 +13,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  modelKey,
   rankedModels,
   firstFilter,
   preferredProvider,
-  matchesFilter,
+  searchModels,
+  isFusion,
   type CatalogProvider,
   type ModelFilter,
   estimateCost,
@@ -28,9 +30,9 @@ import { Button, useAppearance } from "./ui";
 type Props = {
   task: Task;
   providers: CatalogProvider[];
-  current?: { provider: string; model: string };
+  current?: { provider: string; model: string; route?: string };
   load: (provider: string) => Promise<Model[]>;
-  save: (provider: string, model: string) => void;
+  save: (provider: string, model: Model) => void;
   close: () => void;
 };
 
@@ -88,15 +90,18 @@ export function ModelPicker({
   const provider = providers.find((p) => p.id === providerId) ?? providers[0];
   const [catalog, setCatalog] = useState<{ id: string; models: Model[] }>();
   const [choice, setChoice] = useState(
-    current?.provider === provider?.id ? current?.model : undefined,
+    current && current.provider === provider?.id
+      ? modelKey({ id: current.model, route: current.route })
+      : undefined,
   );
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<ModelFilter>(() =>
+  const [filter, setFilter] = useState<ModelFilter | "router">(() =>
     firstFilter(providerId ?? ""),
   );
+  const [expanded, expand] = useState(false);
   const [editing, setEditing] = useState(false);
   const [minutes, setMinutes] = useState("10");
   const [input, setInput] = useState("2000");
@@ -107,35 +112,47 @@ export function ModelPicker({
     if (!catalog || !ready) return [];
     return rankedModels(catalog.id, catalog.models, task);
   }, [catalog, ready, task]);
-  const results = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return models.filter(
-      (item) =>
-        matchesFilter(item, filter) &&
-        (item.model.id.toLowerCase().includes(query) ||
-          item.model.name?.toLowerCase().includes(query)),
-    );
-  }, [models, filter, search]);
+  const results = useMemo(
+    () => searchModels(models, search, filter),
+    [models, filter, search],
+  );
+  const filters = useMemo(() => {
+    const keys: (ModelFilter | "router")[] = ["free", "fit"];
+    if (providerId === "openrouter" && !audio) keys.push("router");
+    keys.push("paid", "unknown", "all");
+    return keys.map((key) => ({
+      key,
+      count: searchModels(models, "", key).length,
+    }));
+  }, [models, providerId, audio]);
   const selected = results.find(
-    (item) => item.supported && item.model.id === choice,
+    (item) => item.supported && modelKey(item.model) === choice,
   );
   const unavailable =
     ready &&
     current &&
     current.provider === provider.id &&
     !models.some(
-      ({ model, supported }) => supported && model.id === current.model,
+      ({ model, supported }) =>
+        supported &&
+        model.id === current.model &&
+        model.route === current.route,
     );
 
   function choose(id: string) {
     if (pending.current || id === provider?.id) return;
     Keyboard.dismiss();
+    expand(false);
     setProvider(id);
     setCatalog(undefined);
     setError("");
     setSearch("");
     setFilter(firstFilter(id));
-    setChoice(id === current?.provider ? current.model : undefined);
+    setChoice(
+      id === current?.provider
+        ? modelKey({ id: current.model, route: current.route })
+        : undefined,
+    );
   }
 
   async function fetchModels() {
@@ -164,17 +181,20 @@ export function ModelPicker({
     void fetchModels();
   });
   useEffect(() => {
-    if (provider?.connected && provider.publicCatalog) autoLoad();
-  }, [provider?.id, provider?.connected, provider?.publicCatalog]);
+    if (provider?.connected && provider.workspaceCatalog) autoLoad();
+  }, [provider?.id, provider?.connected, provider?.workspaceCatalog]);
   function saveSelection() {
     if (!selected || busy) return;
-    const apply = () => save(provider.id, selected.model.id);
+    const apply = () => save(provider.id, selected.model);
     if (selected.price === "Gratis") return apply();
     Alert.alert(
       selected.price === "Berbayar"
         ? "Pilih model berbayar?"
         : "Tarif belum diketahui",
-      selected.model.id +
+      (isFusion(provider.id, selected.model.id)
+        ? "Fusion dapat menagih beberapa panggilan. "
+        : "") +
+        selected.model.id +
         " dapat memakai kredit saat dijalankan. Periksa saldo dan tarif di " +
         provider.name +
         ". Menyimpan pilihan tidak memotong saldo.",
@@ -187,48 +207,80 @@ export function ModelPicker({
   const header = (
     <View style={{ gap: 12 }}>
       <View style={s.card}>
-        <Text style={s.label}>Penyedia</Text>
-        <View style={[s.row, { flexWrap: "wrap" }]}>
-          {providers.map(({ id, name }) => (
-            <View key={id} style={{ maxWidth: "100%", flexGrow: 1 }}>
-              <Button
-                label={name}
-                active={provider?.id === id}
-                disabled={busy}
-                onPress={() => choose(id)}
-              />
-            </View>
-          ))}
-        </View>
-        {provider ? (
-          <>
-            <Text style={s.hint}>
-              {provider.publicCatalog
-                ? "Katalog publik dapat dimuat tanpa kunci dari "
-                : "Kunci penyedia akan dikirim ke "}
-              <Text style={{ color: colors.text, fontWeight: "700" }}>
-                {provider.host}
-              </Text>
-              . Video, audio, dan transkrip tetap di perangkat.
+        <View style={s.row}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            onPress={() => expand(!expanded)}
+            style={[s.row, { flex: 1, minHeight: 44 }]}
+          >
+            <Text style={[s.label, { flexShrink: 1 }]}>
+              {provider?.name ?? "Penyedia"}
+              {provider?.workspaceCatalog ? " · Workspace" : ""}
             </Text>
-            <View style={s.row}>
-              {busy && <ActivityIndicator color={colors.accent} />}
-              <Button
-                label={
-                  busy ? "Memuat model…" : ready ? "Muat ulang" : "Muat model"
-                }
-                icon={ready ? "refresh" : "cloud-download-outline"}
-                disabled={busy}
-                active={!ready}
+            <Ionicons
+              name={expanded ? "chevron-up" : "chevron-down"}
+              color={colors.muted}
+              size={18}
+            />
+          </Pressable>
+          {busy ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : (
+            ready && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Muat ulang"
                 onPress={fetchModels}
-              />
-            </View>
-          </>
-        ) : (
-          <Text style={s.hint}>
-            Tambahkan kunci di Pengaturan → Penyedia AI.
-          </Text>
+                style={{ padding: 10 }}
+              >
+                <Ionicons name="refresh" size={21} color={colors.accent} />
+              </Pressable>
+            )
+          )}
+        </View>
+        {expanded && (
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            {providers.map(({ id, name }) => (
+              <View key={id} style={{ maxWidth: "100%", flexGrow: 1 }}>
+                <Button
+                  label={name}
+                  active={provider?.id === id}
+                  disabled={busy}
+                  onPress={() => choose(id)}
+                />
+              </View>
+            ))}
+          </View>
         )}
+        {(expanded || !ready) &&
+          (provider ? (
+            <>
+              <Text style={s.hint}>
+                {provider.workspaceCatalog
+                  ? "Katalog workspace memakai kunci yang tersimpan di perangkat untuk mengakses "
+                  : "Kunci penyedia akan dikirim ke "}
+                <Text style={{ color: colors.text, fontWeight: "700" }}>
+                  {provider.host}
+                </Text>
+                . Video, audio, dan transkrip tetap di perangkat.
+              </Text>
+              {!ready && !busy && (
+                <View style={s.row}>
+                  <Button
+                    label="Muat model"
+                    icon="cloud-download-outline"
+                    active
+                    onPress={fetchModels}
+                  />
+                </View>
+              )}
+            </>
+          ) : (
+            <Text style={s.hint}>
+              Tambahkan kunci di Pengaturan → Penyedia AI.
+            </Text>
+          ))}
         {!!error && (
           <Text style={s.error} accessibilityLiveRegion="polite">
             {error}
@@ -311,7 +363,7 @@ export function ModelPicker({
                 minHeight: 48,
               }}
               accessibilityLabel="Cari nama atau ID model"
-              placeholder="Cari nama atau ID model"
+              placeholder="Cari di semua model sesuai tugas"
               placeholderTextColor={colors.muted}
               autoCapitalize="none"
               autoCorrect={false}
@@ -330,37 +382,61 @@ export function ModelPicker({
             )}
           </View>
           <View style={[s.row, { flexWrap: "wrap", gap: 6 }]}>
-            {(
-              (firstFilter(provider.id) === "free"
-                ? ["free", "paid", "unknown", "all"]
-                : ["fit", "free", "paid", "all"]) as ModelFilter[]
-            ).map((key) => (
-              <Button
-                key={key}
-                label={
-                  {
-                    fit: "Sesuai tugas",
-                    free: "Gratis",
-                    paid: "Berbayar",
-                    unknown: "Tarif belum pasti",
-                    all: "Semua",
-                  }[key]
-                }
-                active={key === filter}
-                onPress={() => setFilter(key)}
-              />
-            ))}
+            {search.trim() ? (
+              <Text style={s.hint}>
+                Semua tarif · {results.length} hasil sesuai tugas
+              </Text>
+            ) : (
+              filters.map(({ key, count }) => (
+                <Pressable
+                  key={key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: key === filter }}
+                  onPress={() => setFilter(key)}
+                  style={{
+                    paddingHorizontal: 11,
+                    paddingVertical: 10,
+                    borderRadius: 18,
+                    backgroundColor:
+                      key === filter ? colors.button : colors.card,
+                    borderWidth: 1,
+                    borderColor: key === filter ? colors.accent : colors.border,
+                  }}
+                >
+                  <Text
+                    style={[
+                      s.hint,
+                      {
+                        color: key === filter ? colors.accent : colors.text,
+                        fontWeight: "600",
+                      },
+                    ]}
+                  >
+                    {
+                      {
+                        fit: "Sesuai",
+                        free: "Gratis",
+                        router: "Router & Fusion",
+                        paid: "Berbayar",
+                        unknown: "Tarif lain",
+                        all: "Semua",
+                      }[key]
+                    }{" "}
+                    {count}
+                  </Text>
+                </Pressable>
+              ))
+            )}
           </View>
-          <Text style={s.hint}>
-            {results.length} dari {models.length} model ·{" "}
-            {filter === "free"
-              ? "Hanya model sesuai tugas dengan tarif nol. Kuota dan tarif dapat berubah."
-              : filter === "paid"
-                ? "Gunakan jika punya kredit. Periksa saldo di penyedia."
-                : filter === "unknown"
-                  ? "Tarif belum dikonfirmasi. Pemakaian bisa dikenai biaya."
-                  : "Periksa tarif sebelum memilih."}
-          </Text>
+          {!search.trim() && (
+            <Text style={s.hint}>
+              {filter === "free"
+                ? "Tarif nol di katalog. Kuota akun tetap berlaku."
+                : filter === "router"
+                  ? "Router otomatis dan Fusion dapat menggunakan kredit."
+                  : "Periksa tarif dan kuota sebelum memilih."}
+            </Text>
+          )}
           {current?.provider === provider.id && (
             <Text style={s.hint}>Tersimpan · {current.model}</Text>
           )}
@@ -397,13 +473,15 @@ export function ModelPicker({
           initialNumToRender={6}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          keyExtractor={(item) => item.model.id}
+          keyExtractor={(item) => modelKey(item.model)}
           ListHeaderComponent={header}
           ListEmptyComponent={
             ready ? (
               <Text style={s.hint}>
                 {filter === "free" && !search.trim()
-                  ? "Belum ada model gratis yang cocok di katalog ini. Coba penyedia lain atau buka Berbayar jika punya kredit."
+                  ? audio
+                    ? "Belum ada tarif nol terkonfirmasi untuk audio. Coba Groq → Whisper dengan kuota paket gratis, atau buka Sesuai untuk semua tarif."
+                    : "Belum ada model gratis yang cocok. Coba penyedia lain atau buka Sesuai."
                   : !models.length
                     ? "Penyedia tidak mengembalikan model."
                     : filter === "paid" && !search.trim()
@@ -418,7 +496,7 @@ export function ModelPicker({
           }
           renderItem={({ item }) => {
             const { model, supported, detail, recommended, price } = item;
-            const active = model.id === selected?.model.id;
+            const active = item === selected;
             const cost =
               valid && supported
                 ? estimateCost(
@@ -440,12 +518,13 @@ export function ModelPicker({
                 disabled={!supported || busy}
                 onPress={() => {
                   Keyboard.dismiss();
-                  setChoice(model.id);
+                  setChoice(modelKey(model));
                 }}
                 style={[
                   s.card,
                   {
-                    gap: 7,
+                    gap: 4,
+                    paddingVertical: 10,
                     borderWidth: 1,
                     borderColor: active ? colors.accent : colors.border,
                   },
@@ -471,6 +550,10 @@ export function ModelPicker({
                   <Text style={s.time}>{model.id}</Text>
                 )}
                 <View style={[s.row, { flexWrap: "wrap" }]}>
+                  {!!model.source && <Text style={s.time}>{model.source}</Text>}
+                  {audio && provider.id === "groq" && supported && (
+                    <Text style={s.hint}>Kuota paket gratis tersedia</Text>
+                  )}
                   {supported && recommended && (
                     <Text
                       style={[
@@ -494,14 +577,20 @@ export function ModelPicker({
                     {!supported
                       ? "Tidak sesuai tugas"
                       : price === "Belum diketahui"
-                        ? "Tarif belum diketahui"
+                        ? isFusion(provider.id, model.id)
+                          ? "Tarif dinamis"
+                          : "Tarif belum diketahui"
                         : price}
                   </Text>
                   {cost !== null && price !== "Gratis" && (
                     <Text style={s.time}>≈ {usd(cost)}</Text>
                   )}
                 </View>
-                {!!detail && <Text style={s.hint}>{detail}</Text>}
+                {(active ||
+                  !supported ||
+                  model.unverified ||
+                  isFusion(provider.id, model.id)) &&
+                  !!detail && <Text style={s.hint}>{detail}</Text>}
               </Pressable>
             );
           }}
@@ -516,7 +605,7 @@ export function ModelPicker({
             }}
           >
             <Text style={s.hint} numberOfLines={2}>
-              {provider.name} · {selected.model.id}
+              {selected.model.source ?? provider.name} · {selected.model.id}
             </Text>
             <View style={s.row}>
               <Button

@@ -119,3 +119,28 @@ test("persist review state with model and validate source boundaries", () => {
   );
   assert.equal(transcriptSchema.safeParse(source).success, true);
 });
+
+test("workspace routes stay on their provider and support Fusion", () => {
+  const provider = "custom:https://opencode.ai/inference/openai/v1";
+  assert.equal(
+    momentDestination({ provider: "openrouter", model: "openrouter/fusion" }),
+    "https://openrouter.ai/api/v1/responses",
+  );
+  assert.equal(
+    momentDestination({
+      provider,
+      model: "c",
+      protocol: "messages",
+      route: "custom/conn_x",
+    }),
+    "https://opencode.ai/inference/custom/conn_x/messages",
+  );
+  assert.equal(
+    momentDestination({ provider, model: "g", protocol: "generate-content" }),
+    "https://opencode.ai/inference/google/v1beta/models/g:generateContent",
+  );
+  assert.equal(
+    momentDestination({ provider, model: "m", route: "custom/conn_a/../b" }),
+    "",
+  );
+});

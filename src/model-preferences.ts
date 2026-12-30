@@ -13,6 +13,14 @@ const selection = z.strictObject({
     });
     return result.success && result.data.base === id.slice(7);
   }),
+  route: z
+    .string()
+    .regex(
+      /^(custom\/conn_[A-Za-z0-9_-]{1,120}|go\/(openai\/v1|google\/v1beta|anthropic\/v1|v1))$/,
+    )
+    .optional(),
+  freeOnly: z.literal(true).optional(),
+  protocol: z.enum(["responses", "messages", "generate-content"]).optional(),
   model: z
     .string()
     .regex(/^[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,191}$/)
@@ -65,6 +73,12 @@ export function availableChoice(
 ) {
   return (
     choice.provider === provider &&
-    models.some((item) => item.id === choice.model && supports(item))
+    models.some(
+      (item) =>
+        item.id === choice.model &&
+        item.route === choice.route &&
+        item.protocol === choice.protocol &&
+        supports(item),
+    )
   );
 }

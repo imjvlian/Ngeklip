@@ -82,23 +82,23 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return try { fetchCatalog(provider, task, token) } finally { token.fill(0) }
   }
 
-  fun analyze(job: SpeechJob, model: String, prompt: String): Map<String, Any> {
-    val url = momentEndpoint(provider, model)
-    val body = momentBody(provider, model, prompt).toString().toByteArray()
+  fun analyze(job: SpeechJob, model: String, prompt: String, protocol: String, route: String): Map<String, Any> {
+    val url = momentEndpoint(provider, model, protocol, route)
+    val body = momentBody(provider, model, prompt, protocol).toString().toByteArray()
     val token = try { synchronized(lock) { decrypt() } }
       catch (_: Exception) { throw SpeechFailure("locked") }
     return try {
       val secret = String(token, Charsets.US_ASCII)
       job.post(provider, url, secret, "application/json", body) {
-        momentResponse(it, provider == AiProvider.GEMINI, secret)
+        momentResponse(it, provider == AiProvider.GEMINI, secret, protocolFor(provider, model, protocol))
       }
     } finally { token.fill(0); body.fill(0) }
   }
 
-  fun transcribe(job: SpeechJob, model: String, timing: String, wav: ByteArray): Map<String, Any> {
+  fun transcribe(job: SpeechJob, model: String, timing: String, wav: ByteArray, route: String): Map<String, Any> {
     val token = try { synchronized(lock) { decrypt() } }
       catch (_: Exception) { throw SpeechFailure("locked") }
-    return try { job.upload(provider, model, timing, wav, token) } finally { token.fill(0) }
+    return try { job.upload(provider, model, timing, wav, token, route) } finally { token.fill(0) }
   }
 
   private companion object { val lock = Any() }

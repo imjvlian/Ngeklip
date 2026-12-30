@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import Storage from "expo-sqlite/kv-store";
-import { api, errors } from "../ai-client";
+import { api, errors, accountModels } from "../ai-client";
 import { clock } from "../clip";
 import { describeModel, type Model } from "../ai-models";
 import { readModels, modelPreferenceKey } from "../model-preferences";
@@ -111,6 +111,12 @@ export function MomentPanel({
       response:
         "Jawaban atau rentang momen tidak valid. Hasil sebelumnya dipertahankan.",
     };
+    if (code === "credit")
+      return close(
+        "Analisis teks · " +
+          choice?.model +
+          " ditolak (402). Periksa kuota atau pilih model Gratis.",
+      );
     close(reasons[code] ?? errors[code] ?? "Analisis gagal. Coba lagi nanti.");
   }
   async function check() {
@@ -134,11 +140,23 @@ export function MomentPanel({
         : (await api.statuses())[provider];
       if (job.current !== id) return;
       if (status !== "saved") return fail("locked");
-      const result = await api.models(provider, "analysis");
+      const result = await accountModels(provider, "analysis");
       if (job.current !== id) return;
       if (result.status !== "ok") return fail(result.status);
-      const model = result.models.find((m) => m.id === choice.model);
-      if (!model || !describeModel(provider, model, "analysis").supported)
+      const model = result.models.find(
+        (m) => m.id === choice.model && m.route === choice.route,
+      );
+      if (
+        model &&
+        choice.freeOnly &&
+        describeModel(provider, model, "analysis").price !== "Gratis"
+      )
+        return fail("priceChanged");
+      if (
+        !model ||
+        model.protocol !== choice.protocol ||
+        !describeModel(provider, model, "analysis").supported
+      )
         return fail("missing");
       const batches = momentBatches(rows, target, limit);
       setReview({
@@ -177,7 +195,9 @@ export function MomentPanel({
           JSON.stringify({
             id,
             provider,
+            route: choice.route,
             model: review.model.id,
+            protocol: choice.protocol,
             destination,
             prompt: batch.prompt,
           }),
@@ -305,7 +325,7 @@ export function MomentPanel({
                 disabled={stage !== "idle"}
                 onPress={() =>
                   provider.startsWith("custom:") &&
-                  !(provider === openCodeId && api?.publicOpenCodeCatalog)
+                  !(provider === openCodeId && api?.workspaceCatalog)
                     ? Alert.alert(
                         "Periksa katalog kustom?",
                         "Kunci akan dikirim ke " +
@@ -347,6 +367,11 @@ export function MomentPanel({
               </Text>
               <Text style={s.label}>{choice?.model}</Text>
               <Text style={s.hint}>{destination}</Text>
+              {destination === "https://openrouter.ai/api/v1/responses" && (
+                <Text style={s.hint}>
+                  Fusion dapat menagih beberapa panggilan model per analisis.
+                </Text>
+              )}
               {stage === "consent" && review && (
                 <>
                   <Text style={s.hint}>

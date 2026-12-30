@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { estimateCost, type Model } from "./ai-models.ts";
+import {
+  workspaceBase,
+  openCodeId,
+  isFusion,
+  estimateCost,
+  type Model,
+} from "./ai-models.ts";
 import type { Cue } from "./transcript";
 import type { ModelChoice } from "./model-preferences";
 const details = {
@@ -35,7 +41,42 @@ export const analysisSchema = z
   })
   .refine((v) => v.items.length <= v.limit);
 
-export function momentDestination({ provider, model }: ModelChoice) {
+export function momentDestination({
+  provider,
+  model,
+  protocol,
+  route,
+}: ModelChoice) {
+  if (route) {
+    const base = workspaceBase(provider, route);
+    if (!base) return "";
+    if (protocol === "generate-content")
+      return /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(model)
+        ? base + "/models/" + model + ":generateContent"
+        : "";
+    return (
+      base +
+      (protocol === "messages"
+        ? "/messages"
+        : protocol === "responses"
+          ? "/responses"
+          : "/chat/completions")
+    );
+  }
+  if (isFusion(provider, model))
+    return "https://openrouter.ai/api/v1/responses";
+  if (protocol) {
+    if (provider !== openCodeId) return "";
+    if (protocol === "messages")
+      return "https://opencode.ai/inference/anthropic/v1/messages";
+    if (protocol === "responses")
+      return "https://opencode.ai/inference/openai/v1/responses";
+    return /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(model)
+      ? "https://opencode.ai/inference/google/v1beta/models/" +
+          model +
+          ":generateContent"
+      : "";
+  }
   switch (provider) {
     case "openrouter":
       return "https://openrouter.ai/api/v1/chat/completions";

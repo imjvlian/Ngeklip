@@ -8,7 +8,10 @@ import java.net.SocketTimeoutException
 import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 
-internal fun speechEndpoint(provider: AiProvider) = when (provider) {
+internal fun speechEndpoint(provider: AiProvider, route: String = "") = if (route.isNotEmpty()) {
+  require(provider.id == OPEN_CODE_ID && workspaceRoute.matches(route))
+  "https://opencode.ai/inference/$route/audio/transcriptions"
+} else when (provider) {
   AiProvider.ROUTER -> "https://openrouter.ai/api/v1/audio/transcriptions"
   AiProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/interactions"
   else -> provider.checkUrl.removeSuffix("/models") + "/audio/transcriptions"
@@ -25,7 +28,7 @@ internal class SpeechJob(val id: String) {
     if (stopped) throw SpeechFailure("cancelled")
   }
 
-  fun upload(provider: AiProvider, model: String, timing: String, wav: ByteArray, token: ByteArray): Map<String, Any> {
+  fun upload(provider: AiProvider, model: String, timing: String, wav: ByteArray, token: ByteArray, route: String = ""): Map<String, Any> {
     require(model.matches(Regex("[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,191}")))
     require(timing in listOf("word","segment"))
     val secret = String(token, Charsets.US_ASCII)
@@ -49,14 +52,14 @@ internal class SpeechJob(val id: String) {
         }
         field("model",model)
         field("response_format",if(diarize) "diarized_json" else "verbose_json")
-        if (diarize) field("chunking_strategy","auto") else field("timestamp_granularities[]",timing)
+        if (diarize) field("chunking_strategy","auto") else if (provider.id != OPEN_CODE_ID) field("timestamp_granularities[]",timing)
         append("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n")
       }.toByteArray()
       tail = "\r\n--$boundary--\r\n".toByteArray()
     }
     val body = if (gemini) Base64.encode(wav,Base64.NO_WRAP) else wav
     return try {
-      post(provider, speechEndpoint(provider), secret, contentType, body, head, tail) {
+      post(provider, speechEndpoint(provider, route), secret, contentType, body, head, tail) {
         speechRows(it, gemini, secret)
       }
     } finally { if (gemini) body.fill(0) }

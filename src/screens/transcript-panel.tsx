@@ -1,6 +1,6 @@
 import { openCodeId } from "../ai-models";
 import { SubtitleControls } from "./subtitle-controls";
-import { api, errors } from "../ai-client";
+import { api, errors, accountModels } from "../ai-client";
 import { MomentPanel } from "./moment-panel";
 import Storage from "expo-sqlite/kv-store";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -72,7 +72,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     plan.parts.length > 0 &&
     plan.parts.every((p) => localSource.safeParse(p.uri).success);
   const provider = choice?.provider ?? "";
-  const url = choice ? destination(provider) : "";
+  const url = choice ? destination(provider, choice.route) : "";
   const fee =
     plan && model ? speechEstimate(provider, model, plan.parts) : null;
   function stop() {
@@ -108,8 +108,12 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     current.current = "";
     setStage("idle");
     setError(
-      errors[code] ??
-        "Transkripsi belum berhasil. Periksa penyedia dan coba lagi.",
+      code === "credit"
+        ? "Transkripsi · " +
+            choice?.model +
+            " meminta kredit (402). Tarif analisis teks terpisah."
+        : (errors[code] ??
+            "Transkripsi belum berhasil. Periksa penyedia dan coba lagi."),
     );
   }
   async function check() {
@@ -127,10 +131,18 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         : (await api.statuses())[provider];
       if (current.current !== id) return;
       if (state !== "saved") return fail(id, "locked");
-      const result = await api.models(provider, "transcription");
+      const result = await accountModels(provider, "transcription");
       if (current.current !== id) return;
       if (result.status !== "ok") return fail(id, result.status);
-      const entry = result.models.find((m) => m.id === choice.model);
+      const entry = result.models.find(
+        (m) => m.id === choice.model && m.route === choice.route,
+      );
+      if (
+        entry &&
+        choice.freeOnly &&
+        describeModel(provider, entry, "transcription").price !== "Gratis"
+      )
+        return fail(id, "priceChanged");
       if (!entry || !describeModel(provider, entry, "transcription").supported)
         return fail(id, "missing");
       setModel(entry);
@@ -172,6 +184,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
           JSON.stringify({
             id,
             provider,
+            route: choice.route,
             model: model.id,
             destination: url,
             timing,
@@ -249,7 +262,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
             onPress={() => {
               if (
                 provider.startsWith("custom:") &&
-                !(provider === openCodeId && api?.publicOpenCodeCatalog)
+                !(provider === openCodeId && api?.workspaceCatalog)
               )
                 Alert.alert(
                   "Periksa katalog kustom?",

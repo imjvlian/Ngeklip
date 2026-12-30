@@ -261,7 +261,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Tahap 20B · Katalog dan pemilihan model
 
-- [x] 20B.1 — muat katalog OpenRouter publik per tugas dan katalog terautentikasi Groq, Gemini serta OpenAI. Tangani halaman Gemini dan batasi ukuran respons.
+- [x] 20B.1 — muat katalog OpenRouter sesuai akses akun per tugas dan katalog terautentikasi Groq, Gemini serta OpenAI. Tangani halaman Gemini dan batasi ukuran respons.
 - [x] 20B.2 — pisahkan provider dan pilihan model transkripsi dari analisis momen. Jangan mengubah pilihan otomatis.
 - [x] 20B.3 — saring berdasarkan kemampuan dan ID yang dikenali. Jelaskan alasan model yang belum dapat dipilih.
 - [x] 20B.4 — tampilkan label Gratis, Berbayar, Tarif belum diketahui dan Direkomendasikan berdasarkan kemampuan dan tarif yang tersedia.
@@ -273,7 +273,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 - [x] Dahulukan model sesuai tugas yang bertarif nol dan tambahkan filter Gratis. Baca harga katalog OpenCode, OpenRouter dan penyedia kustom. Pisahkan kuota akun dari tarif model.
 - [x] Tambahkan NVIDIA NIM dan dukungan analisis teks Nemotron. Periksa katalog publik ketiga penyedia tanpa kunci atau media pribadi.
-- [x] Muat katalog publik OpenRouter atau OpenCode otomatis saat membuka pemilih penyedia yang sudah terhubung. Mulai dari model gratis sesuai tugas. Pisahkan opsi berbayar dan tarif belum pasti dengan konfirmasi sebelum menyimpan.
+- [x] Muat hanya katalog akun OpenRouter dan workspace OpenCode dengan kunci tersimpan. Bedakan Go serta koneksi workspace yang memiliki ID model sama.
+- [x] Dahulukan tarif nol, periksa kembali sebelum mengirim, pisahkan pesan 402 transkripsi dan analisis. Cari lintas tarif dan tampilkan Router & Fusion.
+- [x] Dukung Chat Completions, Responses, Messages dan Gemini untuk analisis sesuai protokol model. Uji respons simulasi dan validasi jalur.
+- [ ] Uji akses workspace asli, izin Models → Read, pembatasan akun serta hasil analisis Fusion dengan persetujuan pemilik akun.
 - [ ] Ukur kualitas hasil JSON dan pemilihan momen bahasa Indonesia dengan akun uji yang diizinkan.
 
 ### Tahap 20C · Transkripsi otomatis

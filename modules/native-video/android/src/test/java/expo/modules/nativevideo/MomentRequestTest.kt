@@ -8,6 +8,22 @@ class MomentRequestTest {
   private val answer = """{"moments":[{"first":0,"last":1,"score":85,"hook":"Senja","reason":"Jelas"}]}"""
   private fun chat(text: String) = JSONObject("""{"choices":[{"message":{"content":${JSONObject.quote(text)}}}]}""")
 
+  @Test fun workspaceRoutesAndOutputs() {
+    val oc = AiProvider.find(OPEN_CODE_ID)!!
+    assertEquals("https://openrouter.ai/api/v1/responses",momentEndpoint(AiProvider.ROUTER,"openrouter/fusion"))
+    assertEquals("ask",momentBody(AiProvider.ROUTER,"openrouter/fusion","ask").getString("input"))
+    assertEquals("https://opencode.ai/inference/custom/conn_123/messages",momentEndpoint(oc,"claude","messages","custom/conn_123"))
+    assertEquals("https://opencode.ai/inference/go/openai/v1/responses",momentEndpoint(oc,"m","responses","go/openai/v1"))
+    assertEquals("https://opencode.ai/inference/google/v1beta/models/gemini:generateContent",momentEndpoint(oc,"gemini","generate-content"))
+    assertTrue(runCatching { momentEndpoint(oc,"m","messages","custom/conn_a/../b") }.isFailure)
+    assertTrue(runCatching { momentEndpoint(AiProvider.ROUTER,"m","messages") }.isFailure)
+    val expected = momentResponse(chat(answer),false,"dummy-key")
+    val messages = JSONObject("""{"content":[{"type":"thinking"},{"type":"text","text":${JSONObject.quote(answer)}}]}""")
+    val responses = JSONObject("""{"output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":${JSONObject.quote(answer)}}]}]}""")
+    assertEquals(expected,momentResponse(messages,false,"dummy-key","messages"))
+    assertEquals(expected,momentResponse(responses,false,"dummy-key","responses"))
+    assertTrue(runCatching { momentResponse(responses.put("status","incomplete"),false,"dummy-key","responses") }.isFailure)
+  }
   @Test fun routesAndPayloads() {
     assertEquals("https://openrouter.ai/api/v1/chat/completions", momentEndpoint(AiProvider.ROUTER,"vendor/text"))
     assertEquals("https://opencode.ai/inference/openai/v1/chat/completions",

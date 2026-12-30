@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
-import type { Model } from "./ai-models";
+import { openCodeId, type Model } from "./ai-models";
 export const api = requireOptionalNativeModule<{
-  publicOpenCodeCatalog?: boolean;
+  workspaceCatalog?: boolean;
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;
   models: (
@@ -16,10 +16,22 @@ export const api = requireOptionalNativeModule<{
   ) => Promise<{ status: string; rows?: unknown; timing?: "word" | "segment" }>;
   cancelSpeech: (id: string) => Promise<boolean>;
 }>("AiCredentials");
+export async function accountModels(provider: string, task: string) {
+  if (
+    !api ||
+    (!api.workspaceCatalog &&
+      (provider === "openrouter" || provider === openCodeId))
+  )
+    return { status: "update", models: [] };
+  return api.models(provider, task);
+}
 export const errors: Record<string, string> = {
+  update: "Perbarui APK untuk membaca daftar model workspace.",
   invalid: "Permintaan ditolak. Periksa kunci, model dan format audio.",
   denied: "Izin akses model ditolak.",
-  credit: "Saldo penyedia tidak cukup.",
+  credit: "Penyedia meminta kredit (402). Periksa paket dan kuota akun.",
+  priceChanged:
+    "Tarif nol tidak lagi terkonfirmasi. Pilih ulang model sebelum melanjutkan.",
   limited: "Batas permintaan tercapai. Coba lagi nanti.",
   locked: "Tambahkan kembali kunci di Pengaturan.",
   timeout:

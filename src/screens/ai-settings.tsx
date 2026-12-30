@@ -28,8 +28,8 @@ const builtins = {
   ],
   [openCodeId]: [
     "OpenCode",
-    "opencode.ai/inference/openai/v1/models",
-    "Gunakan kunci OpenCode Console. Katalog bersifat publik.",
+    "opencode.ai/console/api/v1/models",
+    "Gunakan kunci OpenCode Console. Model mengikuti akses workspace.",
   ],
   [nvidiaId]: [
     "NVIDIA NIM",
@@ -78,7 +78,7 @@ const messages = {
 };
 type Result = keyof typeof messages;
 const native = requireOptionalNativeModule<{
-  publicOpenCodeCatalog?: boolean;
+  workspaceCatalog?: boolean;
   models?: (
     id: string,
     task: Task,
@@ -204,12 +204,18 @@ export function AiSettings() {
     if (
       !service.models ||
       !Object.hasOwn(providers, id) ||
-      (id !== "openrouter" && states[id] !== "saved")
+      states[id] !== "saved"
     )
       throw new Error("Tambahkan kunci penyedia ini di Pengaturan.");
+    if ((id === "openrouter" || id === openCodeId) && !service.workspaceCatalog)
+      throw new Error("Perbarui APK untuk membaca katalog workspace.");
     const response = await service.models(id, task).catch(() => null);
     if (!response) throw new Error("Katalog tidak dapat dimuat. Coba lagi.");
     if (response.status !== "ok") {
+      if (response.status === "denied" && id === openCodeId)
+        throw new Error(
+          "Workspace menolak akses. Periksa izin Models → Read pada kunci OpenCode.",
+        );
       if (response.status === "locked") await refresh().catch(() => {});
       throw new Error(
         Object.hasOwn(messages, response.status) &&
@@ -277,15 +283,15 @@ export function AiSettings() {
       {service.models ? (
         <ModelSettings
           providers={Object.entries(providers)
-            .filter(([id]) => id === "openrouter" || states[id] === "saved")
+            .filter(([id]) => states[id] === "saved")
             .map(([id, [name, host]]) => ({
               id,
               name,
               host,
               connected: states[id] === "saved",
-              publicCatalog:
-                id === "openrouter" ||
-                (id === openCodeId && !!service.publicOpenCodeCatalog),
+              workspaceCatalog:
+                (id === "openrouter" || id === openCodeId) &&
+                !!service.workspaceCatalog,
             }))}
           choices={choices}
           changed={setChoices}

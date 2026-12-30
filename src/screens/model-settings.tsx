@@ -85,7 +85,7 @@ export function ModelSettings({
     const provider = providers.find((p) => p.id === id);
     if (!provider || !task) throw new Error("Penyedia tidak tersedia.");
     if (
-      !provider.publicCatalog &&
+      !provider.workspaceCatalog &&
       id.startsWith("custom:") &&
       !(await confirmHost(provider.host))
     )
@@ -126,9 +126,8 @@ export function ModelSettings({
     <>
       <Text style={s.label}>Model per tugas</Text>
       <Text style={s.hint}>
-        OpenRouter dan OpenCode menampilkan model gratis yang sesuai lebih dulu.
-        Pilih Berbayar jika ingin memakai kredit. Membuka katalog tidak mengirim
-        media atau menjalankan AI.
+        Daftar mengikuti akses API yang terhubung. Tarif transkripsi audio dan
+        analisis teks terpisah. Model gratis tetap mengikuti kuota akun.
       </Text>
       {(Object.keys(labels) as Task[]).map((job) => {
         const current = choices[job];
@@ -136,7 +135,8 @@ export function ModelSettings({
         const stale =
           current &&
           missing[job]?.provider === current.provider &&
-          missing[job]?.model === current.model;
+          missing[job]?.model === current.model &&
+          missing[job]?.route === current.route;
         return (
           <View
             key={job}
@@ -164,7 +164,8 @@ export function ModelSettings({
                   {current
                     ? (provider?.name ?? "Penyedia tidak tersedia") +
                       " · " +
-                      current.model
+                      current.model +
+                      (current.freeOnly ? " · Gratis saat dipilih" : "")
                     : "Pilih model"}
                 </Text>
               </View>
@@ -202,11 +203,18 @@ export function ModelSettings({
           current={choices[task]}
           load={catalog}
           close={close}
-          save={(provider, model) => {
+          save={(provider, item) => {
+            const { id: model, route, protocol } = item;
             const list = latest.current;
             if (
               !list ||
-              !supported({ provider, model }, list.provider, list.models, task)
+              !list.models.includes(item) ||
+              !supported(
+                { provider, model, route, protocol },
+                list.provider,
+                list.models,
+                task,
+              )
             ) {
               Alert.alert(
                 "Muat ulang katalog",
@@ -214,7 +222,15 @@ export function ModelSettings({
               );
               return;
             }
-            persist(task, { provider, model });
+            persist(task, {
+              provider,
+              model,
+              ...(route && { route }),
+              ...(protocol && { protocol }),
+              ...(describeModel(provider, item, task).price === "Gratis" && {
+                freeOnly: true as const,
+              }),
+            });
           }}
         />
       )}

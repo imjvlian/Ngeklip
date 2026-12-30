@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  searchModels,
+  modelKey,
   firstFilter,
   preferredProvider,
   matchesFilter,
@@ -342,4 +344,39 @@ test("the initial tab only shows compatible zero-rate models, even when all offe
       [],
     );
   }
+});
+
+test("workspace search reaches Fusion across prices and separates connection IDs", () => {
+  const rows = rankedModels(
+    "openrouter",
+    [
+      { ...text, id: "openrouter/free", prompt: 0, completion: 0 },
+      { ...text, id: "openrouter/fusion", prompt: 0, completion: 0 },
+      { ...text, id: "vendor/audio-chat", input: ["text", "audio"] },
+      { ...text, id: "not-chat", unsupportedApi: true },
+    ],
+    "analysis",
+  );
+  assert.deepEqual(
+    searchModels(rows, "", "free").map((x) => x.model.id),
+    ["openrouter/free"],
+  );
+  assert.equal(
+    searchModels(rows, "fussion", "free")[0].price,
+    "Belum diketahui",
+  );
+  assert.equal(searchModels(rows, "", "router").length, 2);
+  assert.equal(searchModels(rows, "", "fit").length, 3);
+  assert.notEqual(
+    modelKey(text),
+    modelKey({ ...text, route: "custom/conn_a" }),
+  );
+  assert.equal(
+    describeModel(
+      openCodeId,
+      { ...text, route: "go/openai/v1", prompt: 0, completion: 0 },
+      "analysis",
+    ).price,
+    "Belum diketahui",
+  );
 });

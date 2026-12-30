@@ -274,3 +274,32 @@ test("cancelled or discarded previews clean up, evicted previews download again"
   disk.clear();
   assert.equal((await cache.take(0, fetch)).uri, uri);
 });
+
+test("workspace price changes or a missing connection stop before fetching audio", async () => {
+  for (const [patch, reason] of [
+    [{ freeOnly: true }, /priceChanged/],
+    [{ route: "custom/conn_a" }, /missing/],
+  ]) {
+    const { calls, client, job } = setup();
+    await assert.rejects(
+      analyzeLink(
+        { ...plan, analysis: { ...plan.analysis, ...patch } },
+        true,
+        client,
+        job,
+      ),
+      reason,
+    );
+    assert.ok(!calls.includes("audio"));
+  }
+});
+test("402 distinguishes transcription from analysis", async () => {
+  for (const [method, reason] of [
+    ["transcribe", /speechCredit/],
+    ["analyzeMoments", /analysisCredit/],
+  ]) {
+    const { client, run } = setup();
+    client[method] = async () => ({ status: "credit" });
+    await assert.rejects(run(), reason);
+  }
+});

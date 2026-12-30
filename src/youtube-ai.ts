@@ -97,7 +97,7 @@ export async function analyzeLink(
   };
   check();
   const { transcription, analysis } = plan;
-  const speechUrl = destination(transcription.provider),
+  const speechUrl = destination(transcription.provider, transcription.route),
     textUrl = momentDestination(analysis);
   if (!textUrl) throw new FlowError("missing");
   async function verify(task: Task) {
@@ -111,8 +111,20 @@ export async function analyzeLink(
     const result = await client.models(provider, task);
     check();
     if (result.status !== "ok") throw new FlowError(result.status);
-    const entry = result.models.find((m) => m.id === model);
-    if (!entry || !describeModel(provider, entry, task).supported)
+    const entry = result.models.find(
+      (m) => m.id === model && m.route === plan[task].route,
+    );
+    if (
+      entry &&
+      plan[task].freeOnly &&
+      describeModel(provider, entry, task).price !== "Gratis"
+    )
+      throw new FlowError("priceChanged");
+    if (
+      !entry ||
+      entry.protocol !== plan[task].protocol ||
+      !describeModel(provider, entry, task).supported
+    )
       throw new FlowError("missing");
     return entry;
   }
@@ -122,6 +134,7 @@ export async function analyzeLink(
     previous &&
     previous.plan.ref.canonicalUrl === plan.ref.canonicalUrl &&
     previous.plan.transcription.provider === transcription.provider &&
+    previous.plan.transcription.route === transcription.route &&
     previous.plan.transcription.model === transcription.model
       ? previous
       : undefined;
@@ -177,6 +190,7 @@ export async function analyzeLink(
           }),
         );
         check();
+        if (result.status === "credit") throw new FlowError("speechCredit");
         if (result.status === "silent") continue;
         if (result.status !== "ok") throw new FlowError(result.status);
         const batch = timedCues(p, result.rows);
@@ -191,7 +205,8 @@ export async function analyzeLink(
     }
     if (!cues.length) throw new FlowError("silent");
     const transcript = transcriptSchema.parse({
-      ...transcription,
+      provider: transcription.provider,
+      model: transcription.model,
       timeline: plan.ref.canonicalUrl,
       duration,
       cues,
@@ -212,6 +227,8 @@ export async function analyzeLink(
     reuse.plan.target === plan.target &&
     reuse.plan.limit === plan.limit &&
     reuse.plan.analysis.provider === analysis.provider &&
+    reuse.plan.analysis.route === analysis.route &&
+    reuse.plan.analysis.protocol === analysis.protocol &&
     reuse.plan.analysis.model === analysis.model;
   const candidates: Moment[] = same ? [...reuse.candidates] : [];
   const start = same ? reuse.completed : 0;
@@ -235,6 +252,7 @@ export async function analyzeLink(
       }),
     );
     check();
+    if (result.status === "credit") throw new FlowError("analysisCredit");
     if (result.status !== "ok") throw new FlowError(result.status);
     candidates.push(...decodeMoments(batch, result.rows, duration));
   }
@@ -322,6 +340,6 @@ function captionedProject(
     ...doc,
     transcript,
     subtitles: buildSubtitles(transcript),
-    aiOrigin: { ...model, ...m },
+    aiOrigin: { provider: model.provider, model: model.model, ...m },
   });
 }

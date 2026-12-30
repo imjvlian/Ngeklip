@@ -82,9 +82,9 @@ private fun failureStatus(error: Exception) = when (error) {
   else -> "failed"
 }
 
-internal fun fetchCatalog(provider: AiProvider, task: String, token: ByteArray?): Map<String, Any> {
+internal fun fetchCatalog(provider: AiProvider, task: String, token: ByteArray): Map<String, Any> {
   return try {
-    val secret = token?.let { String(it, Charsets.US_ASCII) }
+    val secret = String(token, Charsets.US_ASCII)
     val request = ProviderRequest(provider, secret, 4 * 1024 * 1024)
     collectCatalog(provider, task, secret, request::get)
   } catch (error: Exception) {
@@ -94,6 +94,10 @@ internal fun fetchCatalog(provider: AiProvider, task: String, token: ByteArray?)
 
 internal fun testEndpoint(provider: AiProvider, token: ByteArray): String {
   return try {
+    if (provider.id == OPEN_CODE_ID) {
+      val status = fetchCatalog(provider, "analysis", token).getValue("status") as String
+      return if (status == "ok") "verified" else status
+    }
     val json = ProviderRequest(provider, String(token, Charsets.US_ASCII), 524288)
       .get(provider.checkUrl)
     val valid = when (provider) {

@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal const val OPEN_CODE_ID = "custom:https://opencode.ai/inference/openai/v1"
+internal val workspaceRoute = Regex("custom/conn_[A-Za-z0-9_-]{1,120}|go/(openai/v1|google/v1beta|anthropic/v1|v1)")
 private const val MAX_MODELS = 2000
 private const val MAX_PAGES = 10
 private val modelId = Regex("[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,191}")
@@ -68,13 +69,28 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
     if (granularities.isEmpty()) supported.add("timestamp_granularities")
     else supported.addAll(granularities)
   }
+  // Workspace lists can expose only a modality string, without timing metadata.
+  if (provider == AiProvider.ROUTER && output.items().any { it == "transcription" } &&
+      supported.none { it in setOf("word", "segment", "timestamp_granularities") }) {
+    supported.add("transcriptions")
+  }
   supported.filter(::safe).takeIf { it.isNotEmpty() }?.let { model["methods"] = it }
 
-  // OpenCode reports text costs separately. Only zero is independent of the token unit.
   if (provider.id == OPEN_CODE_ID) {
     val api = row.optJSONObject("api")
     val cost = row.optJSONObject("cost")
-    if (api?.optJSONObject("chat-completions") != null) {
+    val kind = row.optString("type")
+    val formats = listOf("chat-completions", "responses", "messages", "interactions", "generate-content")
+    val format = (listOf(row.optString("recommended_api")) + formats)
+      .firstOrNull { it in formats && api?.optJSONObject(it) != null }
+    val media = row.optJSONObject("modalities")
+    fun textAllowed(key: String) = media?.has(key) != true ||
+      media.optJSONArray(key).items().any { it == "text" }
+    if ((kind == "chat" || kind.isEmpty()) && format != null &&
+        textAllowed("input") && textAllowed("output")) {
+      if (format != "chat-completions") {
+        model["protocol"] = if (format == "interactions") "generate-content" else format
+      }
       model["input"] = listOf("text")
       model["output"] = listOf("text")
       val text = cost?.optJSONObject("text")
@@ -83,16 +99,24 @@ internal fun catalogModel(provider: AiProvider, row: JSONObject, secret: String?
       val fee = if (text?.has("request") == true) text.optJSONObject("request")?.price("price") else 0.0
       if (listOfNotNull(inputRate, outputRate, fee).any { it > 0.0 }) {
         model["paidText"] = true
+        if (kind == "chat" && inputRate != null && outputRate != null && fee != null) {
+          model["prompt"] = inputRate / 1e6
+          model["completion"] = outputRate / 1e6
+          model["request"] = fee
+        }
       } else if (inputRate == 0.0 && outputRate == 0.0 && fee == 0.0) {
         model["prompt"] = 0.0
         model["completion"] = 0.0
       }
-    }
-    if (api?.optJSONObject("transcriptions") != null) {
+    } else if ((kind == "transcription" || kind.isEmpty()) && api?.optJSONObject("transcriptions") != null) {
+      model["input"] = listOf("audio")
+      model["output"] = listOf("transcription")
+      model["methods"] = listOf("transcriptions")
       val audio = cost?.optJSONObject("audio")?.optJSONObject("input")
       if (audio?.optString("unit") == "minute") audio.price("price")?.let { model["audioSecond"] = it / 60 }
-    }
+    } else model["unsupportedApi"] = true
   } else if (provider.id.startsWith("custom:")) {
+    if (input.isEmpty() && outputs.isEmpty()) model["unverified"] = true
     val price = row.optJSONObject("pricing")
     if (price?.price("prompt") == 0.0 && price.price("completion") == 0.0 &&
         (!price.has("request") || price.price("request") == 0.0)) {
@@ -117,8 +141,36 @@ internal fun collectCatalog(
   request: (String) -> JSONObject
 ): Map<String, Any> {
   require(task == "transcription" || task == "analysis")
-  require((provider == AiProvider.ROUTER || provider.id == OPEN_CODE_ID) == (secret == null))
+  requireNotNull(secret)
   val models = linkedMapOf<String, Map<String, Any>>()
+  if (provider.id == OPEN_CODE_ID) {
+    val workspace = request("https://opencode.ai/console/api/v1/models")
+    var count = 0
+    for (source in workspace.keys()) {
+      if (source !in setOf("opencode", "opencode-go") && !source.matches(Regex("console-[A-Za-z0-9_-]{1,100}"))) continue
+      if (source.contains(secret, ignoreCase = true)) continue
+      val rows = workspace.optJSONObject(source)?.optJSONObject("models") ?: continue
+      for (id in rows.keys()) {
+        require(++count <= MAX_MODELS)
+        val row = rows.optJSONObject(id) ?: continue
+        val model = catalogModel(provider, row, secret)?.toMutableMap() ?: continue
+        if (id != model["id"]) continue
+        if (source != "opencode") {
+          val api = row.optJSONObject("api") ?: continue
+          if (api.length() != 1) continue
+          val base = api.optJSONObject(api.keys().next())?.optString("base_url")?.trimEnd('/') ?: continue
+          val prefix = "https://opencode.ai/inference/"
+          val path = base.removePrefix(prefix)
+          if (!base.startsWith(prefix) || !workspaceRoute.matches(path) || path.contains(secret, true) ||
+              (source == "opencode-go") != path.startsWith("go/")) continue
+          model["route"] = path
+          model["source"] = source.removePrefix("console-")
+        }
+        models.putIfAbsent("${model["route"] ?: ""}|$id", model)
+      }
+    }
+    return catalogResult("ok", models.values.toList())
+  }
   fun append(rows: JSONArray) {
     require(rows.length() <= MAX_MODELS)
     for (i in 0 until rows.length()) {
@@ -131,7 +183,7 @@ internal fun collectCatalog(
 
   when (provider) {
     AiProvider.ROUTER -> {
-      val path = if (task == "transcription") "audio/transcriptions/models" else "models"
+      val path = if (task == "transcription") "models/user?output_modalities=transcription" else "models/user"
       append(request("https://openrouter.ai/api/v1/$path").getJSONArray("data"))
     }
     AiProvider.GEMINI -> {
