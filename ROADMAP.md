@@ -241,6 +241,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Fase 4 · AI opsional
 
 - [ ] Integrasikan minimal dua penyedia melalui adapter BYOK dan uji koneksi.
+- [ ] Tahap 20 — tawarkan OpenRouter, Groq, Google Gemini dan OpenAI. Prioritaskan Groq untuk transkrip bertiming dan OpenRouter untuk analisis momen. Izinkan pemilihan penyedia dan model terpisah untuk kedua tugas.
+- [ ] Tampilkan hanya kemampuan yang teruji untuk tiap model. Bedakan transkrip biasa, waktu per segmen, waktu per kata dan analisis teks. Aktifkan caption otomatis hanya jika waktu tervalidasi.
+- [ ] Sebelum pemrosesan, tampilkan data yang dikirim dan tujuannya, termasuk kemungkinan penerusan ke penyedia model lewat OpenRouter. Minta persetujuan untuk audio maupun transkrip. Jangan ganti penyedia otomatis tanpa izin.
 - [ ] Pengguna memasukkan API key milik sendiri per penyedia (BYOK). Enkripsi di perangkat dengan AES-GCM dan kunci enkripsi non-ekspor dari Android Keystore. Simpan hasil enkripsi di penyimpanan privat yang dikecualikan dari cadangan.
 - [ ] Masukkan dan gunakan API key di modul native. Setelah disimpan, tampilkan hanya status koneksi. Sediakan penggantian dan penghapusan tanpa fitur membaca kembali kunci di UI atau JavaScript.
 - [ ] Kirim permintaan langsung dari perangkat melalui HTTPS ke endpoint resmi penyedia yang dipilih. Jangan teruskan kredensial ke server Ngeklip, Supabase, analitik, log, laporan crash, proyek atau templat. Tolak pengalihan ke tujuan lain.
