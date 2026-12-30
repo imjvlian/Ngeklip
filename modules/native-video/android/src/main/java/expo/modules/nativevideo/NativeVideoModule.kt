@@ -16,10 +16,12 @@ class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    Constant("supportsCutout") { true }
     Constant("supportsPipBlend") { true }
     Constant("supportsColor") { true }
     View(ColorVideoView::class) {
       GroupView<ColorVideoView> {}
+      Prop("cutoutJson") { view: ColorVideoView, json: String -> view.cutoutJson = json }
       Prop("values") { view: ColorVideoView, values: List<Double> -> view.values = values }
       // React Native clears layer effects when it applies base props.
       OnViewDidUpdateProps { view -> view.applyGrade() }

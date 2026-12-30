@@ -1,6 +1,7 @@
 package expo.modules.nativevideo
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.RenderEffect
@@ -40,10 +41,35 @@ private fun grade(values: List<Double>) = ColorGrade(values, Build.VERSION.SDK_I
 internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var values: List<Double> = emptyList()
 
+  var cutoutJson = ""
+  private val preview = PreviewMask(this)
+
+  override fun dispatchDraw(canvas: Canvas) {
+    val mask = preview.alpha
+    if (mask == null) return super.dispatchDraw(canvas)
+    val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+    super.dispatchDraw(canvas)
+    preview.draw(canvas, mask)
+    canvas.restoreToCount(layer)
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    applyGrade()
+  }
+
+  override fun onDetachedFromWindow() {
+    preview.stop()
+    super.onDetachedFromWindow()
+  }
+
   fun applyGrade() {
     val color = values.takeIf { it.isNotEmpty() }?.let(::grade)
+    val key = cutoutJson.takeIf { it.isNotEmpty() }?.let { JSONObject().put("cutout",JSONObject(it)).pipCutout() }
+    val chroma = key?.takeIf { !it.person && Build.VERSION.SDK_INT >= 33 }
+    preview.update(if (chroma == null) key else null, color, cutoutJson, values)
     if (Build.VERSION.SDK_INT >= 33) {
-      setRenderEffect(color?.let { effect(it) })
+      setRenderEffect(if (color != null || chroma != null) effect(color ?: grade(List(8){0.0}),chroma) else null)
     } else {
       val paint = color?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(it.androidMatrix()) } }
       setLayerType(if (paint == null) LAYER_TYPE_NONE else LAYER_TYPE_HARDWARE, paint)
@@ -52,11 +78,23 @@ internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoVi
   }
 
   @RequiresApi(33)
-  private fun effect(color: ColorGrade): RenderEffect {
+  private fun effect(color: ColorGrade, chroma: PipCutout?): RenderEffect {
     val shader = RuntimeShader(
       GRADE.replace("vec", "float") +
-        "uniform shader sourceImage; half4 main(float2 xy) { return half4(grade(sourceImage.eval(xy))); }"
+        """
+          uniform shader sourceImage;
+          uniform float3 keyRgb;
+          uniform float2 bounds;
+          half4 main(float2 xy) {
+            float4 pixel = grade(sourceImage.eval(xy));
+            float delta = length(pixel.rgb-keyRgb) * 0.577350269;
+            return half4(pixel * smoothstep(bounds.x, bounds.y, delta));
+          }
+        """
     )
+    shader.setFloatUniform("keyRgb",chroma?.rgb ?: floatArrayOf(0f,0f,0f))
+    val low = chroma?.tolerance?.toFloat() ?: -2f
+    shader.setFloatUniform("bounds",low,low + maxOf(0.001f,chroma?.softness?.toFloat() ?: 1f))
     color.rows.forEachIndexed { i, row -> shader.setFloatUniform("row$i", row) }
     shader.setFloatUniform("tones", color.tones)
     return RenderEffect.createRuntimeShaderEffect(shader, "sourceImage")

@@ -14,17 +14,22 @@ import org.json.JSONObject
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal data class PipStyle(val shape: String, val size: Double, val blend: String) {
+internal data class PipStyle(
+  val shape: String,
+  val size: Double,
+  val blend: String,
+  val cutout: PipCutout? = null
+) {
   init {
     require(shape in setOf("none","circle","square","oval"))
     require(size in 0.2..1.0)
     require(blend in setOf("normal","multiply","screen","overlay","difference"))
   }
-  val active get() = shape != "none" || blend != "normal"
+  val active get() = shape != "none" || blend != "normal" || cutout != null
 }
 
 internal fun JSONObject.pipStyle() = PipStyle(
-  optString("mask","none"), optDouble("maskSize",1.0), optString("blend","normal")
+  optString("mask","none"), optDouble("maskSize",1.0), optString("blend","normal"), pipCutout()
 )
 
 // Keep synchronized inputs in separate horizontal tiles until the final blend.
@@ -43,6 +48,7 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
   BaseGlShaderProgram(hdr, 1) {
   private val height = width * 16 / 9
   private val count = layers.size + 1
+  private val masks = arrayOfNulls<PersonTile>(layers.size)
 
   private fun layerCode(i: Int, style: PipStyle): String {
     val blend = when (style.blend) {
@@ -59,7 +65,18 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
       else -> "max(abs(q.x),abs(q.y))"
     }
     val radius = if (style.shape == "none") 0.5 else style.size / 2
+    val uniforms = when (style.cutout?.person) {
+      true -> "uniform sampler2D person$i;"
+      false -> "uniform vec3 key$i; uniform vec2 bounds$i;"
+      null -> ""
+    }
+    val matte = when (style.cutout?.person) {
+      true -> "coverage *= smoothstep(0.35, 0.65, texture2D(person$i, vec2(0.5 + q.x, 0.5 - q.y)).r);"
+      false -> "coverage *= smoothstep(bounds$i.x, bounds$i.y, length(top - key$i) * 0.577350269);"
+      null -> ""
+    }
     return """
+      $uniforms
       uniform vec4 pose$i;
       uniform vec2 angle$i;
       vec3 paint$i(vec3 base) {
@@ -72,6 +89,7 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
         float coverage = 1.0-smoothstep($radius-aa,$radius+aa,edge);
         if (coverage <= 0.0) return base;
         vec3 top = tile($i.0, q+0.5);
+        $matte
         return mix(base, $blend, coverage * pose$i.w);
       }
     """
@@ -104,31 +122,47 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
     """
   ).apply {
     setBufferAttribute("position", floatArrayOf(-1f,-1f,1f,-1f,-1f,1f,1f,1f),2)
+    layers.forEachIndexed { i, layer ->
+      val key = layer.style.cutout
+      if (key != null && !key.person) {
+        setFloatsUniform("key$i", key.rgb)
+        setFloatsUniform("bounds$i", key.bounds)
+      }
+    }
   }
 
   override fun configure(inputWidth: Int, inputHeight: Int) = Size(width,height)
 
   override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
     try {
-      program.use()
       program.setSamplerTexIdUniform("atlas",inputTexId,0)
       val ms = presentationTimeUs / 1000
       layers.forEachIndexed { i, layer ->
         val frame = layer.motion.at(ms-layer.span.offset,layer.span.source.duration)
         val alpha = if (layer.span.isVisible(ms)) frame.opacity else 0f
+        if (layer.style.cutout?.person == true) {
+          // Bind a valid texture even for invisible layers, without running segmentation.
+          val mask = if (alpha > 0f) {
+            val tile = masks[i] ?: PersonTile(i, count).also { masks[i] = it }
+            tile.update(inputTexId)
+          } else inputTexId
+          program.setSamplerTexIdUniform("person$i", mask, i + 1)
+        }
         val angle = Math.toRadians(frame.rotation.toDouble())
         program.setFloatsUniform("pose$i",floatArrayOf(frame.x,1f-frame.y,frame.scale,alpha))
         program.setFloatsUniform("angle$i",floatArrayOf(cos(angle).toFloat(),sin(angle).toFloat()))
       }
+      program.use()
       program.bindAttributesAndUniforms()
       GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4)
       GlUtil.checkGlError()
-    } catch (error: GlUtil.GlException) {
+    } catch (error: Exception) {
       throw VideoFrameProcessingException(error,presentationTimeUs)
     }
   }
 
   override fun release() {
+    masks.forEach { it?.close() }
     try { program.delete() } finally { super.release() }
   }
 }

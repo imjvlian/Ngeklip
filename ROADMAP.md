@@ -213,7 +213,12 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tahap 18B — deteksi ketukan lokal pada trek tambahan, penanda dan magnet di timeline hasil, pembagian video utama tiap 1/2/4 ketukan serta penyelarasan sambungan multiklip.
 - [x] Uji pada OPPO CPH2387 dengan 12 klik sintetis 120 BPM selama 6 detik. Semua klik terdeteksi. MP4 720p berdurasi 5,5 detik menampilkan perubahan gambar pada 2,000 dan 4,000 detik. Klik AAC terukur sekitar 10 ms setelah masing-masing sambungan.
 - [ ] Uji akurasi deteksi pada musik dengan dinamika dan tempo yang bervariasi.
-- [ ] Tahap 3 — penghapusan latar, chroma key, pelacakan gerak dan stabilisasi.
+- [x] Tahap 18C — chroma key per PiP dengan tiga preset, warna HEX, toleransi dan kelembutan tepi.
+- [x] Tahap 18D — pemisahan orang dari latar PiP menggunakan model ML Kit lokal pada pratinjau dan ekspor.
+- [x] Uji gabungan di OPPO CPH2387 setelah kedua fitur terpasang. Periksa pratinjau dan sampel frame dari dua MP4 Senja 720p 24 fps, masing-masing tiga detik. Gunakan objek bergerak dengan layar hijau untuk 18C dan potret statis untuk 18D.
+- [ ] Uji subjek bergerak, detail rambut, dua PiP sekaligus, pratinjau Android 12 ke bawah dan ekspor panjang 1080p.
+- [ ] Tahap 18E — pelacakan gerak.
+- [ ] Tahap 18F — stabilisasi video.
 
 ### Optimasi setelah fitur editor lebih lengkap
 

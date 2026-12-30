@@ -1,4 +1,13 @@
-import { masks, blends, maskBox, type PipStyle } from "../pip-style";
+import {
+  masks,
+  blends,
+  maskBox,
+  defaultCutout,
+  parseKeyColor,
+  type Cutout,
+  type PipStyle,
+} from "../pip-style";
+import { engine } from "../export-video";
 import { ColorVideo } from "./color-video";
 import { speedMap, type Speed } from "../speed";
 import { useEvent, useEventListener } from "expo";
@@ -15,6 +24,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { clock, demo, localSource } from "../clip";
@@ -229,7 +239,10 @@ function AuxiliaryVideo({
     );
   return (
     <>
-      <ColorVideo grade={clip.grade}>
+      <ColorVideo
+        grade={clip.grade}
+        cutout={"offset" in clip ? clip.cutout : undefined}
+      >
         <VideoView
           player={player}
           contentFit={"fit" in clip ? clip.fit : "cover"}
@@ -406,6 +419,162 @@ export function Adjust({
         </View>
       </View>
     </View>
+  );
+}
+
+function ChromaColor({
+  value,
+  apply,
+}: {
+  value: string;
+  apply: (color: string) => void;
+}) {
+  const { s, colors } = useAppearance();
+  const [text, setText] = useState(value);
+  const color = parseKeyColor(text);
+  function submit() {
+    if (color && color !== value.toUpperCase()) apply(color);
+  }
+  return (
+    <>
+      <Text style={s.hint}>Warna yang dihapus</Text>
+      <View style={[s.row, styles.wrap]}>
+        {(
+          [
+            ["Hijau", "#00FF00"],
+            ["Biru", "#0000FF"],
+            ["Magenta", "#FF00FF"],
+          ] as const
+        ).map(([label, preset]) => (
+          <Button
+            key={preset}
+            label={label}
+            active={value.toUpperCase() === preset}
+            onPress={() => {
+              setText(preset);
+              if (value.toUpperCase() !== preset) apply(preset);
+            }}
+          />
+        ))}
+      </View>
+      <View style={s.row}>
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: color ?? value,
+          }}
+        />
+        <TextInput
+          style={[s.input, { flex: 1 }]}
+          accessibilityLabel="Warna latar heksadesimal"
+          autoCorrect={false}
+          autoCapitalize="characters"
+          autoComplete="off"
+          selectTextOnFocus
+          value={text}
+          onChangeText={setText}
+          returnKeyType="done"
+          onSubmitEditing={submit}
+        />
+        <Button
+          label="Terapkan"
+          disabled={!color || color === value.toUpperCase()}
+          onPress={submit}
+        />
+      </View>
+      {!color && (
+        <Text style={s.error}>
+          Masukkan enam digit heksadesimal, misalnya #00FF00.
+        </Text>
+      )}
+    </>
+  );
+}
+
+function CutoutControls({
+  value,
+  apply,
+}: {
+  value?: Cutout;
+  apply: (cutout?: Cutout) => void;
+}) {
+  const { s } = useAppearance();
+  const supported = !!engine?.supportsCutout;
+  function select(mode: Cutout["mode"]) {
+    if (mode !== value?.mode) apply({ ...(value ?? defaultCutout), mode });
+  }
+  return (
+    <>
+      <Text style={s.label}>Hapus latar PiP</Text>
+      <View style={[s.row, styles.wrap]}>
+        <Button
+          label="Nonaktif"
+          active={!value}
+          onPress={() => {
+            if (value) apply();
+          }}
+        />
+        <Button
+          label="Chroma key"
+          active={value?.mode === "chroma"}
+          disabled={!supported}
+          onPress={() => select("chroma")}
+        />
+        <Button
+          label="Orang"
+          active={value?.mode === "person"}
+          disabled={!supported}
+          onPress={() => select("person")}
+        />
+      </View>
+      {!supported ? (
+        <Text style={s.hint}>
+          Gunakan APK Android Ngeklip terbaru untuk menghapus latar PiP.
+        </Text>
+      ) : value?.mode === "person" ? (
+        <Text style={s.hint}>
+          Gunakan video dengan orang sebagai subjek. Ngeklip memisahkan orang
+          dari latar di perangkat, tanpa internet.
+        </Text>
+      ) : value?.mode === "chroma" ? (
+        <>
+          <Text style={s.hint}>
+            Pilih warna latar setelah koreksi warna. Naikkan toleransi untuk
+            menghapus lebih banyak warna serupa.
+          </Text>
+          <ChromaColor
+            key={value.color}
+            value={value.color}
+            apply={(color) => apply({ ...value, color })}
+          />
+          <Adjust
+            title="Toleransi warna"
+            min={0}
+            max={1}
+            step={0.05}
+            value={value.tolerance}
+            apply={(tolerance) => apply({ ...value, tolerance })}
+          />
+          <Adjust
+            title="Kelembutan tepi"
+            min={0}
+            max={1}
+            step={0.05}
+            value={value.softness}
+            apply={(softness) => apply({ ...value, softness })}
+          />
+          <Button
+            label="Atur ulang chroma key"
+            icon="refresh-outline"
+            onPress={() => apply(defaultCutout)}
+          />
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -787,6 +956,11 @@ export function VideoLayers({
       )}
       {overlay ? (
         <>
+          <CutoutControls
+            key={index + ":" + overlay.uri}
+            value={overlay.cutout}
+            apply={(cutout) => editPip({ cutout })}
+          />
           <Text style={s.label}>Masker PiP</Text>
           <View style={[s.row, styles.wrap]}>
             {masks.map((mask, i) => (

@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasPipEffect, maskBox, blends, masks } from "../src/pip-style.ts";
+import {
+  hasPipEffect,
+  maskBox,
+  blends,
+  masks,
+  defaultCutout,
+  parseKeyColor,
+} from "../src/pip-style.ts";
 import { demo, initialStyle, projectSchema } from "../src/clip.ts";
 import { initialHistory, editorHistory } from "../src/history.ts";
 
@@ -61,4 +68,63 @@ test("reject malformed PiP effects before export", () => {
       false,
     );
   }
+});
+
+test("chroma and person removal remain independent across PiP layers, masks, undo and redo", () => {
+  const chroma = {
+    ...defaultCutout,
+    color: "#0000FF",
+    tolerance: 0.55,
+    softness: 0.15,
+  };
+  const person = { ...defaultCutout, mode: "person" };
+  const layers = [
+    { ...pip, cutout: chroma, mask: "circle", blend: "screen" },
+    { ...pip, cutout: person },
+  ];
+  const edit = editorHistory(initialHistory(doc), {
+    type: "edit",
+    patch: { pip: layers },
+  });
+  const parsed = projectSchema.parse(JSON.parse(JSON.stringify(edit.doc)));
+  assert.deepEqual(parsed.pip, layers);
+  assert.equal(hasPipEffect(parsed.pip[1]), false);
+  const undo = editorHistory(edit, { type: "undo" });
+  assert.deepEqual(undo.doc, doc);
+  assert.deepEqual(editorHistory(undo, { type: "redo" }).doc.pip, layers);
+  assert.deepEqual(
+    projectSchema.parse({ ...doc, pip: [{ ...pip, cutout: undefined }] }).pip[0]
+      .cutout,
+    undefined,
+  );
+});
+
+test("only valid six-digit key colors can be applied", () => {
+  assert.equal(parseKeyColor(" 12aBc3 "), "#12ABC3");
+  assert.equal(parseKeyColor("#00ff00"), "#00FF00");
+  for (const value of [
+    "",
+    "#0f0",
+    "#ff000000",
+    "#00gg00",
+    "##FFFFFF",
+    "abc def",
+  ])
+    assert.equal(parseKeyColor(value), undefined);
+});
+
+test("cutout validation rejects missing fields and out-of-range parameters", () => {
+  const accepts = (cutout) =>
+    projectSchema.safeParse({ ...doc, pip: [{ ...pip, cutout }] }).success;
+  assert.equal(accepts({ ...defaultCutout, tolerance: 0, softness: 1 }), true);
+  for (const patch of [
+    { mode: "unknown" },
+    { color: "00FF00" },
+    { color: "#xyz" },
+    { tolerance: -0.05 },
+    { softness: 1.05 },
+    { tolerance: NaN },
+    { softness: undefined },
+  ])
+    assert.equal(accepts({ ...defaultCutout, ...patch }), false);
 });

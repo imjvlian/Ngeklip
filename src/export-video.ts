@@ -23,6 +23,7 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  supportsCutout?: boolean;
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
@@ -43,6 +44,10 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (!engine.supportsCutout && doc.pip?.some((clip) => clip.cutout))
+    throw new Error(
+      "Perbarui APK Ngeklip untuk mengekspor PiP dengan latar yang dihapus.",
+    );
   if (!engine.supportsPipBlend && doc.pip?.some(hasPipEffect))
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor masker dan blend mode PiP.",
