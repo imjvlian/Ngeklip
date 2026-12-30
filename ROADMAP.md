@@ -190,13 +190,26 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Periksa metadata MP4 di OPPO CPH2387, Android 14, RAM 4 GB, build debug. Hasil dua klip 1080p berubah dari 5.954,5 ms ke 6.000 ms. Potongan 293.180–299.417 ms dari sumber lima menit menghasilkan MP4 720p sepanjang 6.237 ms.
 - [x] Pisahkan pembaruan penanda waktu dari strip thumbnail, blok, teks dan tombol statis. Aktifkan pembaruan pratinjau sesuai kebutuhan keyframe, transisi, PiP, gambar dan audio.
 - [x] Putar Senja berulang 5 menit pada 24 fps dengan 12 teks bergantian hingga selesai, lalu kembali ke 02:30,000 dan periksa teks yang aktif. Dalam sampel 9 detik, React Profiler mencatat 13 pembaruan sebelum optimasi dan 54–60 sesudahnya. PSS proses debug sesudah optimasi berkisar 493–534 MiB pada sampel yang diambil. Angka ini bukan pengukuran FPS video atau memori puncak.
-- [ ] Periksa jarak antarframe pada sambungan dan akhir potongan. Pada demo 24 fps, satu frame bertahan 167 ms di sambungan. Uji juga sumber dengan frame rate variabel dan build rilis.
 
-### Tahap lanjutan sesuai §6.1.2
+### Tahap 16 · Kecepatan dan keyframe (§6.1.2)
 
-- [ ] Tahap 2 — kurva kecepatan, keyframe penuh, filter dan koreksi warna.
+- [ ] Atur kecepatan per klip dan simpan dalam proyek. Cocokkan durasi, posisi teks dan sinkronisasi audio antara pratinjau dan ekspor.
+- [ ] Tambahkan kurva kecepatan.
+- [ ] Perluas keyframe awal dan akhir menjadi beberapa titik untuk posisi, skala, rotasi dan opacity dengan interpolasi.
+
+### Tahap 17 · Filter dan koreksi warna
+
+- [ ] Tambahkan preset filter dan kontrol koreksi warna dengan pratinjau langsung dan hasil ekspor yang sesuai.
+
+### Tahap 18 · Penyuntingan lanjutan sesuai §6.1.2
 - [ ] Tahap 2 — masking, blend mode dan sinkronisasi ketukan.
 - [ ] Tahap 3 — penghapusan latar, chroma key, pelacakan gerak dan stabilisasi.
+
+### Optimasi setelah fitur editor lebih lengkap
+
+- [ ] Periksa jarak antarframe pada sambungan dan akhir potongan. Pada demo 24 fps, satu frame bertahan 167 ms di sambungan. Uji juga sumber dengan frame rate variabel dan build rilis.
+- [ ] Ukur penggunaan RAM dan kelancaran editor pada perangkat 4 GB dengan beberapa lapisan aktif, lalu optimalkan berdasarkan hasil pengukuran.
+- [ ] Uji sinkronisasi audio asli pada video panjang setelah perubahan kecepatan dan pergantian klip.
 
 ## Fase 4 · AI opsional
 
