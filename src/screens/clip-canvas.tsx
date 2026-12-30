@@ -54,6 +54,7 @@ export function ClipCanvas({
 }
 
 export type CaptionProps = {
+  frame?: import("../subtitle-animation").SubtitleFrame;
   doc: CaptionStyle;
   change?: Change;
   onSelect?: () => void;

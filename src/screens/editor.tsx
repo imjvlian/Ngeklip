@@ -1,3 +1,4 @@
+import { SubtitleAnimations } from "./subtitle-animations";
 import { availableTool, panelFor, type Section } from "../editor-groups";
 import { localTrim, type LocalSelection } from "../vod";
 import { TranscriptPanel } from "./transcript-panel";
@@ -258,7 +259,7 @@ export default function Editor({
       p.audioMixingMode = "mixWithOthers";
     },
   );
-  const analyzed = !!activeCamera(doc);
+  const analyzed = !!activeCamera(doc) || !!doc.subtitles?.animation;
   useEffect(() => {
     player.timeUpdateEventInterval = analyzed ? 1 / 30 : 0.1;
   }, [player, analyzed]);
@@ -671,6 +672,19 @@ export default function Editor({
                           change={change}
                           onSeek={seekOutput}
                           onImport={(uri) => assets.add(uri)}
+                        />
+                      )}
+                      {tab === "Animasi" && (
+                        <SubtitleAnimations
+                          doc={doc}
+                          change={change}
+                          ai={() => choose("AI")}
+                          play={(ms) => {
+                            seekOutput(ms);
+                            if (ms >= primaryDuration(doc))
+                              setPlayingExtra(true);
+                            else player.play();
+                          }}
                         />
                       )}
                       {tab === "Teks" && (

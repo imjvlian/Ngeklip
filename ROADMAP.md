@@ -358,7 +358,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Kelompokkan alat menjadi Klip, Visual, Teks, Audio dan AI. Sediakan pintasan Timeline untuk menutup deretan subalat tanpa keluar dari editor.
 - [x] Tampilkan maksimal empat subalat sesuai lapisan yang dipilih. Pisahkan kendali klip, PiP, gaya teks, waktu audio dan Beat Sync.
 - [ ] Periksa keterbacaan di layar kecil, respons saat keyboard muncul, ketepatan posisi gulir dan pergantian lapisan di HP.
-- [ ] 23A · Preset animasi subtitle dan penyimpanan gaya pengguna.
+- [x] 23A · Tambahkan 12 animasi subtitle ke pratinjau dan ekspor Android, termasuk karaoke, sorotan kata, gerak saat masuk dan keluar, neon serta ketukan audio.
+- [x] Sediakan tiga kombinasi gaya, durasi, intensitas, kurva gerak dan warna aksen sesuai efek. Simpan hingga 30 preset pribadi di perangkat tanpa isi subtitle.
+- [x] Uji perhitungan waktu kata, frasa pendek, gerak mundur, emoji, ketukan yang digeser serta proyek lama tanpa animasi.
+- [ ] Bandingkan animasi pratinjau dengan hasil MP4 di HP, termasuk perpindahan klip, keterbacaan dan kelancaran pada perangkat kelas menengah.
 - [ ] 23B · Preset transisi, durasi dan pintasan pada sambungan klip.
 - [ ] 23C · Efek video dengan intensitas dan rentang waktu.
 - [ ] 23D · Animasi masuk, keluar dan berulang untuk lapisan.

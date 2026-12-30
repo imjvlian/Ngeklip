@@ -159,6 +159,7 @@ function playerSource(uri: string): VideoSource {
 }
 
 type AuxiliaryProps = ClockCallbacks & {
+  animatedCaptions?: boolean;
   clip: ExtraClip | Pip;
   sourceMs: number;
   playing: boolean;
@@ -166,6 +167,7 @@ type AuxiliaryProps = ClockCallbacks & {
 };
 
 function AuxiliaryVideo({
+  animatedCaptions,
   clip,
   sourceMs,
   playing,
@@ -187,7 +189,7 @@ function AuxiliaryVideo({
     };
     p.timeUpdateEventInterval = muted ? 0 : 0.1;
   });
-  const analyzed = "fit" in clip && !!activeCamera(clip);
+  const analyzed = animatedCaptions || ("fit" in clip && !!activeCamera(clip));
   useEffect(() => {
     player.timeUpdateEventInterval = muted ? 0 : analyzed ? 1 / 30 : 0.1;
   }, [player, muted, analyzed]);
@@ -306,6 +308,7 @@ export function AppendedPreview({
       >
         <AuxiliaryVideo
           key={index + ":" + clip.uri}
+          animatedCaptions={!!doc.subtitles?.animation}
           muted={false}
           volume={volume}
           clip={clip}

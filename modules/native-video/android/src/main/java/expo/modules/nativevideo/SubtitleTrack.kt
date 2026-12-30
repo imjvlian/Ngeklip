@@ -3,6 +3,9 @@ package expo.modules.nativevideo
 import org.json.JSONObject
 
 internal class SubtitleTrack(json: JSONObject) {
+  private val motion = json.optJSONObject("animation")?.let { SubtitleMotion(it) }
+  fun frame(ms: Long): SubtitleFrame? =
+    if (current < 0) null else motion?.at(current, starts[current], ends[current], ms)
   private val style = json.getJSONObject("style").toString()
   private val rows = json.getJSONArray("cues")
   private val starts: LongArray
@@ -35,7 +38,7 @@ internal class SubtitleTrack(json: JSONObject) {
       caption = if (index < 0) null else {
         val text = rows.getJSONArray(index).getString(2)
         if (text.isBlank()) null else Caption(JSONObject(style)
-          .put("caption", text).put("start", starts[index]).put("end", ends[index]))
+          .put("accent", motion?.accent).put("caption", text).put("start", starts[index]).put("end", ends[index]))
       }
     }
     return caption

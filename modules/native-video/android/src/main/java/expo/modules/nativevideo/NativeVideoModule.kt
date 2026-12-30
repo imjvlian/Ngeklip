@@ -50,6 +50,7 @@ class NativeVideoModule : Module() {
     }
     Constant("supportsMotionSpeed") { true }
     Constant("supportsOutputTiming") { true }
+    Constant("supportsAnimatedSubtitles") { true }
     Constant("supportsSubtitles") { true }
     Constant("supportsImages") { true }
     AsyncFunction("startExport") { request: String ->

@@ -10,6 +10,7 @@ import { fitScale, snapAxis, wrapAngle } from "../caption-transform";
 import type { CaptionProps } from "./clip-canvas";
 export function InteractiveText({
   doc,
+  frame,
   change,
   onSelect,
   selected = !!change,
@@ -150,7 +151,17 @@ export function InteractiveText({
     <Animated.View
       style={[
         styles.label,
-        style,
+        frame
+          ? {
+              opacity: frame.alpha,
+              transform: [
+                { translateX: (initialX - 0.5) * width },
+                { translateY: (initialY - 0.5) * height + frame.y * ratio },
+                { rotate: initialAngle + "deg" },
+                { scale: initialScale * frame.scale },
+              ],
+            }
+          : style,
         { backgroundColor: doc.background === false ? "transparent" : "#000C" },
       ]}
       accessible={!!onSelect}
@@ -191,10 +202,26 @@ export function InteractiveText({
           styles.text,
           typography,
           { color: doc.color },
-          doc.shadow && styles.shadow,
+          frame?.glow
+            ? {
+                textShadowColor: frame.accent,
+                textShadowRadius: frame.glow * ratio,
+                textShadowOffset: { width: 0, height: 0 },
+              }
+            : doc.shadow && styles.shadow,
         ]}
       >
-        {doc.caption}
+        {frame?.to ? (
+          <>
+            {doc.caption.slice(0, frame.from)}
+            <Text style={{ color: frame.accent }}>
+              {doc.caption.slice(frame.from, frame.to)}
+            </Text>
+            {doc.caption.slice(frame.to)}
+          </>
+        ) : (
+          doc.caption
+        )}
       </Text>
       {selected && !!change && (
         <View pointerEvents="none" style={styles.outline} />

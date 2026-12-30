@@ -1,3 +1,4 @@
+import { animationPlan } from "./subtitle-animation";
 import { currentSubtitles } from "./subtitles";
 import { audioTracks } from "./audio";
 import { cameraPlan, activeCamera } from "./camera";
@@ -34,6 +35,7 @@ export const engine = requireOptionalNativeModule<{
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
+  supportsAnimatedSubtitles?: boolean;
   supportsSubtitles?: boolean;
   supportsImages?: boolean;
   supportsOutputTiming?: boolean;
@@ -56,6 +58,8 @@ export async function startExport(
     throw new Error(
       "Waktu subtitle berubah. Buat ulang atau hapus subtitle di panel AI.",
     );
+  if (doc.subtitles?.animation && !engine.supportsAnimatedSubtitles)
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor animasi subtitle.");
   if (doc.subtitles && !engine.supportsSubtitles)
     throw new Error("Perbarui APK Ngeklip untuk ekspor subtitle.");
   if (!engine.analyzeMotion && [doc, ...(doc.clips ?? [])].some(activeCamera))
@@ -173,6 +177,7 @@ export async function startExport(
       layers: textLayers(doc),
       subtitles: doc.subtitles && {
         style: doc.subtitles.style,
+        animation: animationPlan(doc),
         cues: doc.subtitles.cues,
       },
       segments: sections(doc),

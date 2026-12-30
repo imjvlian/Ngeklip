@@ -38,7 +38,10 @@ export function SubtitleControls({
     if (!transcript || !ready) return;
     try {
       const next = buildSubtitles(transcript);
-      if (track) next.style = track.style;
+      if (track) {
+        next.style = track.style;
+        next.animation = track.animation;
+      }
       change({ subtitles: next });
       setIndex(0);
       pause();

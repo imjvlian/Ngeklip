@@ -85,7 +85,7 @@ export function currentSubtitles(doc: ProjectDocument) {
     return;
   }
 }
-export function subtitleAt(rows: Cue[], ms: number) {
+export function subtitleIndex(rows: Cue[], ms: number) {
   let lo = 0,
     hi = rows.length;
   while (lo < hi) {
@@ -94,7 +94,10 @@ export function subtitleAt(rows: Cue[], ms: number) {
     else hi = mid;
   }
   const row = rows[lo];
-  return row && row[0] <= ms ? row : undefined;
+  return row && row[0] <= ms ? lo : -1;
+}
+export function subtitleAt(rows: Cue[], ms: number) {
+  return rows[subtitleIndex(rows, ms)];
 }
 export function adjustCue(
   track: Subtitles,

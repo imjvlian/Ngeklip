@@ -1,3 +1,4 @@
+import { animationSchema } from "./subtitle-animation.ts";
 import { vodReference } from "./vod.ts";
 import { transcriptSchema } from "./transcript.ts";
 import { cameraSchema } from "./camera.ts";
@@ -54,6 +55,7 @@ const captionFields = {
   size: z.union([z.literal(16), z.literal(20), z.literal(24)]),
 };
 
+export const subtitleStyleSchema = z.object(captionFields);
 export const templateSchema = z.strictObject({
   version: z.literal(1),
   title: z.string().trim().min(1).max(60),
@@ -157,7 +159,8 @@ export const projectSchema = z
       .object({
         timeline: z.string().min(1).max(16000),
         duration: z.int().positive(),
-        style: z.object(captionFields),
+        style: subtitleStyleSchema,
+        animation: animationSchema.optional(),
         cues: z
           .array(
             z.tuple([

@@ -3,7 +3,7 @@ export type Group = (typeof groups)[number];
 const sections = {
   Klip: ["Potong", "Susun", "Kecepatan", "Kamera"],
   Visual: ["Bingkai", "Warna", "Gambar"],
-  Teks: ["Tulis", "Gaya", "Lapisan"],
+  Teks: ["Tulis", "Gaya", "Lapisan", "Animasi"],
   Audio: ["Tambah", "Mixer", "Waktu", "Beat"],
   AI: ["AI"],
 } as const;
@@ -23,7 +23,7 @@ export function toolsFor(
 ): readonly Section[] {
   if (group === "Klip" && context.pip) return ["Potong", ...pipTools];
   if (group === "Audio" && !context.track) return ["Tambah", "Mixer"];
-  if (group === "Teks" && !context.text) return ["Lapisan"];
+  if (group === "Teks" && !context.text) return ["Lapisan", "Animasi"];
   return sections[group];
 }
 export function availableTool(section: Section, ctx: EditorContext): Section {
@@ -33,6 +33,7 @@ export function availableTool(section: Section, ctx: EditorContext): Section {
 }
 export function panelFor(section: Section) {
   const group = groupOf(section);
+  if (section === "Animasi") return section;
   if (group === "Klip" && section !== "Potong") return "Bingkai";
   if (group === "Teks" || group === "Audio") return group;
   return section;

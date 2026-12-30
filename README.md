@@ -222,9 +222,20 @@ Ketuk objek di timeline untuk membuka alat yang sesuai. Ketuk **Timeline** untuk
 | --- | --- |
 | Klip | Potong video utama, Susun, Kecepatan dan Kamera. Saat PiP dipilih, Masker dan Latar menggantikan Kecepatan dan Kamera. |
 | Visual | Bingkai dan keyframe, Warna, Gambar |
-| Teks | Tulis, Gaya dan Lapisan. Tambahkan lapisan jika belum ada teks. |
+| Teks | Tulis, Gaya, Lapisan dan Animasi subtitle |
 | Audio | Tambah dan Mixer. Pilih trek tambahan untuk mengakses Waktu dan Beat. |
 | AI | Transkripsi, subtitle otomatis dan analisis momen |
+
+### Animasi subtitle
+
+Gunakan proyek yang sudah memiliki subtitle atau buat subtitle melalui **AI → Auto Caption**. Buka **Teks → Animasi**, pilih preset dan tekan **Coba** untuk memutar dari frasa pertama. Perubahan berlaku untuk seluruh trek subtitle. Pilih **Statis** untuk menonaktifkan gerak.
+
+- **Preset** menawarkan Pop, Pantul, Pudar, Geser naik, Geser turun, Perbesar, Perkecil, Ketik, Karaoke, Sorot kata, Neon dan Ketukan.
+- **Gaya** memadukan gerak dan tampilan dalam Kata emas, Pop tebal dan Neon ungu.
+- **Atur** menampilkan durasi, intensitas, kurva gerak atau warna aksen sesuai efek.
+- **Milikku** menyimpan hingga 30 kombinasi gaya dan animasi di perangkat tanpa isi subtitle, transkrip atau video.
+
+Karaoke dan Sorot kata memakai waktu per kata saat teks cocok dengan transkrip. Jika tidak, aplikasi membagi durasi frasa secara merata. Ketukan memakai penanda aktif dari trek tambahan bersuara pertama. Jalankan deteksi melalui **Audio → Beat**. Ekspor animasi memerlukan APK Android dengan modul subtitle tahap 23A.
 
 ## Progres terhadap spesifikasi
 

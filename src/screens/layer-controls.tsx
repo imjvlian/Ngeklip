@@ -1,4 +1,5 @@
-import { currentSubtitles, subtitleAt } from "../subtitles";
+import { animationPlan, subtitleFrame } from "../subtitle-animation";
+import { currentSubtitles, subtitleIndex } from "../subtitles";
 import { memo, useMemo } from "react";
 import { captionRange } from "../tracks";
 import { outputDuration, primaryToOutput } from "../video-layers";
@@ -71,7 +72,14 @@ export function TextOverlays({
     extra ?? primaryToOutput(doc, sourceTime),
   );
   const track = useMemo(() => currentSubtitles(doc), [doc]);
-  const cue = track && subtitleAt(track.cues, outputTime);
+  const plan = useMemo(
+    () => animationPlan(doc),
+    [doc.subtitles, doc.audio, doc.transcript],
+  );
+  const index = track ? subtitleIndex(track.cues, outputTime) : -1;
+  const cue = track?.cues[index];
+  const frame =
+    plan && cue ? subtitleFrame(plan, cue, index, outputTime) : undefined;
   return (
     <>
       {layers.map((layer) => {
@@ -96,7 +104,10 @@ export function TextOverlays({
         );
       })}
       {cue && track && (
-        <CaptionOverlay doc={{ ...track.style, caption: cue[2] }} />
+        <CaptionOverlay
+          frame={frame}
+          doc={{ ...track.style, caption: frame?.caption ?? cue[2] }}
+        />
       )}
     </>
   );

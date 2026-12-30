@@ -19,6 +19,8 @@ internal class Caption(json: JSONObject) {
   val start = json.getLong("start")
   val end = json.getLong("end")
   private val text = json.getString("caption")
+  private val accent = Color.parseColor(json.optString("accent", "#FF76B5"))
+  private var drawnText = text
   private val color = Color.parseColor(json.getString("color"))
   private val x = json.optDouble("x", 0.5).toFloat()
   private val y = json.optDouble("y", when (json.optString("position")) {
@@ -42,6 +44,7 @@ internal class Caption(json: JSONObject) {
   }
 
   private fun makeLayout(canvas: Canvas, unit: Float): StaticLayout {
+    val text = drawnText
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
       typeface = if (Build.VERSION.SDK_INT >= 28) {
         Typeface.create(Typeface.create(font, Typeface.NORMAL), 900, false)
@@ -58,7 +61,13 @@ internal class Caption(json: JSONObject) {
       .build()
   }
 
-  fun draw(canvas: Canvas) {
+  fun draw(canvas: Canvas, frame: SubtitleFrame? = null) {
+    val length = frame?.length ?: -1
+    val current = if (length in 0 until text.length) text.take(length) else text
+    if (drawnText != current) {
+      drawnText = current
+      layout = null
+    }
     val unit = canvas.height / 360f
     if (layout == null || cachedWidth != canvas.width) {
       layout = makeLayout(canvas, unit)
@@ -67,19 +76,23 @@ internal class Caption(json: JSONObject) {
     val lines = checkNotNull(layout)
     val paint = lines.paint
     canvas.save()
-    canvas.translate(x * canvas.width, y * canvas.height)
+    canvas.translate(x * canvas.width, y * canvas.height + (frame?.y ?: 0f) * unit)
     canvas.rotate(rotation)
-    canvas.scale(scale, scale)
+    val zoom = scale * (frame?.scale ?: 1f)
+    canvas.scale(zoom, zoom)
     canvas.translate(-lines.width / 2f, -lines.height / 2f)
+    val alpha = frame?.alpha ?: 1f
+    paint.style = Paint.Style.FILL
     paint.clearShadowLayer()
     if (background) {
-      paint.color = 0xCC000000.toInt()
+      paint.color = Color.argb((204 * alpha).toInt(), 0, 0, 0)
       val padding = 4 * unit
       canvas.drawRoundRect(-padding, -padding, lines.width + padding, lines.height + padding,
         5 * unit, 5 * unit, paint)
     }
     if (stroke) {
       paint.color = Color.BLACK
+      paint.alpha = (255 * alpha).toInt()
       paint.style = Paint.Style.STROKE
       paint.strokeJoin = Paint.Join.ROUND
       paint.strokeWidth = 2 * unit
@@ -87,8 +100,18 @@ internal class Caption(json: JSONObject) {
     }
     paint.style = Paint.Style.FILL
     paint.color = color
-    if (shadow) paint.setShadowLayer(3 * unit, unit, 2 * unit, Color.BLACK)
+    paint.alpha = (255 * alpha).toInt()
+    if (frame != null && frame.glow > 0f) paint.setShadowLayer(frame.glow * unit, 0f, 0f, accent)
+    else if (shadow) paint.setShadowLayer(3 * unit, unit, 2 * unit, Color.argb((255 * alpha).toInt(),0,0,0))
     lines.draw(canvas)
+    if (frame != null && frame.from >= 0 && frame.to in (frame.from + 1)..current.length) {
+      val path = android.graphics.Path()
+      lines.getSelectionPath(frame.from, frame.to, path)
+      canvas.clipPath(path)
+      paint.clearShadowLayer()
+      paint.color = accent
+      lines.draw(canvas)
+    }
     canvas.restore()
   }
 }
@@ -100,6 +123,7 @@ internal class CaptionOverlay(
   private val images: List<PictureLayer>,
   private val subtitles: SubtitleTrack?
 ) : CanvasOverlay(true) {
+  private var previousFrame: SubtitleFrame? = null
   private var previousSubtitle: Caption? = null
   private val visible = BooleanArray(layers.size)
   private var previousCanvas: Canvas? = null
@@ -109,7 +133,9 @@ internal class CaptionOverlay(
     val outputMs = presentationTimeUs / 1000
     val time = if (outputMs < clock.durationMs) clock.sourceMs(outputMs) else -1L
     val subtitle = subtitles?.at(outputMs)
-    var changed = previousCanvas !== canvas || subtitle !== previousSubtitle
+    val frame = subtitles?.frame(outputMs)
+    var changed = previousFrame != frame || previousCanvas !== canvas || subtitle !== previousSubtitle
+    previousFrame = frame
     previousSubtitle = subtitle
     for (image in images) if (image.update(outputMs)) changed = true
     layers.forEachIndexed { index, layer ->
@@ -122,7 +148,7 @@ internal class CaptionOverlay(
     canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
     images.forEach { it.draw(canvas) }
     layers.forEachIndexed { index, layer -> if (visible[index]) layer.draw(canvas) }
-    subtitle?.draw(canvas)
+    subtitle?.draw(canvas, frame)
     previousCanvas = canvas
   }
 }
