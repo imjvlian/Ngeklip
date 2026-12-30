@@ -44,7 +44,17 @@ Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perint
 
 ## Pengaturan
 
-- Ubah nama profil lokal dan tema tanpa akun. Koneksi akun, kunci AI dan pembelian belum aktif.
+- Ubah nama profil lokal dan tema tanpa akun. Koneksi akun dan pembelian belum aktif.
+
+### Penyedia AI di Android
+
+Di **Pengaturan → Penyedia AI**, pilih OpenRouter, Groq, Google Gemini atau OpenAI. Pilih **Tambah kunci** untuk memasukkan kunci pribadi di dialog Android. Gunakan kunci khusus dengan izin dan batas pengeluaran seperlunya. Gunakan kunci dummy pada build pengembangan.
+
+- **Tersimpan** berarti Android dapat membuka salinan lokal yang dienkripsi dengan AES-256-GCM. Kunci enkripsi per penyedia disimpan di Android Keystore. Berkas terenkripsi berada di direktori privat yang dikecualikan dari pencadangan Android.
+- **Uji koneksi** mengirim kunci melalui HTTPS langsung ke penyedia untuk membaca informasi kunci OpenRouter atau daftar model penyedia lain. Pengalihan diblokir. Tidak ada audio, video atau transkrip yang dikirim. **Terverifikasi** hanya berlaku untuk pemeriksaan tersebut selama panel terbuka. Hak akses model dan kuota dapat berbeda.
+- **Ganti kunci** mengganti salinan lokal. **Hapus** menghapus salinan dan kunci enkripsi di perangkat. Cabut kunci di dasbor penyedia jika sudah tidak digunakan atau jika perangkat hilang.
+
+Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat yang telah disusupi, papan klip dan keyboard pihak ketiga tetap dapat menimbulkan risiko. Editor lokal tidak memerlukan kunci.
 - Pilih buffer pemutar Hemat (8 MiB), Seimbang (16 MiB) atau Lancar (32 MiB). Perubahan berlaku saat editor dibuka kembali.
 - Simpan preferensi resolusi, batas FPS dan bitrate untuk ekspor Android.
 - Buka Penyimpanan untuk melihat jumlah proyek, ukuran salinan impor, cache pemutar dan ruang kosong. Mengosongkan unduhan demo tidak menghapus proyek, suka atau favorit.
@@ -123,7 +133,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
-| AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
+| AI | Kunci pribadi dan uji koneksi empat penyedia di Android | Pemilihan model, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |

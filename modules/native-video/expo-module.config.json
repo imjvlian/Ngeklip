@@ -1,1 +1,1 @@
-{"platforms":["android"],"android":{"modules":["expo.modules.nativevideo.NativeVideoModule"]}}
+{"platforms":["android"],"android":{"modules":["expo.modules.nativevideo.NativeVideoModule","expo.modules.nativevideo.AiCredentialsModule"]}}

@@ -1,0 +1,109 @@
+package expo.modules.nativevideo
+
+import android.app.AlertDialog
+import android.os.Build
+import android.text.InputFilter
+import android.text.InputType
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.functions.Queues
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.Executors
+
+class AiCredentialsModule : Module() {
+  private var dialog: AlertDialog? = null
+  private val worker = Executors.newSingleThreadExecutor()
+
+  override fun definition() = ModuleDefinition {
+    Name("AiCredentials")
+    AsyncFunction("statuses") Coroutine { ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        AiProvider.values().associate { it.id to AiVault(context, it).status() }
+      }
+    }
+    AsyncFunction("check") Coroutine { id: String ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        AiProvider.find(id)?.let { AiVault(context, it).test() } ?: "failed"
+      }
+    }
+    AsyncFunction("remove") { id: String ->
+      val provider = requireNotNull(AiProvider.find(id))
+      AiVault(requireNotNull(appContext.reactContext), provider).remove()
+    }
+    AsyncFunction("prompt") { id: String, dark: Boolean, promise: Promise ->
+      showPrompt(AiProvider.find(id), dark, promise)
+    }.runOnQueue(Queues.MAIN)
+    OnActivityEntersBackground { dialog?.dismiss() }
+    OnDestroy {
+      dialog?.dismiss()
+      worker.shutdown()
+    }
+  }
+
+  private fun showPrompt(provider: AiProvider?, dark: Boolean, promise: Promise) {
+    val activity = appContext.currentActivity
+    if (provider == null || activity == null || activity.isFinishing || dialog != null) {
+      promise.resolve("failed")
+      return
+    }
+    val builder = AlertDialog.Builder(activity, if (dark) android.R.style.Theme_Material_Dialog_Alert
+      else android.R.style.Theme_Material_Light_Dialog_Alert)
+    val input = EditText(builder.context).apply {
+      hint = "API key"
+      setSingleLine(true)
+      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or
+        InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+      isSaveEnabled = false
+      filters = arrayOf(InputFilter.LengthFilter(1025))
+      if (Build.VERSION.SDK_INT >= 26) {
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+      }
+      if (Build.VERSION.SDK_INT >= 29) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
+    }
+    val margin = (24 * activity.resources.displayMetrics.density).toInt()
+    var submitted = false
+    val prompt = builder.setTitle(provider.label)
+      .setMessage("Masukkan kunci pribadi untuk " + provider.label +
+        ". Kunci disimpan terenkripsi di perangkat ini. Uji koneksi dilakukan terpisah.")
+      .setNegativeButton("Batal", null)
+      .setPositiveButton("Simpan", null)
+      .create()
+    prompt.setView(input, margin, 0, margin, 0)
+    dialog = prompt
+    prompt.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    prompt.setOnDismissListener {
+      input.text.clear()
+      dialog = null
+      if (!submitted) promise.resolve("cancelled")
+    }
+    prompt.show()
+    prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+      if (!validToken(input.text)) {
+        input.error = "Gunakan 8–1024 karakter tanpa spasi."
+      } else if (!submitted) {
+        submitted = true
+        val bytes = ByteArray(input.length()) { input.text[it].code.toByte() }
+        input.text.clear()
+        prompt.dismiss()
+        worker.execute {
+          val result = try {
+            AiVault(activity.applicationContext, provider).save(bytes)
+            "saved"
+          } catch (_: Exception) { "failed" }
+          finally { bytes.fill(0) }
+          promise.resolve(result)
+        }
+      }
+    }
+  }
+}

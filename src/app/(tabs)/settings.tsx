@@ -1,3 +1,4 @@
+import { AiSettings } from "../../screens/ai-settings";
 import { ProfileAvatar } from "../../screens/profile-avatar";
 import { router, useScrollToTop } from "expo-router";
 import Constants from "expo-constants";
@@ -233,12 +234,9 @@ export default function Settings() {
         <Section
           icon="sparkles-outline"
           title="Penyedia AI"
-          summary="Belum terhubung"
+          summary="Kunci pribadi dan uji koneksi"
         >
-          <Text style={s.hint}>
-            Pilihan penyedia, model, kunci API dan tes koneksi belum tersedia.
-            Kamu tetap bisa mengedit video secara manual tanpa kunci.
-          </Text>
+          <AiSettings />
         </Section>
         <Section
           icon="diamond-outline"
