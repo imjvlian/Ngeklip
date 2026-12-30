@@ -4,6 +4,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SegmentClockTest {
+  @Test fun variableRateMapsJoinedSourceAndCaptions() {
+    val speed = SpeedMap(2000, listOf(Rate(0, 2.0), Rate(1000, 0.5)))
+    val clock = SegmentClock(listOf(ClipRange(100, 1100), ClipRange(2000, 3000)), speed)
+    assertEquals(2500L, clock.durationMs)
+    assertEquals(500L, speed.outputAt(1000))
+    assertEquals(1098L, clock.sourceMs(499))
+    assertEquals(2000L, clock.sourceMs(500))
+    assertEquals(2500L, clock.sourceMs(1500))
+  }
+
+  @Test fun middlePointControlsOpacityAndRotation() {
+    val points = listOf(50 to Keyframe(rotation = 90f, opacity = 0f))
+    val pose = interpolatePoints(Keyframe(), points, Keyframe(), 75f)
+    assertEquals(45f, pose.rotation, 0.001f)
+    assertEquals(0.5f, pose.opacity, 0.001f)
+  }
+
   @Test fun endTimestampUsesSelectedTimeWithoutFrameRounding() {
     val clock = SegmentClock(listOf(ClipRange(0, 3000), ClipRange(6000, 9000)))
     assertEquals(6_000_000L, videoEndUs(clock.durationMs))

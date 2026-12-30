@@ -14,20 +14,26 @@ internal fun JSONObject.keyframe() = Keyframe(
   optDouble("x", 0.5).toFloat(),
   optDouble("y", 0.5).toFloat(),
   optDouble("scale", 1.0).toFloat(),
-  optDouble("rotation", 0.0).toFloat()
+  optDouble("rotation", 0.0).toFloat(),
+  optDouble("opacity", 1.0).toFloat()
 )
 
 internal class VideoMotion(transform: JSONObject?) {
   val from = transform?.keyframe() ?: Keyframe()
   val to = transform?.optJSONObject("end")?.keyframe()
+  val points = transform?.optJSONArray("points")?.let { array ->
+    List(array.length()) { array.getJSONObject(it).run { getInt("at") to keyframe() } }
+  }.orEmpty()
+  val hasOpacity = from.opacity != 1f || (to?.opacity ?: 1f) != 1f || points.any { it.second.opacity != 1f }
   val crop = transform?.optDouble("crop", 0.0)?.toFloat() ?: 0f
 
   init {
+    require(points.all { it.first in 1..99 } && points.zipWithNext().all { it.first.first < it.second.first })
     require(crop in 0f..0.4f)
   }
 
   fun at(elapsedMs: Long, durationMs: Long) =
-    from.interpolate(to, elapsedMs.toFloat() / durationMs)
+    interpolatePoints(from, points, to, elapsedMs * 100f / durationMs)
 }
 
 @UnstableApi
@@ -46,10 +52,11 @@ internal class FrameMotion(
 }
 
 @UnstableApi
-internal class FadeToBlack(private val offsetMs: Long, private val durationMs: Long) : RgbMatrix {
+internal class FadeToBlack(private val offsetMs: Long, private val durationMs: Long, private val fade: Boolean, private val motion: VideoMotion) : RgbMatrix {
   private val values = FloatArray(16).apply { this[15] = 1f }
   override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
-    val level = edgeBrightness(presentationTimeUs / 1000 - offsetMs, durationMs)
+    val elapsed = presentationTimeUs / 1000 - offsetMs
+    val level = motion.at(elapsed, durationMs).opacity * (if (fade) edgeBrightness(elapsed, durationMs) else 1f)
     values[0] = level
     values[5] = level
     values[10] = level
@@ -71,6 +78,7 @@ internal class PipCompositor(private val width: Int, private val overlays: List<
     val frame = pip.motion.at(ms - pip.span.offset, pip.span.source.duration)
     return StaticOverlaySettings.Builder()
       .setBackgroundFrameAnchor(2 * frame.x - 1, 1 - 2 * frame.y)
+      .setAlphaScale(frame.opacity)
       .setScale(frame.scale, frame.scale)
       .setRotationDegrees(-frame.rotation)
       .build()

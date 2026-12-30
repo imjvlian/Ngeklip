@@ -1,8 +1,9 @@
+import { speedMap } from "./speed.ts";
 import type { ProjectDocument } from "./clip";
-import { sections } from "./timeline.ts";
+import { clipDuration, sections } from "./timeline.ts";
 import { outputDuration } from "./video-layers.ts";
 import { layerPatch, textLayers } from "./presets.ts";
-import { shiftBlock, type Block } from "./tracks.ts";
+import { timelineRows, shiftBlock, type Block } from "./tracks.ts";
 
 export type Handle = "start" | "end" | "move";
 export type WindowRange = { zoom: number; start: number };
@@ -58,12 +59,16 @@ export function trimBlock(
     const max = primary
       ? (parts[index + 1]?.start ?? doc.duration)
       : doc.clips![index].duration;
+    const length = primary ? clipDuration(doc) : part.end - part.start;
+    const map = speedMap(length, primary ? doc.speed : doc.clips![index].speed);
+    const sourceDelta = Math.round((delta * length) / map.duration);
     const source = {
-      start: left ? clamp(part.start + delta, min, part.end - 1) : part.start,
-      end: left ? part.end : clamp(part.end + delta, part.start + 1, max),
+      start: left
+        ? clamp(part.start + sourceDelta, min, part.end - 1)
+        : part.start,
+      end: left ? part.end : clamp(part.end + sourceDelta, part.start + 1, max),
     };
     // A video trim closes the gap. Other tracks retain their output coordinates.
-    end = start + source.end - source.start;
     if (primary) {
       if (doc.segments) {
         const segments = parts.map((p, i) => (i === index ? source : p));
@@ -79,6 +84,11 @@ export function trimBlock(
           i === index ? { ...p, ...source } : p,
         ),
       };
+    const updated = timelineRows({ ...doc, ...patch })[0].find(
+      (p) => p.group === group && p.index === index,
+    )!;
+    start = updated.start;
+    end = updated.end;
   } else {
     const pip = group === "pip" ? doc.pip?.[index] : undefined;
     const music = group === "music" ? doc.audio?.track : undefined;

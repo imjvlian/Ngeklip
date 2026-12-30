@@ -193,9 +193,11 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Tahap 16 · Kecepatan dan keyframe (§6.1.2)
 
-- [ ] Atur kecepatan per klip dan simpan dalam proyek. Cocokkan durasi, posisi teks dan sinkronisasi audio antara pratinjau dan ekspor.
-- [ ] Tambahkan kurva kecepatan.
-- [ ] Perluas keyframe awal dan akhir menjadi beberapa titik untuk posisi, skala, rotasi dan opacity dengan interpolasi.
+- [x] Simpan kecepatan 0,5× hingga 2× pada video utama dan masing-masing klip tambahan. Sesuaikan waktu potong, teks sumber, audio sumber, durasi proyek dan ekspor.
+- [x] Tambahkan kurva tiga titik dengan maksimal 16 langkah kecepatan yang sama di pratinjau dan ekspor.
+- [x] Tambahkan keyframe di antara awal dan akhir untuk posisi, skala, rotasi dan opasitas dengan interpolasi linear, termasuk pada PiP.
+- [x] Uji pada OPPO CPH2387 dengan Senja dan nada uji. Durasi MP4 720p dari header film adalah 5.000 ms (2× lalu 0,5×) dan 5.524 ms (kurva 0,5× → 2× → 0,5×). Trek AAC lebih panjang sekitar 16 ms dan 2 ms. Periksa teks dan gerak pada sampel frame. Pratinjau kurva mencapai akhir dua kali setelah mengaktifkan pemertahanan nada audio.
+
 
 ### Tahap 17 · Filter dan koreksi warna
 

@@ -1,3 +1,4 @@
+import { outputDuration } from "../video-layers";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
@@ -20,7 +21,10 @@ export function useProjectSave(
     pending.current = true;
     setWriting(true);
     try {
-      const json = JSON.stringify(projectSchema.parse(doc));
+      const json = JSON.stringify({
+        ...projectSchema.parse(doc),
+        outputMs: outputDuration(doc),
+      });
       const result = await db.runAsync(
         saveProject,
         row.current ?? null,

@@ -1,3 +1,4 @@
+import { speedMap } from "../speed";
 import { usePosition } from "./use-position";
 import { OutputTracks, type TrackActions } from "./output-tracks";
 import { PicturePanel, Pictures } from "./pictures";
@@ -14,6 +15,7 @@ import {
   outputDuration,
   primaryDuration,
   primaryToOutput,
+  primaryElapsed,
   outputToPrimary,
   needsPreviewClock,
 } from "../video-layers";
@@ -52,6 +54,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import {
   memo,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   useReducer,
@@ -208,9 +211,23 @@ export default function Editor({
     (p) => {
       p.timeUpdateEventInterval = 0.1;
       p.bufferOptions = bufferFor(preview);
+      p.preservesPitch = true;
       p.audioMixingMode = "mixWithOthers";
     },
   );
+  const length = clipDuration(doc);
+  const rates = useMemo(() => speedMap(length, doc.speed), [length, doc.speed]);
+  const syncRate = useCallback(
+    (ms: number) => {
+      const rate = rates.stepAt(primaryElapsed(doc, ms)).rate;
+      if (Math.abs(player.playbackRate - rate) > 0.0001)
+        player.playbackRate = rate;
+    },
+    [rates, doc, player],
+  );
+  useEffect(() => {
+    if (ready) syncRate(player.currentTime * 1000);
+  }, [ready, player, syncRate]);
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
@@ -321,8 +338,10 @@ export default function Editor({
     setReady(true);
   });
   useEventListener(player, "timeUpdate", (e) => {
-    if (!ready || !player.playing) return;
+    if (!ready) return;
     const ms = Math.round(e.currentTime * 1000);
+    if (Array.isArray(doc.speed)) syncRate(ms);
+    if (!player.playing) return;
     const next = playbackTime(doc, ms);
     if (next === null) {
       player.pause();
@@ -677,7 +696,9 @@ function Transport({
           <Text style={s.time}>
             {clock(doc.start)} — {clock(doc.end)}
           </Text>
-          <Text style={s.hint}>Durasi klip · {clock(clipDuration(doc))}</Text>
+          <Text style={s.hint}>
+            Durasi klip · {clock(primaryDuration(doc))}
+          </Text>
           <View style={s.row}>
             <Button label="−0,1 dtk" onPress={() => seek(readTime() - 100)} />
             <Button label="+0,1 dtk" onPress={() => seek(readTime() + 100)} />

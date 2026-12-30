@@ -1,3 +1,4 @@
+import { speedMap, type Speed } from "../speed";
 import { useEvent, useEventListener } from "expo";
 import {
   createVideoPlayer,
@@ -21,6 +22,7 @@ import {
   appendedAt,
   centered,
   clipOffset,
+  clipLength,
   fadeOpacity,
   inset,
   moveItem,
@@ -67,7 +69,9 @@ export function PrimaryTransform({
       style={[
         StyleSheet.absoluteFill,
         {
-          opacity: transition === "fade" ? fadeOpacity(time, duration) : 1,
+          opacity:
+            (pose.opacity ?? 1) *
+            (transition === "fade" ? fadeOpacity(time, duration) : 1),
           overflow: "hidden",
           backgroundColor: "black",
           transform: [
@@ -119,6 +123,7 @@ function AuxiliaryVideo({
 }: AuxiliaryProps) {
   const source = useMemo(() => playerSource(clip.uri), [clip.uri]);
   const player = useVideoPlayer(source, (p) => {
+    p.preservesPitch = true;
     p.audioMixingMode = "mixWithOthers";
     p.muted = muted;
     p.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
@@ -134,6 +139,15 @@ function AuxiliaryVideo({
   useEffect(() => {
     player.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
   }, [player, muted, volume]);
+  const speed = "fit" in clip ? clip.speed : undefined;
+  const map = useMemo(
+    () => speedMap(clip.end - clip.start, speed),
+    [clip.start, clip.end, speed],
+  );
+  const rate = map.stepAt(sourceMs - clip.start).rate;
+  useEffect(() => {
+    player.playbackRate = rate;
+  }, [player, rate]);
   const finished = useRef(false);
   const initialized = useRef(false);
   const errorHandler = useRef(onError);
@@ -177,7 +191,7 @@ function AuxiliaryVideo({
     if (!playing || !initialized.current || finished.current || !onTime) return;
     const ms = Math.round(event.currentTime * 1000);
     if (ms >= clip.end) finish();
-    else if (ms >= clip.start) onTime(ms - clip.start);
+    else if (ms >= clip.start) onTime(map.toOutput(ms - clip.start));
   });
   if (!source || status === "error")
     return (
@@ -213,7 +227,7 @@ export function AppendedPreview({
   const active = appendedAt(doc, time);
   if (!active) return null;
   const { clip, offset, index, last, sourceMs } = active;
-  const duration = clip.end - clip.start;
+  const duration = clipLength(clip);
   return (
     <View
       pointerEvents="none"
@@ -316,7 +330,7 @@ type Props = {
   setSelection: (t: Target) => void;
   doc: Montage;
   change: (patch: Partial<Montage>) => void;
-  onSeek?: (time: number) => void;
+  onSeek?: (time: number, next?: Montage) => void;
   onImport?: (uri: string) => void;
 };
 type Group = "primary" | "clips" | "pip";
@@ -373,8 +387,9 @@ export function VideoLayers({
   onImport,
 }: Props) {
   const { s } = useAppearance();
-  const [endPose, setEndPose] = useState(false);
-  useEffect(() => setEndPose(false), [selection.group, selection.index]);
+  const [selectedAt, setAt] = useState(0);
+  const [cursor, setCursor] = useState(50);
+  useEffect(() => setAt(0), [selection.group, selection.index]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const latest = useRef({ doc, onImport, change, onSeek });
@@ -398,17 +413,33 @@ export function VideoLayers({
   const overlay = group === "pip" ? pip[index] : undefined;
   const current = clip ?? overlay ?? doc;
   const transform = current.transform ?? centered;
-  const pose = endPose && transform.end ? transform.end : transform;
+  const points = transform.points ?? [];
+  const point = points.find((p) => p.at === selectedAt);
+  const at = point || (selectedAt === 100 && transform.end) ? selectedAt : 0;
+  const pose =
+    point ?? (at === 100 && transform.end ? transform.end : transform);
+  const speed = (clip ?? doc).speed ?? 1;
+  function setSpeed(speed: Speed) {
+    const patch = clip
+      ? { clips: clips.map((c, i) => (i === index ? { ...c, speed } : c)) }
+      : { speed };
+    change(patch);
+    setAt(0);
+    onSeek?.(offset, { ...doc, ...patch });
+  }
   const offset = overlay?.offset ?? (clip ? clipOffset(doc, index) : 0);
-  const duration =
-    clip || overlay ? current.end - current.start : primaryDuration(doc);
+  const duration = clip
+    ? clipLength(clip)
+    : overlay
+      ? current.end - current.start
+      : primaryDuration(doc);
   const total = outputDuration(doc);
   const fade = (clip ?? doc).transition === "fade";
   const count = group === "clips" ? clips.length : pip.length;
 
   function select(target: Target) {
     setSelection(target);
-    setEndPose(false);
+    setAt(0);
     onSeek?.(
       target.group === "clips"
         ? clipOffset(doc, target.index)
@@ -439,19 +470,34 @@ export function VideoLayers({
 
   function updatePose(patch: Partial<Pose>) {
     editVideo({
-      transform:
-        endPose && transform.end
+      transform: point
+        ? {
+            ...transform,
+            points: points.map((p) => (p === point ? { ...p, ...patch } : p)),
+          }
+        : at === 100 && transform.end
           ? { ...transform, end: { ...transform.end, ...patch } }
           : { ...transform, ...patch },
     });
   }
-  function showPose(end: boolean) {
-    setEndPose(end);
+  function showPose(percent: number) {
+    setAt(percent);
     const edge = fade && !overlay ? Math.min(300, Math.floor(duration / 2)) : 0;
     onSeek?.(
       Math.max(
         offset,
-        Math.min(total - 1, offset + (end ? duration - 1 - edge : edge)),
+        Math.min(
+          total - 1,
+          offset +
+            (percent === 100
+              ? duration - 1 - edge
+              : percent === 0
+                ? edge
+                : Math.min(
+                    duration - 1,
+                    Math.round((duration * percent) / 100),
+                  )),
+        ),
       ),
     );
   }
@@ -482,7 +528,7 @@ export function VideoLayers({
       });
       imported = undefined;
       setSelection({ group: "clips", index: list.length });
-      setEndPose(false);
+      setAt(0);
       active.onSeek?.(outputDuration(active.doc));
     } catch (e) {
       if (mounted.current)
@@ -518,7 +564,7 @@ export function VideoLayers({
     };
     change({ pip: [...pip, copy] });
     setSelection({ group: "pip", index: pip.length });
-    setEndPose(false);
+    setAt(0);
     onSeek?.(offset);
   }
 
@@ -539,7 +585,9 @@ export function VideoLayers({
     );
     change({ clips: next });
     onSeek?.(
-      offset + (clip.start === start ? Math.max(0, end - start - 100) : 0),
+      offset +
+        (clip.start === start ? Math.max(0, clipLength(next[index]) - 100) : 0),
+      { ...doc, clips: next },
     );
   }
   function remove() {
@@ -574,7 +622,7 @@ export function VideoLayers({
         {clips.map((item, i) => (
           <Button
             key={i}
-            label={"Klip " + (i + 2) + " · " + clock(item.end - item.start)}
+            label={"Klip " + (i + 2) + " · " + clock(clipLength(item))}
             active={group === "clips" && index === i}
             onPress={() => select({ group: "clips", index: i })}
           />
@@ -658,6 +706,49 @@ export function VideoLayers({
           />
         </>
       )}
+      {!overlay && (
+        <>
+          <Text style={s.label}>Kecepatan klip</Text>
+          <View style={[s.row, styles.wrap]}>
+            {[0.5, 0.75, 1, 1.5, 2].map((n) => (
+              <Button
+                key={n}
+                label={n + "×"}
+                active={speed === n}
+                onPress={() => setSpeed(n)}
+              />
+            ))}
+            <Button
+              label="Kurva"
+              active={Array.isArray(speed)}
+              onPress={() => {
+                if (!Array.isArray(speed)) setSpeed([speed, 0.5, 2]);
+              }}
+            />
+          </View>
+          {Array.isArray(speed) &&
+            speed.map((value, i) => (
+              <Adjust
+                key={i}
+                title={["Awal", "Tengah", "Akhir"][i]}
+                min={0.5}
+                max={2}
+                step={0.25}
+                value={value}
+                show={(v) => v + "×"}
+                apply={(v) => {
+                  const next: [number, number, number] = [
+                    speed[0],
+                    speed[1],
+                    speed[2],
+                  ];
+                  next[i] = v;
+                  setSpeed(next);
+                }}
+              />
+            ))}
+        </>
+      )}
       {overlay ? (
         <Adjust
           title="Mulai PiP"
@@ -696,25 +787,77 @@ export function VideoLayers({
       )}
       <Text style={s.label}>Posisi dan gerak</Text>
       {transform.end ? (
-        <View style={[s.row, styles.wrap]}>
-          <Button
-            label="Awal"
-            active={!endPose}
-            onPress={() => showPose(false)}
-          />
-          <Button
-            label="Akhir"
-            active={endPose}
-            onPress={() => showPose(true)}
-          />
-          <Button
-            label="Hapus gerak"
-            onPress={() => {
-              editVideo({ transform: { ...transform, end: undefined } });
-              showPose(false);
+        <>
+          <Text style={s.label}>Keyframe · {at}%</Text>
+          <View style={[s.row, styles.wrap]}>
+            {[0, ...points.map((p) => p.at), 100].map((n) => (
+              <Button
+                key={n}
+                label={n === 0 ? "Awal" : n === 100 ? "Akhir" : n + "%"}
+                active={at === n}
+                onPress={() => showPose(n)}
+              />
+            ))}
+          </View>
+          <Adjust
+            title="Posisi titik baru"
+            min={1}
+            max={99}
+            value={cursor}
+            step={1}
+            show={(v) => v + "% · " + clock(Math.round((v * duration) / 100))}
+            apply={(v) => {
+              setCursor(v);
+              onSeek?.(
+                offset +
+                  Math.min(duration - 1, Math.round((duration * v) / 100)),
+              );
             }}
           />
-        </View>
+          <View style={[s.row, styles.wrap]}>
+            <Button
+              label={"Tambah " + cursor + "%"}
+              disabled={points.some((p) => p.at === cursor)}
+              onPress={() => {
+                const next = { ...poseAt(transform, cursor, 100), at: cursor };
+                editVideo({
+                  transform: {
+                    ...transform,
+                    points: [...points, next].sort((a, b) => a.at - b.at),
+                  },
+                });
+                showPose(cursor);
+              }}
+            />
+            {point && (
+              <Button
+                label={"Hapus " + point.at + "%"}
+                onPress={() => {
+                  editVideo({
+                    transform: {
+                      ...transform,
+                      points: points.filter((p) => p !== point),
+                    },
+                  });
+                  showPose(0);
+                }}
+              />
+            )}
+            <Button
+              label="Hapus gerak"
+              onPress={() => {
+                editVideo({
+                  transform: {
+                    ...transform,
+                    end: undefined,
+                    points: undefined,
+                  },
+                });
+                showPose(0);
+              }}
+            />
+          </View>
+        </>
       ) : (
         <Button
           label="Tambah keyframe akhir"
@@ -723,16 +866,18 @@ export function VideoLayers({
             editVideo({
               transform: { ...transform, end: poseAt(transform, 0, duration) },
             });
-            showPose(true);
+            showPose(100);
           }}
         />
       )}
-      {transform.end && (
-        <Text style={s.hint}>
-          Atur posisi, skala dan rotasi di awal dan akhir. Perubahan berlangsung
-          merata di sepanjang klip.
-        </Text>
-      )}
+      <Adjust
+        title="Opasitas"
+        value={pose.opacity ?? 1}
+        min={0}
+        max={1}
+        step={0.05}
+        apply={(opacity) => updatePose({ opacity })}
+      />
       <Adjust
         title="Horizontal"
         value={pose.x}
@@ -779,7 +924,7 @@ export function VideoLayers({
         icon="refresh-outline"
         onPress={() => {
           editVideo({ transform: overlay ? { ...inset } : { ...centered } });
-          setEndPose(false);
+          setAt(0);
         }}
       />
     </>

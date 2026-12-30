@@ -3,6 +3,7 @@ package expo.modules.nativevideo
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -37,12 +38,25 @@ private fun JSONObject.sourceUri(): Uri {
 
 internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion)
 
+private class RangeSpeed(private val rates: List<Rate>, private val offset: Long, private val length: Long) : SpeedProvider {
+  override fun getSpeed(timeUs: Long): Float =
+    rates.last { it.start <= offset + timeUs.coerceAtLeast(0) / 1000 }.speed.toFloat()
+
+  override fun getNextSpeedChangeTimeUs(timeUs: Long): Long {
+    val next = rates.firstOrNull { it.start < offset + length && (it.start - offset) * 1000 > timeUs }
+    return if (next == null) C.TIME_UNSET else (next.start - offset) * 1000
+  }
+}
+
 private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<ClipRange>) {
   val uri = json.sourceUri()
   val fit = json.getString("fit")
   val fade = json.optString("transition") == "fade"
   val motion = VideoMotion(json.optJSONObject("transform"))
-  val duration = ranges.sumOf { it.duration }
+  val speed = SpeedMap(ranges.sumOf { it.duration }, json.rows("rates").map {
+    Rate(it.getLong("start"), it.getDouble("rate"))
+  }.ifEmpty { listOf(Rate(0, 1.0)) })
+  val duration = speed.duration
 
   init {
     require(fit == "contain" || fit == "cover")
@@ -108,17 +122,19 @@ internal class ExportPlan(json: JSONObject) {
 
   private fun mainSequence(): EditedMediaItemSequence {
     val items = parts.flatMap { part ->
-      var audioOffset = part.offset
+      var sourceOffset = 0L
       part.ranges.map { range ->
-        val processors = mix.primaryProcessors(audioOffset)
-        audioOffset += range.duration
+        val processors = mix.primaryProcessors(part.offset + part.speed.outputAt(sourceOffset))
+        val rate = RangeSpeed(part.speed.rates, sourceOffset, range.duration)
+        sourceOffset += range.duration
         val effects = framing(part.fit, part.motion)
 
-        if (part.motion.from != Keyframe() || part.motion.to != null) {
+        if (part.motion.from != Keyframe() || part.motion.to != null || part.motion.points.isNotEmpty()) {
           effects.add(FrameMotion(part.motion, part.duration, part.offset))
         }
-        if (part.fade) effects.add(FadeToBlack(part.offset, part.duration))
+        if (part.fade || part.motion.hasOpacity) effects.add(FadeToBlack(part.offset, part.duration, part.fade, part.motion))
         EditedMediaItem.Builder(media(part.uri, range))
+          .apply { if (part.speed.rates.any { it.speed != 1.0 }) setSpeed(rate) }
           .setEffects(Effects(processors, effects))
           .build()
       }
@@ -143,7 +159,7 @@ internal class ExportPlan(json: JSONObject) {
   fun composition(): Composition {
     val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
     if (captions.isNotEmpty() || images.isNotEmpty()) {
-      effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments), images))))
+      effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images))))
     }
     val sequences = overlays.map(::overlaySequence) + mainSequence() + listOfNotNull(mix.track())
     val builder = Composition.Builder(sequences)

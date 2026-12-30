@@ -8,6 +8,7 @@ import {
   primaryToOutput,
   moveItem,
   clipOffset,
+  clipLength,
 } from "./video-layers.ts";
 
 export type TrackGroup =
@@ -35,7 +36,7 @@ export function trackRows(doc: ProjectDocument) {
   ];
   doc.clips?.forEach((clip, index) => {
     const start = cursor;
-    cursor += clip.end - clip.start;
+    cursor += clipLength(clip);
     videos.push({
       group: "clips",
       index,
@@ -103,7 +104,7 @@ export function timelineRows(doc: ProjectDocument) {
   let cursor = 0;
   const parts = sections(doc).map((s, index): Block => {
     const start = cursor;
-    cursor += s.end - s.start;
+    cursor = primaryToOutput(doc, s.end);
     return {
       group: "primary",
       index,

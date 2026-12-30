@@ -1,3 +1,4 @@
+import { speedMap } from "./speed";
 import { imageFile } from "./image-files";
 import { exportAudio } from "./audio-files";
 import { requireOptionalNativeModule } from "expo";
@@ -7,7 +8,7 @@ import { demo, localSource, projectSchema, type ProjectDocument } from "./clip";
 import { playbackSource } from "./gallery";
 import { textLayers } from "./presets";
 import type { Preferences } from "./preferences";
-import { sections } from "./timeline";
+import { clipDuration, sections } from "./timeline";
 
 export type ExportSettings = Pick<
   Preferences,
@@ -20,6 +21,7 @@ export type ExportStatus = {
   error?: string;
 };
 export const engine = requireOptionalNativeModule<{
+  supportsMotionSpeed?: boolean;
   supportsImages?: boolean;
   supportsOutputTiming?: boolean;
   interrupted: () => Promise<boolean>;
@@ -37,6 +39,19 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (
+    !engine.supportsMotionSpeed &&
+    ([doc, ...(doc.clips ?? [])].some((c) => c.speed !== undefined) ||
+      [doc, ...(doc.clips ?? []), ...(doc.pip ?? [])].some(
+        ({ transform: t }) =>
+          t?.points?.length ||
+          t?.opacity !== undefined ||
+          t?.end?.opacity !== undefined,
+      ))
+  )
+    throw new Error(
+      "Perbarui APK Ngeklip untuk mengekspor kecepatan dan keyframe baru.",
+    );
   const track = doc.audio?.track;
   if (
     !engine.supportsOutputTiming &&
@@ -83,6 +98,7 @@ export async function startExport(
   const clips = await Promise.all(
     (doc.clips ?? []).map(async (clip) => ({
       ...clip,
+      rates: speedMap(clip.end - clip.start, clip.speed).steps,
       uri: await resolve(clip.uri),
     })),
   );
@@ -98,6 +114,7 @@ export async function startExport(
       start: doc.start,
       end: doc.end,
       duration: doc.duration,
+      rates: speedMap(clipDuration(doc), doc.speed).steps,
       fit: doc.fit,
       audio: exportAudio(doc.audio),
       clips,

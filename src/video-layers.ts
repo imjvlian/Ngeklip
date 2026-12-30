@@ -1,10 +1,25 @@
+import { speedMap, type Speed } from "./speed.ts";
 import type { ProjectDocument } from "./clip";
 import { clipDuration, sections } from "./timeline.ts";
 
-export type Pose = { x: number; y: number; scale: number; rotation: number };
-export type Transform = Pose & { crop: number; end?: Pose };
+export type Pose = {
+  opacity?: number;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+};
+export type Transform = Pose & {
+  crop: number;
+  end?: Pose;
+  points?: (Pose & { at: number })[];
+};
 export type Transition = "none" | "fade";
-type VideoStyle = { transform?: Transform; transition?: Transition };
+type VideoStyle = {
+  speed?: Speed;
+  transform?: Transform;
+  transition?: Transition;
+};
 export type ExtraClip = VideoStyle & {
   uri: string;
   start: number;
@@ -34,6 +49,7 @@ export const inset: Transform = { ...centered, x: 0.74, y: 0.25, scale: 0.38 };
 export function needsPreviewClock(doc: ProjectDocument) {
   return Boolean(
     doc.transform?.end ||
+    doc.transform?.points?.length ||
     doc.transition === "fade" ||
     doc.pip?.length ||
     doc.images?.length ||
@@ -43,15 +59,18 @@ export function needsPreviewClock(doc: ProjectDocument) {
   );
 }
 export function primaryDuration(doc: Montage) {
-  return clipDuration(doc);
+  return speedMap(clipDuration(doc), doc.speed).duration;
+}
+export function clipLength(c: ExtraClip) {
+  return speedMap(c.end - c.start, c.speed).duration;
 }
 export function outputDuration(doc: Montage) {
   return (
     primaryDuration(doc) +
-    (doc.clips ?? []).reduce((sum, c) => sum + c.end - c.start, 0)
+    (doc.clips ?? []).reduce((sum, c) => sum + clipLength(c), 0)
   );
 }
-export function primaryToOutput(doc: Montage, sourceMs: number) {
+export function primaryElapsed(doc: Montage, sourceMs: number) {
   let total = 0;
   for (const part of sections(doc)) {
     total += Math.max(0, Math.min(sourceMs, part.end) - part.start);
@@ -59,8 +78,13 @@ export function primaryToOutput(doc: Montage, sourceMs: number) {
   }
   return total;
 }
+export function primaryToOutput(doc: Montage, sourceMs: number) {
+  return speedMap(clipDuration(doc), doc.speed).toOutput(
+    primaryElapsed(doc, sourceMs),
+  );
+}
 export function outputToPrimary(doc: Montage, time: number) {
-  let remaining = Math.max(0, time);
+  let remaining = speedMap(clipDuration(doc), doc.speed).toSource(time);
   const parts = sections(doc);
   for (const part of parts) {
     if (remaining < part.end - part.start) return part.start + remaining;
@@ -71,16 +95,15 @@ export function outputToPrimary(doc: Montage, time: number) {
 export function clipOffset(doc: Montage, index: number) {
   return (
     primaryDuration(doc) +
-    (doc.clips ?? [])
-      .slice(0, index)
-      .reduce((sum, c) => sum + c.end - c.start, 0)
+    (doc.clips ?? []).slice(0, index).reduce((sum, c) => sum + clipLength(c), 0)
   );
 }
 export function appendedAt(doc: Montage, time: number) {
   let offset = primaryDuration(doc);
   if (time < offset) return;
   for (const [index, clip] of (doc.clips ?? []).entries()) {
-    const end = offset + clip.end - clip.start;
+    const map = speedMap(clip.end - clip.start, clip.speed);
+    const end = offset + map.duration;
     const last = index === (doc.clips?.length ?? 0) - 1;
     if (time < end || (last && time === end)) {
       return {
@@ -88,7 +111,10 @@ export function appendedAt(doc: Montage, time: number) {
         clip,
         offset,
         last,
-        sourceMs: Math.min(clip.end - 1, clip.start + time - offset),
+        sourceMs: Math.min(
+          clip.end - 1,
+          clip.start + map.toSource(time - offset),
+        ),
       };
     }
     offset = end;
@@ -103,10 +129,30 @@ export function poseAt(
   time: number,
   duration: number,
 ): Pose {
-  const { x, y, rotation, scale, end } = transform;
-  if (!end) return { x, y, rotation, scale };
-  const t = Math.min(1, Math.max(0, time / Math.max(duration, 1)));
+  const percent = Math.max(
+    0,
+    Math.min(100, (time / Math.max(1, duration)) * 100),
+  );
+  let from: Pose = transform,
+    start = 0,
+    stop = 100,
+    end = transform.end;
+  for (const point of transform.points ?? []) {
+    if (percent < point.at) {
+      end = point;
+      stop = point.at;
+      break;
+    }
+    from = point;
+    start = point.at;
+  }
+  const { x, y, rotation, scale, opacity } = from;
+  end ??= from;
+  const t = (percent - start) / (stop - start);
   return {
+    ...(opacity !== undefined || end.opacity !== undefined
+      ? { opacity: (opacity ?? 1) + ((end.opacity ?? 1) - (opacity ?? 1)) * t }
+      : {}),
     x: x + (end.x - x) * t,
     y: y + (end.y - y) * t,
     rotation: rotation + (end.rotation - rotation) * t,

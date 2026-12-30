@@ -16,6 +16,7 @@ class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    Constant("supportsMotionSpeed") { true }
     Constant("supportsOutputTiming") { true }
     Constant("supportsImages") { true }
     AsyncFunction("startExport") { request: String ->

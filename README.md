@@ -77,7 +77,11 @@ Teks baru dimulai di posisi putar dan dapat melewati sambungan video. Pilih **Te
 
 ## Klip tambahan, PiP dan audio
 
-Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga dua video kecil (PiP) tanpa suara. Atur potongan, posisi, ukuran, rotasi dan gerak dari bingkai awal ke akhir.
+Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga dua video kecil (PiP) tanpa suara. Atur potongan, posisi, ukuran, rotasi dan opasitas.
+
+- Pilih video utama atau klip tambahan, lalu pilih **Kecepatan klip** dari 0,5× hingga 2×. **Kurva** mengatur kecepatan awal, tengah dan akhir dengan maksimal 16 langkah. Semua potongan video utama memakai satu kurva. Teks yang mengikuti sumber ikut berubah waktunya. Teks di timeline hasil, musik tambahan dan PiP tetap memakai waktu hasil.
+- Tekan **Tambah keyframe akhir**, lalu tentukan **Posisi titik baru** dan tekan **Tambah**. Pilih titik untuk mengatur posisi, skala, rotasi dan opasitas. Editor menghitung gerak secara linear di antara titik. Posisi titik memakai persentase durasi klip agar tetap mengikuti perubahan kecepatan.
+- Perbarui APK Android untuk mengekspor proyek dengan pengaturan baru.
 
 Di **Audio**, atur suara sumber dan tambahkan satu trek lokal. Geser waktu mulai trek, sesuaikan volume dan atur suara masuk atau keluar perlahan. Ekstraksi WAV dan tampilan gelombang suara memerlukan build Android Ngeklip.
 
@@ -98,7 +102,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
-| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP, gambar, audio, transisi pudar dan keyframe dasar | Beberapa trek musik dan tahap lanjutan di §6 |
+| Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP, gambar, audio, transisi pudar, kurva kecepatan dan keyframe multipoin | Beberapa trek musik dan tahap lanjutan di §6 |
 | AI | Belum tersedia | BYOK multi-provider, transkripsi dan rekomendasi momen opsional |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |

@@ -7,9 +7,11 @@ internal data class Keyframe(
   val x: Float = 0.5f,
   val y: Float = 0.5f,
   val scale: Float = 1f,
-  val rotation: Float = 0f
+  val rotation: Float = 0f,
+  val opacity: Float = 1f
 ) {
   init {
+    require(opacity in 0f..1f)
     require(x.isFinite() && y.isFinite() && scale.isFinite() && scale > 0 && rotation.isFinite())
   }
 
@@ -20,7 +22,8 @@ internal data class Keyframe(
       x + (end.x - x) * f,
       y + (end.y - y) * f,
       scale + (end.scale - scale) * f,
-      rotation + (end.rotation - rotation) * f
+      rotation + (end.rotation - rotation) * f,
+      opacity + (end.opacity - opacity) * f
     )
   }
 
@@ -57,4 +60,15 @@ internal data class OverlaySpan(val offset: Long, val source: ClipRange) {
   }
 
   fun isVisible(time: Long) = time >= offset && time - offset < source.duration
+}
+
+internal fun interpolatePoints(from: Keyframe, points: List<Pair<Int, Keyframe>>, to: Keyframe?, at: Float): Keyframe {
+  var previous = from
+  var start = 0
+  for ((stop, next) in points) {
+    if (at < stop) return previous.interpolate(next, (at - start) / (stop - start))
+    previous = next
+    start = stop
+  }
+  return previous.interpolate(to, (at - start) / (100 - start))
 }

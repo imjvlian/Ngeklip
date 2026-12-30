@@ -84,7 +84,9 @@ const picture = z
 export type Picture = z.infer<typeof picture>;
 
 const videoUri = z.union([z.literal(demo), localSource, source]);
+const rate = z.number().min(0.5).max(2);
 const pose = z.object({
+  opacity: z.number().min(0).max(1).optional(),
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
   rotation: z.number().min(-180).max(180),
@@ -93,8 +95,14 @@ const pose = z.object({
 const transform = pose.extend({
   crop: z.number().min(0).max(0.4),
   end: pose.optional(),
+  points: z
+    .array(pose.extend({ at: z.int().min(1).max(99) }))
+    .max(99)
+    .refine((rows) => rows.every((p, i) => !i || p.at > rows[i - 1].at))
+    .optional(),
 });
 const motion = {
+  speed: z.union([rate, z.tuple([rate, rate, rate])]).optional(),
   transform: transform.optional(),
   transition: z.enum(["fade", "none"]).optional(),
 };

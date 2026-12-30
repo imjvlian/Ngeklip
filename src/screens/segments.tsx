@@ -1,3 +1,4 @@
+import { primaryToOutput } from "../video-layers";
 import { ScrollView, Text, View } from "react-native";
 import { clock, type ProjectDocument } from "../clip";
 import { sections, splitAt, type Segment } from "../timeline";
@@ -68,7 +69,14 @@ export function SegmentControls({
               <Button
                 key={part.start}
                 active={current === i}
-                label={String(i + 1) + " · " + clock(part.end - part.start)}
+                label={
+                  String(i + 1) +
+                  " · " +
+                  clock(
+                    primaryToOutput(doc, part.end) -
+                      primaryToOutput(doc, part.start),
+                  )
+                }
                 onPress={() => seek(part.start)}
               />
             ))}
