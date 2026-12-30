@@ -10,15 +10,23 @@ type Actions = {
   create: () => void;
   gallery: () => void;
   ai: () => void;
+  youtube: () => void;
   link: () => void;
 };
 
-export function HomeHeader({ disabled, create, gallery, ai, link }: Actions) {
+export function HomeHeader({
+  disabled,
+  create,
+  gallery,
+  ai,
+  youtube,
+  link,
+}: Actions) {
   const { s, colors } = useAppearance();
   const shortcuts = [
     ["Galeri", "images", gallery],
     ["Tautan", "link", link],
-    ["YouTube", "logo-youtube", null],
+    ["YouTube", "logo-youtube", youtube],
     ["Klip AI", "sparkles", ai],
   ] as const;
   return (
@@ -87,11 +95,11 @@ export function HomeHeader({ disabled, create, gallery, ai, link }: Actions) {
         {shortcuts.map(([label, icon, action]) => (
           <Pressable
             key={label}
-            disabled={disabled || !action}
-            onPress={action ?? undefined}
+            disabled={disabled}
+            onPress={action}
             accessibilityRole="button"
-            accessibilityState={{ disabled: disabled || !action }}
-            accessibilityLabel={action ? label : label + ", segera hadir"}
+            accessibilityState={{ disabled: disabled }}
+            accessibilityLabel={label}
             style={({ pressed }) => ({
               alignItems: "center",
               flex: 1,
@@ -99,29 +107,12 @@ export function HomeHeader({ disabled, create, gallery, ai, link }: Actions) {
               opacity: pressed ? 0.65 : 1,
             })}
           >
-            <View
-              style={[
-                styles.shortcut,
-                { backgroundColor: action ? colors.button : colors.card },
-              ]}
-            >
-              <Ionicons
-                name={icon}
-                size={24}
-                color={action ? colors.accent : colors.muted}
-              />
+            <View style={[styles.shortcut, { backgroundColor: colors.button }]}>
+              <Ionicons name={icon} size={24} color={colors.accent} />
             </View>
-            <Text
-              style={[
-                s.label,
-                { fontSize: 13, color: action ? colors.text : colors.muted },
-              ]}
-            >
+            <Text style={[s.label, { fontSize: 13, color: colors.text }]}>
               {label}
             </Text>
-            {!action && (
-              <Text style={{ color: colors.muted, fontSize: 11 }}>Segera</Text>
-            )}
           </Pressable>
         ))}
       </View>

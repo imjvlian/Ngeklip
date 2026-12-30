@@ -1,3 +1,5 @@
+import { YouTubeSource } from "./youtube-source";
+import type { LocalSelection } from "../vod";
 import {
   Modal,
   Pressable,
@@ -11,7 +13,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Button, useAppearance } from "./ui";
 
 type Props = {
-  screen: "create" | "link";
+  screen: "create" | "link" | "youtube";
+  youtube: () => void;
+  importSelection: (selection: LocalSelection) => void;
   close: () => void;
   gallery: () => void;
   link: () => void;
@@ -25,6 +29,8 @@ type Props = {
 
 export default function SourceSheet({
   screen,
+  youtube,
+  importSelection,
   close,
   gallery,
   link,
@@ -73,7 +79,11 @@ export default function SourceSheet({
         >
           <View style={s.row}>
             <Text style={[s.title, { flex: 1, fontSize: 22 }]}>
-              {screen === "create" ? "Proyek Baru" : "Tautan MP4"}
+              {screen === "create"
+                ? "Proyek Baru"
+                : screen === "youtube"
+                  ? "YouTube VOD"
+                  : "Tautan MP4"}
             </Text>
             <Pressable
               accessibilityLabel="Tutup"
@@ -84,7 +94,21 @@ export default function SourceSheet({
               <Ionicons name="close" size={24} color={colors.text} />
             </Pressable>
           </View>
-          {screen === "create" ? (
+          {screen === "youtube" ? (
+            <>
+              <YouTubeSource
+                initialUrl={url}
+                busy={busy}
+                pick={importSelection}
+                gallery={gallery}
+              />
+              {!!error && (
+                <Text accessibilityRole="alert" style={s.error}>
+                  {error}
+                </Text>
+              )}
+            </>
+          ) : screen === "create" ? (
             <>
               <Button
                 active
@@ -97,6 +121,12 @@ export default function SourceSheet({
                 Ngeklip menyimpan salinan video di perangkat. Video asli tetap
                 di galeri.
               </Text>
+              <Button
+                icon="logo-youtube"
+                label="Tautan YouTube VOD"
+                onPress={youtube}
+                disabled={busy}
+              />
               <Button
                 icon="link"
                 label="Masukkan tautan MP4"

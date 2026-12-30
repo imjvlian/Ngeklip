@@ -40,6 +40,7 @@ export default function Library({
     open,
     playDemo,
     importVideo,
+    importSelection,
     importAI,
     busy,
     error,
@@ -115,6 +116,7 @@ export default function Library({
           contentContainerStyle={s.body}
         >
           <HomeHeader
+            youtube={() => showSheet("youtube")}
             disabled={!!busy}
             create={() => showSheet("create")}
             gallery={importVideo}
@@ -156,6 +158,8 @@ export default function Library({
       )}
       {sheet && (
         <SourceSheet
+          youtube={() => showSheet("youtube")}
+          importSelection={importSelection}
           screen={sheet}
           close={closeSheet}
           gallery={importVideo}

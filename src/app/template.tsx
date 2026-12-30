@@ -78,6 +78,7 @@ function Detail({ item }: { item: Preset }) {
     open,
     playDemo,
     importVideo,
+    importSelection,
     busy,
     error,
     sheet,
@@ -259,6 +260,8 @@ function Detail({ item }: { item: Preset }) {
       </ScrollView>
       {sheet && (
         <SourceSheet
+          youtube={() => showSheet("youtube")}
+          importSelection={importSelection}
           screen={sheet}
           close={closeSheet}
           gallery={importVideo}

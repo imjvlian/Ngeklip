@@ -1,3 +1,4 @@
+import type { LocalSelection } from "./vod";
 import type { CaptionStyle } from "./presets";
 import { createStore } from "zustand/vanilla";
 import type { ProjectDocument } from "./clip";
@@ -9,6 +10,7 @@ export type Project = {
   data: ProjectDocument;
 };
 export type Session = {
+  selection?: LocalSelection;
   startInAI?: boolean;
   uri: string;
   preset?: CaptionStyle;

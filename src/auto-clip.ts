@@ -130,6 +130,7 @@ export function projectFromMoment(doc: ProjectDocument, item: Moment) {
     ...doc,
     ...first,
     clips,
+    vod: keepsPrimary ? doc.vod : undefined,
     fileName: keepsPrimary ? doc.fileName : undefined,
     transcript: undefined,
     subtitles: undefined,

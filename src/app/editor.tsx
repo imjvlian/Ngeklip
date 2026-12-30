@@ -23,6 +23,7 @@ export default function EditorRoute() {
     <SafeAreaView style={s.page}>
       <Editor
         uri={session.uri}
+        selection={session.selection}
         startInAI={session.startInAI}
         preset={session.preset}
         fileName={session.fileName}

@@ -20,7 +20,7 @@ export function playbackSource(uri: string) {
 }
 
 export class GalleryError extends Error {}
-export async function pickVideo() {
+export async function pickVideo(requiredEndMs?: number) {
   const result = await launchImageLibraryAsync({
     mediaTypes: ["videos"],
     allowsEditing: false,
@@ -36,6 +36,17 @@ export async function pickVideo() {
     throw new GalleryError(
       "Salinan video tidak tersedia. Pilih ulang dari galeri.",
     );
+  if (
+    requiredEndMs !== undefined &&
+    asset.duration &&
+    asset.duration > 0 &&
+    requiredEndMs > Math.ceil(asset.duration)
+  ) {
+    temporary.delete();
+    throw new GalleryError(
+      "Rentang melebihi durasi MP4 yang dipilih. Perpendek waktu akhir atau pilih file lengkap.",
+    );
+  }
   const size = temporary.size;
   if (size < 16)
     throw new GalleryError("Video kosong atau rusak. Pilih video lain.");

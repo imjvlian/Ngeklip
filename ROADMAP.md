@@ -40,7 +40,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Uji thumbnail impor baru dan duplikat setelah aplikasi ditutup dan dibuka ulang.
 - [ ] Tambahkan Supporter dan status antrean saat layanan terkait siap.
 - [x] Hubungkan Klip AI ke pemilih MP4 dan panel AI editor.
-- [ ] Hubungkan YouTube sesuai §21.
+- [x] Hubungkan pintasan YouTube ke pemeriksaan metadata dan pilihan rentang MP4 lokal (§21A).
 
 ### Proyek
 
@@ -332,8 +332,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Integrasi YouTube VOD · §21
 
-- [ ] Buat parser URL, adapter penyedia, metadata yang diizinkan, pemilih rentang dan tes dengan penyedia simulasi.
-- [ ] Minta pengguna memilih waktu sebelum pengambilan media. Jelaskan jika sumber atau kemampuan penyedia tidak tersedia.
+- [x] Buat parser URL, adapter penyedia, metadata yang diizinkan, pemilih rentang dan tes dengan penyedia simulasi.
+- [x] Minta pengguna memilih waktu sebelum pengambilan media. Jelaskan jika sumber atau kemampuan penyedia tidak tersedia.
+- [x] Simpan ID dan tautan standar di proyek lokal. Uji OPPO CPH2387 dengan metadata publik YouTube, lalu gunakan dua rentang Senja lokal untuk memeriksa editor dan SQLite sementara (3,00 detik).
+- [ ] Siapkan otorisasi sisi server dan pemeriksaan kapabilitas yang terikat video, pengguna, pekerjaan dan rentang.
 - [ ] Aktifkan pengambilan di produksi hanya setelah izin terdokumentasi dan verifikasi teknis. Fitur dinonaktifkan secara default.
 - [ ] Ambil rentang yang disetujui beserta dependensi dekode, potong ke waktu pilihan dan teruskan ke editor serta renderer yang sama.
 - [ ] Simpan kredensial penyedia di server. Uji kuota, batas permintaan, masa berlaku dan pembersihan otomatis setelah kegagalan.

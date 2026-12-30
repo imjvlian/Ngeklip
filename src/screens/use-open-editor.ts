@@ -1,3 +1,4 @@
+import { resolveYouTube, type LocalSelection } from "../vod";
 import { router, useNavigation } from "expo-router";
 import { fetch } from "expo/fetch";
 import { requireOptionalNativeModule } from "expo";
@@ -27,21 +28,23 @@ export function useOpenEditor(preset?: CaptionStyle) {
     editorSession.setState({ current: { ...session, preset } });
     router.push("/editor");
   }
-  const [sheet, setSheet] = useState<"create" | "link" | null>(null);
+  const [sheet, setSheet] = useState<"create" | "link" | "youtube" | null>(
+    null,
+  );
 
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<"gallery" | "link" | null>(null);
   const [error, setError] = useState("");
 
-  async function importVideo(startInAI = false) {
+  async function importVideo(startInAI = false, selection?: LocalSelection) {
     if (busy) return;
     Keyboard.dismiss();
     setError("");
-    setSheet(null);
+    if (sheet !== "youtube") setSheet(null);
     setBusy("gallery");
     try {
-      const video = await pickVideo();
-      if (video) launchEditor({ ...video, startInAI });
+      const video = await pickVideo(selection?.ranges.at(-1)?.endMs);
+      if (video) launchEditor({ ...video, startInAI, selection });
     } catch (err) {
       setError(
         err instanceof GalleryError
@@ -65,6 +68,16 @@ export function useOpenEditor(preset?: CaptionStyle) {
         );
       return launchEditor({ uri: project.data.uri, project });
     }
+    if (!project) {
+      try {
+        const ref = resolveYouTube(url);
+        setUrl(ref.canonicalUrl);
+        setSheet("youtube");
+        return;
+      } catch {
+        /* direct MP4 below */
+      }
+    }
     const value = source.safeParse(project?.data.uri ?? url);
     if (!value.success)
       return setError("Masukkan tautan HTTPS langsung ke video MP4.");
@@ -81,8 +94,9 @@ export function useOpenEditor(preset?: CaptionStyle) {
     }
   }
 
-  function showSheet(screen: "create" | "link") {
+  function showSheet(screen: "create" | "link" | "youtube") {
     setError("");
+    if (screen === "youtube" || sheet === "youtube") setUrl("");
     setSheet(screen);
   }
   function playDemo() {
@@ -92,6 +106,7 @@ export function useOpenEditor(preset?: CaptionStyle) {
 
   function closeSheet() {
     if (!busy) {
+      if (sheet === "youtube") setUrl("");
       setError("");
       setSheet(null);
     }
@@ -101,6 +116,8 @@ export function useOpenEditor(preset?: CaptionStyle) {
     playDemo,
     importVideo: () => importVideo(),
     importAI: () => importVideo(true),
+    importSelection: (selection: LocalSelection) =>
+      importVideo(false, selection),
     busy,
     error,
     sheet,

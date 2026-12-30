@@ -1,3 +1,4 @@
+import { localTrim, type LocalSelection } from "../vod";
 import { TranscriptPanel } from "./transcript-panel";
 import { ColorPanel } from "./color-panel";
 import { ColorVideo } from "./color-video";
@@ -80,6 +81,7 @@ import { localFile, playbackSource } from "../gallery";
 import { Button, useAppearance } from "./ui";
 
 type Props = {
+  selection?: LocalSelection;
   startInAI?: boolean;
   preset?: CaptionStyle;
   uri: string;
@@ -90,6 +92,7 @@ type Props = {
 };
 
 export default function Editor({
+  selection,
   startInAI,
   preset,
   uri,
@@ -326,7 +329,19 @@ export default function Editor({
         .filter(Boolean)
         .join(" · "),
     );
-    const start = original && original.start < duration ? original.start : 0;
+    let trim;
+    try {
+      trim = selection ? localTrim(selection, duration) : undefined;
+    } catch {
+      return setError(
+        "Rentang melebihi durasi file lokal (" +
+          clock(duration) +
+          "). Kembali dan pilih rentang yang lebih pendek atau file lengkap.",
+      );
+    }
+    const start =
+      trim?.start ??
+      (original && original.start < duration ? original.start : 0);
     dispatch({
       type: "load",
       doc: {
@@ -337,6 +352,7 @@ export default function Editor({
           start,
           end: Math.min(original?.end ?? duration, duration),
         }),
+        ...trim,
         layers: doc.layers?.map((l) =>
           l.timing === "output"
             ? l
@@ -349,7 +365,7 @@ export default function Editor({
       },
     });
     player.currentTime = start / 1000;
-    setDirty(false);
+    setDirty(!!trim);
     setReady(true);
   });
   useEventListener(player, "timeUpdate", (e) => {

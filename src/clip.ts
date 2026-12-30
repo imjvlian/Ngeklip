@@ -1,3 +1,4 @@
+import { vodReference } from "./vod.ts";
 import { transcriptSchema } from "./transcript.ts";
 import { cameraSchema } from "./camera.ts";
 import { pipFields } from "./pip-style.ts";
@@ -138,6 +139,7 @@ export const projectSchema = z
     uri: videoUri,
     images: z.array(picture).max(6).optional(),
     audio: audioSchema.optional(),
+    vod: vodReference.optional(),
     transcript: transcriptSchema.optional(),
     subtitles: z
       .object({

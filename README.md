@@ -176,6 +176,14 @@ Transkrip panjang dibagi menjadi beberapa permintaan. Setiap bagian dinilai terp
 
 Durasi dapat bergeser beberapa milidetik karena pembulatan waktu sumber. Posisi keyframe dibulatkan ke persen terdekat. Transisi dan efek audio di tepi klip mengikuti batas baru. **Ubah kurva** mengubah kurva hasil potongan menjadi tiga titik yang dapat diatur lagi.
 
+### YouTube VOD dan MP4 lokal
+
+Buka **Beranda → YouTube** atau **Proyek Baru → Tautan YouTube VOD**. Tempel tautan HTTPS satu video, lalu ketuk **Periksa tautan**. Ngeklip membaca judul, kanal dan gambar pratinjau bila tersedia melalui [oEmbed YouTube](https://oembed.com/providers.json). Hanya URL standar dengan ID video yang digunakan untuk pemeriksaan. Parameter berbagi dan waktu pada tautan tidak menentukan potongan.
+
+Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya `00:12.500`. Tambahkan hingga 64 rentang berurutan tanpa tumpang tindih. Pilih **Terapkan rentang ke MP4 galeri** jika memiliki salinan lengkap yang boleh diedit dengan acuan waktu yang sama. Pastikan file cocok dengan tautan. Aplikasi memeriksa durasi file dan menggabungkan rentang di editor. Referensi YouTube disimpan bersama proyek lokal. Impor biasa dari galeri tetap tersedia saat metadata tidak dapat dimuat.
+
+Pengambilan audio atau video dari YouTube tetap dinonaktifkan. Tahap berikutnya memerlukan penyedia resmi, izin terdokumentasi, verifikasi di server, serta pengelolaan kuota dan penghapusan media sementara sesuai §21.
+
 ## Ekspor ke galeri
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
@@ -197,7 +205,7 @@ Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal memin
 | AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
-| YouTube VOD | Integrasi terencana | Adapter dan pengambilan selektif sesuai izin penyedia serta syarat rilis §21 |
+| YouTube VOD | Metadata oEmbed, pilihan rentang dan editor dengan salinan MP4 lokal | Otorisasi server dan pengambilan selektif sesuai syarat rilis §21 |
 
 ## Pengembangan
 
