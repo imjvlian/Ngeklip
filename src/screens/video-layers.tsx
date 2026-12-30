@@ -1,3 +1,4 @@
+import type { Section } from "../editor-groups";
 import {
   masks,
   blends,
@@ -391,6 +392,7 @@ async function readDuration(uri: string) {
 }
 
 type Props = {
+  section: Section;
   selection: Target;
   setSelection: (t: Target) => void;
   doc: Montage;
@@ -600,6 +602,7 @@ function CutoutControls({
 }
 
 export function VideoLayers({
+  section,
   selection,
   setSelection,
   doc,
@@ -837,7 +840,9 @@ export function VideoLayers({
 
   return (
     <>
-      <Text style={s.label}>Susunan video · {clock(total)}</Text>
+      <Text style={s.label}>
+        {section} · {clock(total)}
+      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -865,379 +870,442 @@ export function VideoLayers({
           />
         ))}
       </ScrollView>
-      <View style={[s.row, styles.wrap]}>
-        <Button
-          label={busy ? "Membaca video…" : "Tambah klip"}
-          icon="add-outline"
-          disabled={busy || clips.length >= 12}
-          onPress={addClip}
-        />
-        {!overlay && (
-          <Button
-            label="Salin ke PiP"
-            icon="copy-outline"
-            disabled={pip.length >= 2 || busy}
-            onPress={duplicate}
-          />
-        )}
-      </View>
+      {section === "Susun" && (
+        <>
+          <View style={[s.row, styles.wrap]}>
+            <Button
+              label={busy ? "Membaca video…" : "Tambah klip"}
+              icon="add-outline"
+              disabled={busy || clips.length >= 12}
+              onPress={addClip}
+            />
+            {!overlay && (
+              <Button
+                label="Salin ke PiP"
+                icon="copy-outline"
+                disabled={pip.length >= 2 || busy}
+                onPress={duplicate}
+              />
+            )}
+          </View>
+        </>
+      )}
       {!!error && (
         <Text style={s.error} accessibilityRole="alert">
           {error}
         </Text>
       )}
-      <Text style={s.hint}>
-        {overlay
-          ? "PiP " + (index + 1) + " · Video di atas klip lain, tanpa suara."
-          : "Klip " +
-            (clip ? index + 2 : 1) +
-            " · " +
-            clock(duration) +
-            " · " +
-            (clip
-              ? "Diputar setelah klip sebelumnya."
-              : "Klip utama selalu diputar pertama.")}
-      </Text>
-      {group !== "primary" && (
-        <View style={[s.row, styles.wrap]}>
-          <Button
-            label={overlay ? "Turunkan" : "Ke kiri"}
-            disabled={index === 0}
-            onPress={() => move(-1)}
-          />
-          <Button
-            label={overlay ? "Naikkan" : "Ke kanan"}
-            disabled={index === count - 1}
-            onPress={() => move(1)}
-          />
-          <Button label="Hapus" icon="trash-outline" onPress={remove} />
-        </View>
-      )}
-      {!overlay && (
-        <MotionControls
-          key={group + index + (clip ?? doc).uri}
-          source={clip ?? doc}
-          pause={() => onSeek?.(offset)}
-          apply={(camera) => editVideo({ camera })}
-        />
-      )}
-      {clip && (
+      {section === "Susun" && (
         <>
-          <Adjust
-            title="Awal klip"
-            value={clip.start}
-            step={100}
-            min={0}
-            max={clip.end - 1}
-            show={clock}
-            apply={(start) => trimExtra(start, clip.end)}
-          />
-          <Adjust
-            title="Akhir klip"
-            value={clip.end}
-            step={100}
-            min={clip.start + 1}
-            max={clip.duration}
-            show={clock}
-            apply={(end) => trimExtra(clip.start, end)}
-          />
+          <Text style={s.hint}>
+            {overlay
+              ? "PiP " +
+                (index + 1) +
+                " · Video di atas klip lain, tanpa suara."
+              : "Klip " +
+                (clip ? index + 2 : 1) +
+                " · " +
+                clock(duration) +
+                " · " +
+                (clip
+                  ? "Diputar setelah klip sebelumnya."
+                  : "Klip utama selalu diputar pertama.")}
+          </Text>
+          {group !== "primary" && (
+            <View style={[s.row, styles.wrap]}>
+              <Button
+                label={overlay ? "Turunkan" : "Ke kiri"}
+                disabled={index === 0}
+                onPress={() => move(-1)}
+              />
+              <Button
+                label={overlay ? "Naikkan" : "Ke kanan"}
+                disabled={index === count - 1}
+                onPress={() => move(1)}
+              />
+              <Button label="Hapus" icon="trash-outline" onPress={remove} />
+            </View>
+          )}
         </>
       )}
-      {!overlay && (
+      {section === "Kamera" && (
         <>
-          <Text style={s.label}>Kecepatan klip</Text>
-          <View style={[s.row, styles.wrap]}>
-            {[0.5, 0.75, 1, 1.5, 2].map((n) => (
-              <Button
-                key={n}
-                label={n + "×"}
-                active={speed === n}
-                onPress={() => setSpeed(n)}
-              />
-            ))}
-            <Button
-              label={
-                typeof speed === "object" && !Array.isArray(speed)
-                  ? "Ubah kurva"
-                  : "Kurva"
-              }
-              active={typeof speed === "object"}
-              onPress={() => {
-                if (typeof speed === "number") setSpeed([speed, 0.5, 2]);
-                else if (!Array.isArray(speed)) {
-                  const map = speedMap(
-                    clip ? clip.end - clip.start : clipDuration(doc),
-                    speed,
-                  );
-                  setSpeed(
-                    [0, 0.5, 1].map(
-                      (t) => map.stepAt(map.toSource(t * map.duration)).rate,
-                    ) as [number, number, number],
-                  );
-                }
-              }}
+          {!overlay && (
+            <MotionControls
+              key={group + index + (clip ?? doc).uri}
+              source={clip ?? doc}
+              pause={() => onSeek?.(offset)}
+              apply={(camera) => editVideo({ camera })}
             />
-          </View>
-          {Array.isArray(speed) &&
-            speed.map((value, i) => (
+          )}
+        </>
+      )}
+      {section === "Susun" && (
+        <>
+          {clip && (
+            <>
               <Adjust
-                key={i}
-                title={["Awal", "Tengah", "Akhir"][i]}
-                min={0.5}
-                max={2}
-                step={0.25}
-                value={value}
-                show={(v) => v + "×"}
-                apply={(v) => {
-                  const next: [number, number, number] = [
-                    speed[0],
-                    speed[1],
-                    speed[2],
-                  ];
-                  next[i] = v;
-                  setSpeed(next);
-                }}
+                title="Awal klip"
+                value={clip.start}
+                step={100}
+                min={0}
+                max={clip.end - 1}
+                show={clock}
+                apply={(start) => trimExtra(start, clip.end)}
               />
-            ))}
+              <Adjust
+                title="Akhir klip"
+                value={clip.end}
+                step={100}
+                min={clip.start + 1}
+                max={clip.duration}
+                show={clock}
+                apply={(end) => trimExtra(clip.start, end)}
+              />
+            </>
+          )}
+        </>
+      )}
+      {section === "Kecepatan" && (
+        <>
+          {!overlay && (
+            <>
+              <Text style={s.label}>Kecepatan klip</Text>
+              <View style={[s.row, styles.wrap]}>
+                {[0.5, 0.75, 1, 1.5, 2].map((n) => (
+                  <Button
+                    key={n}
+                    label={n + "×"}
+                    active={speed === n}
+                    onPress={() => setSpeed(n)}
+                  />
+                ))}
+                <Button
+                  label={
+                    typeof speed === "object" && !Array.isArray(speed)
+                      ? "Ubah kurva"
+                      : "Kurva"
+                  }
+                  active={typeof speed === "object"}
+                  onPress={() => {
+                    if (typeof speed === "number") setSpeed([speed, 0.5, 2]);
+                    else if (!Array.isArray(speed)) {
+                      const map = speedMap(
+                        clip ? clip.end - clip.start : clipDuration(doc),
+                        speed,
+                      );
+                      setSpeed(
+                        [0, 0.5, 1].map(
+                          (t) =>
+                            map.stepAt(map.toSource(t * map.duration)).rate,
+                        ) as [number, number, number],
+                      );
+                    }
+                  }}
+                />
+              </View>
+              {Array.isArray(speed) &&
+                speed.map((value, i) => (
+                  <Adjust
+                    key={i}
+                    title={["Awal", "Tengah", "Akhir"][i]}
+                    min={0.5}
+                    max={2}
+                    step={0.25}
+                    value={value}
+                    show={(v) => v + "×"}
+                    apply={(v) => {
+                      const next: [number, number, number] = [
+                        speed[0],
+                        speed[1],
+                        speed[2],
+                      ];
+                      next[i] = v;
+                      setSpeed(next);
+                    }}
+                  />
+                ))}
+            </>
+          )}
         </>
       )}
       {overlay ? (
         <>
-          <CutoutControls
-            key={index + ":" + overlay.uri}
-            value={overlay.cutout}
-            apply={(cutout) => editPip({ cutout })}
-          />
-          <Text style={s.label}>Masker PiP</Text>
-          <View style={[s.row, styles.wrap]}>
-            {masks.map((mask, i) => (
-              <Button
-                key={mask}
-                label={["Tanpa", "Lingkaran", "Persegi", "Oval"][i]}
-                active={(overlay.mask ?? "none") === mask}
-                onPress={() => editPip({ mask })}
+          {section === "Latar" && (
+            <>
+              <CutoutControls
+                key={index + ":" + overlay.uri}
+                value={overlay.cutout}
+                apply={(cutout) => editPip({ cutout })}
               />
-            ))}
-          </View>
-          {overlay.mask && overlay.mask !== "none" && (
-            <Adjust
-              title="Ukuran masker"
-              min={0.2}
-              max={1}
-              step={0.05}
-              value={overlay.maskSize ?? 1}
-              apply={(maskSize) => editPip({ maskSize })}
-            />
+            </>
           )}
-          <Text style={s.label}>Blend mode</Text>
-          <View style={[s.row, styles.wrap]}>
-            {blends.map((blend) => (
+          {section === "Masker" && (
+            <>
+              <Text style={s.label}>Masker PiP</Text>
+              <View style={[s.row, styles.wrap]}>
+                {masks.map((mask, i) => (
+                  <Button
+                    key={mask}
+                    label={["Tanpa", "Lingkaran", "Persegi", "Oval"][i]}
+                    active={(overlay.mask ?? "none") === mask}
+                    onPress={() => editPip({ mask })}
+                  />
+                ))}
+              </View>
+              {overlay.mask && overlay.mask !== "none" && (
+                <Adjust
+                  title="Ukuran masker"
+                  min={0.2}
+                  max={1}
+                  step={0.05}
+                  value={overlay.maskSize ?? 1}
+                  apply={(maskSize) => editPip({ maskSize })}
+                />
+              )}
+              <Text style={s.label}>Blend mode</Text>
+              <View style={[s.row, styles.wrap]}>
+                {blends.map((blend) => (
+                  <Button
+                    key={blend}
+                    label={blend[0].toUpperCase() + blend.slice(1)}
+                    active={(overlay.blend ?? "normal") === blend}
+                    onPress={() => editPip({ blend })}
+                  />
+                ))}
+              </View>
+              {Platform.OS === "android" &&
+                Platform.Version < 29 &&
+                overlay.blend &&
+                overlay.blend !== "normal" && (
+                  <Text style={s.hint}>
+                    Pratinjau blend mode memerlukan Android 10 atau lebih baru.
+                    Efek tetap diterapkan saat ekspor.
+                  </Text>
+                )}
               <Button
-                key={blend}
-                label={blend[0].toUpperCase() + blend.slice(1)}
-                active={(overlay.blend ?? "normal") === blend}
-                onPress={() => editPip({ blend })}
+                label="Atur ulang masker dan blend"
+                icon="refresh-outline"
+                onPress={() =>
+                  editPip({
+                    mask: undefined,
+                    maskSize: undefined,
+                    blend: undefined,
+                  })
+                }
               />
-            ))}
-          </View>
-          {Platform.OS === "android" &&
-            Platform.Version < 29 &&
-            overlay.blend &&
-            overlay.blend !== "normal" && (
-              <Text style={s.hint}>
-                Pratinjau blend mode memerlukan Android 10 atau lebih baru. Efek
-                tetap diterapkan saat ekspor.
-              </Text>
-            )}
-          <Button
-            label="Atur ulang masker dan blend"
-            icon="refresh-outline"
-            onPress={() =>
-              editPip({
-                mask: undefined,
-                maskSize: undefined,
-                blend: undefined,
-              })
-            }
-          />
-          <Adjust
-            title="Mulai PiP"
-            value={overlay.offset}
-            step={500}
-            min={0}
-            max={Math.max(0, total - 1)}
-            show={clock}
-            apply={(offset) => {
-              change({
-                pip: pip.map((p, i) => (i === index ? { ...p, offset } : p)),
-              });
-              onSeek?.(offset);
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <View style={[s.row, styles.wrap]}>
-            <Button
-              label="Isi layar"
-              active={(clip ?? doc).fit === "cover"}
-              onPress={() => editVideo({ fit: "cover" })}
-            />
-            <Button
-              label="Pas di layar"
-              active={(clip ?? doc).fit === "contain"}
-              onPress={() => editVideo({ fit: "contain" })}
-            />
-          </View>
-          <Button
-            label={fade ? "Transisi · Pudar ke hitam" : "Transisi · Tanpa efek"}
-            active={fade}
-            onPress={() => editVideo({ transition: fade ? "none" : "fade" })}
-          />
-        </>
-      )}
-      <Text style={s.label}>Posisi dan gerak</Text>
-      {transform.end ? (
-        <>
-          <Text style={s.label}>Keyframe · {at}%</Text>
-          <View style={[s.row, styles.wrap]}>
-            {[0, ...points.map((p) => p.at), 100].map((n) => (
-              <Button
-                key={n}
-                label={n === 0 ? "Awal" : n === 100 ? "Akhir" : n + "%"}
-                active={at === n}
-                onPress={() => showPose(n)}
-              />
-            ))}
-          </View>
-          <Adjust
-            title="Posisi titik baru"
-            min={1}
-            max={99}
-            value={cursor}
-            step={1}
-            show={(v) => v + "% · " + clock(Math.round((v * duration) / 100))}
-            apply={(v) => {
-              setCursor(v);
-              onSeek?.(
-                offset +
-                  Math.min(duration - 1, Math.round((duration * v) / 100)),
-              );
-            }}
-          />
-          <View style={[s.row, styles.wrap]}>
-            <Button
-              label={"Tambah " + cursor + "%"}
-              disabled={points.some((p) => p.at === cursor)}
-              onPress={() => {
-                const next = { ...poseAt(transform, cursor, 100), at: cursor };
-                editVideo({
-                  transform: {
-                    ...transform,
-                    points: [...points, next].sort((a, b) => a.at - b.at),
-                  },
-                });
-                showPose(cursor);
-              }}
-            />
-            {point && (
-              <Button
-                label={"Hapus " + point.at + "%"}
-                onPress={() => {
-                  editVideo({
-                    transform: {
-                      ...transform,
-                      points: points.filter((p) => p !== point),
-                    },
+            </>
+          )}
+          {section === "Susun" && (
+            <>
+              <Adjust
+                title="Mulai PiP"
+                value={overlay.offset}
+                step={500}
+                min={0}
+                max={Math.max(0, total - 1)}
+                show={clock}
+                apply={(offset) => {
+                  change({
+                    pip: pip.map((p, i) =>
+                      i === index ? { ...p, offset } : p,
+                    ),
                   });
-                  showPose(0);
+                  onSeek?.(offset);
                 }}
               />
-            )}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {section === "Bingkai" && (
+            <>
+              <View style={[s.row, styles.wrap]}>
+                <Button
+                  label="Isi layar"
+                  active={(clip ?? doc).fit === "cover"}
+                  onPress={() => editVideo({ fit: "cover" })}
+                />
+                <Button
+                  label="Pas di layar"
+                  active={(clip ?? doc).fit === "contain"}
+                  onPress={() => editVideo({ fit: "contain" })}
+                />
+              </View>
+            </>
+          )}
+          {section === "Susun" && (
+            <>
+              <Button
+                label={
+                  fade ? "Transisi · Pudar ke hitam" : "Transisi · Tanpa efek"
+                }
+                active={fade}
+                onPress={() =>
+                  editVideo({ transition: fade ? "none" : "fade" })
+                }
+              />
+            </>
+          )}
+        </>
+      )}
+      {section === "Bingkai" && (
+        <>
+          <Text style={s.label}>Posisi dan gerak</Text>
+          {transform.end ? (
+            <>
+              <Text style={s.label}>Keyframe · {at}%</Text>
+              <View style={[s.row, styles.wrap]}>
+                {[0, ...points.map((p) => p.at), 100].map((n) => (
+                  <Button
+                    key={n}
+                    label={n === 0 ? "Awal" : n === 100 ? "Akhir" : n + "%"}
+                    active={at === n}
+                    onPress={() => showPose(n)}
+                  />
+                ))}
+              </View>
+              <Adjust
+                title="Posisi titik baru"
+                min={1}
+                max={99}
+                value={cursor}
+                step={1}
+                show={(v) =>
+                  v + "% · " + clock(Math.round((v * duration) / 100))
+                }
+                apply={(v) => {
+                  setCursor(v);
+                  onSeek?.(
+                    offset +
+                      Math.min(duration - 1, Math.round((duration * v) / 100)),
+                  );
+                }}
+              />
+              <View style={[s.row, styles.wrap]}>
+                <Button
+                  label={"Tambah " + cursor + "%"}
+                  disabled={points.some((p) => p.at === cursor)}
+                  onPress={() => {
+                    const next = {
+                      ...poseAt(transform, cursor, 100),
+                      at: cursor,
+                    };
+                    editVideo({
+                      transform: {
+                        ...transform,
+                        points: [...points, next].sort((a, b) => a.at - b.at),
+                      },
+                    });
+                    showPose(cursor);
+                  }}
+                />
+                {point && (
+                  <Button
+                    label={"Hapus " + point.at + "%"}
+                    onPress={() => {
+                      editVideo({
+                        transform: {
+                          ...transform,
+                          points: points.filter((p) => p !== point),
+                        },
+                      });
+                      showPose(0);
+                    }}
+                  />
+                )}
+                <Button
+                  label="Hapus gerak"
+                  onPress={() => {
+                    editVideo({
+                      transform: {
+                        ...transform,
+                        end: undefined,
+                        points: undefined,
+                      },
+                    });
+                    showPose(0);
+                  }}
+                />
+              </View>
+            </>
+          ) : (
             <Button
-              label="Hapus gerak"
+              label="Tambah keyframe akhir"
+              icon="diamond-outline"
               onPress={() => {
                 editVideo({
                   transform: {
                     ...transform,
-                    end: undefined,
-                    points: undefined,
+                    end: poseAt(transform, 0, duration),
                   },
                 });
-                showPose(0);
+                showPose(100);
               }}
             />
-          </View>
+          )}
+          <Adjust
+            title="Opasitas"
+            value={pose.opacity ?? 1}
+            min={0}
+            max={1}
+            step={0.05}
+            apply={(opacity) => updatePose({ opacity })}
+          />
+          <Adjust
+            title="Horizontal"
+            value={pose.x}
+            min={0}
+            max={1}
+            step={0.05}
+            apply={(x) => updatePose({ x })}
+          />
+          <Adjust
+            title="Vertikal"
+            value={pose.y}
+            min={0}
+            max={1}
+            step={0.05}
+            apply={(y) => updatePose({ y })}
+          />
+          <Adjust
+            title="Skala"
+            value={pose.scale}
+            min={0.1}
+            max={4}
+            step={0.1}
+            apply={(scale) => updatePose({ scale })}
+          />
+          <Adjust
+            title="Rotasi"
+            value={pose.rotation}
+            min={-180}
+            max={180}
+            step={15}
+            show={(n) => n + "°"}
+            apply={(rotation) => updatePose({ rotation })}
+          />
+          <Adjust
+            title="Pangkas tiap sisi"
+            value={transform.crop}
+            min={0}
+            max={0.4}
+            step={0.05}
+            apply={(crop) => editVideo({ transform: { ...transform, crop } })}
+          />
+          <Button
+            label="Atur ulang bingkai dan gerak"
+            icon="refresh-outline"
+            onPress={() => {
+              editVideo({
+                transform: overlay ? { ...inset } : { ...centered },
+              });
+              setAt(0);
+            }}
+          />
         </>
-      ) : (
-        <Button
-          label="Tambah keyframe akhir"
-          icon="diamond-outline"
-          onPress={() => {
-            editVideo({
-              transform: { ...transform, end: poseAt(transform, 0, duration) },
-            });
-            showPose(100);
-          }}
-        />
       )}
-      <Adjust
-        title="Opasitas"
-        value={pose.opacity ?? 1}
-        min={0}
-        max={1}
-        step={0.05}
-        apply={(opacity) => updatePose({ opacity })}
-      />
-      <Adjust
-        title="Horizontal"
-        value={pose.x}
-        min={0}
-        max={1}
-        step={0.05}
-        apply={(x) => updatePose({ x })}
-      />
-      <Adjust
-        title="Vertikal"
-        value={pose.y}
-        min={0}
-        max={1}
-        step={0.05}
-        apply={(y) => updatePose({ y })}
-      />
-      <Adjust
-        title="Skala"
-        value={pose.scale}
-        min={0.1}
-        max={4}
-        step={0.1}
-        apply={(scale) => updatePose({ scale })}
-      />
-      <Adjust
-        title="Rotasi"
-        value={pose.rotation}
-        min={-180}
-        max={180}
-        step={15}
-        show={(n) => n + "°"}
-        apply={(rotation) => updatePose({ rotation })}
-      />
-      <Adjust
-        title="Pangkas tiap sisi"
-        value={transform.crop}
-        min={0}
-        max={0.4}
-        step={0.05}
-        apply={(crop) => editVideo({ transform: { ...transform, crop } })}
-      />
-      <Button
-        label="Atur ulang bingkai dan gerak"
-        icon="refresh-outline"
-        onPress={() => {
-          editVideo({ transform: overlay ? { ...inset } : { ...centered } });
-          setAt(0);
-        }}
-      />
     </>
   );
 }

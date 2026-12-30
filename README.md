@@ -214,6 +214,18 @@ Selama ekspor, Ngeklip menyimpan satu permintaan render di penyimpanan privat ap
 
 Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal meminta 12 byte pertama dan memeriksa status 206, rentang, ukuran, jenis media serta header ftyp. Jika server mengabaikan Range atau mengalihkan permintaan, pilih tautan langsung lain atau impor video dari galeri. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
 
+### Navigasi alat editor
+
+Ketuk objek di timeline untuk membuka alat yang sesuai. Ketuk **Timeline** untuk kembali ke trek dan menyembunyikan baris subalat. Lima grup tetap bisa diakses di bagian bawah.
+
+| Grup | Alat |
+| --- | --- |
+| Klip | Potong video utama, Susun, Kecepatan dan Kamera. Saat PiP dipilih, Masker dan Latar menggantikan Kecepatan dan Kamera. |
+| Visual | Bingkai dan keyframe, Warna, Gambar |
+| Teks | Tulis, Gaya dan Lapisan. Tambahkan lapisan jika belum ada teks. |
+| Audio | Tambah dan Mixer. Pilih trek tambahan untuk mengakses Waktu dan Beat. |
+| AI | Transkripsi, subtitle otomatis dan analisis momen |
+
 ## Progres terhadap spesifikasi
 
 | Bagian | Sudah dibuat | Pekerjaan berikutnya |

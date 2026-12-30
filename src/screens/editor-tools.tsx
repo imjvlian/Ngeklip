@@ -1,3 +1,11 @@
+import {
+  groups,
+  groupOf,
+  toolsFor,
+  type Group,
+  type Section,
+  type EditorContext,
+} from "../editor-groups";
 import { memo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
@@ -33,7 +41,8 @@ const ToolView = memo(function ToolView({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
-        minWidth: 42,
+        minWidth: showLabel ? 0 : 42,
+        flexBasis: showLabel ? 0 : undefined,
         minHeight: 44,
         alignItems: "center",
         justifyContent: "center",
@@ -45,7 +54,9 @@ const ToolView = memo(function ToolView({
       <Ionicons name={name} size={20} color={color} />
       {showLabel && (
         <Text
-          style={{ color, fontSize: 11, fontWeight: active ? "800" : "500" }}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ color, fontSize: 12, fontWeight: active ? "800" : "500" }}
         >
           {label}
         </Text>
@@ -54,43 +65,107 @@ const ToolView = memo(function ToolView({
   );
 });
 
-export const tabs = [
-  ["Potong", "cut-outline"],
-  ["Teks", "text-outline"],
-  ["Bingkai", "scan-outline"],
-  ["Warna", "color-palette-outline"],
-  ["Gambar", "image-outline"],
-  ["Audio", "musical-notes-outline"],
-  ["AI", "sparkles-outline"],
-] as const;
+const icons: Record<Group, Icon> = {
+  Klip: "cut-outline",
+  Visual: "color-palette-outline",
+  Teks: "text-outline",
+  Audio: "musical-notes-outline",
+  AI: "sparkles-outline",
+};
 export function ToolTabs({
-  tab,
+  section,
+  context,
   choose,
+  timeline,
+  compact,
 }: {
-  tab: string;
-  choose: (name: string) => void;
+  section: Section;
+  context: EditorContext;
+  choose: (section: Section) => void;
+  timeline: () => void;
+  compact: boolean;
 }) {
   const { colors } = useAppearance();
+  const group = groupOf(section);
+  const tools = toolsFor(group, context);
   return (
     <View
       style={{
-        flexDirection: "row",
-        paddingVertical: 5,
         backgroundColor: colors.card,
         borderTopWidth: 1,
         borderColor: colors.border,
       }}
     >
-      {tabs.map(([label, name]) => (
+      {!compact && tools.length > 1 && (
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 4,
+            paddingHorizontal: 6,
+            paddingTop: 4,
+          }}
+        >
+          {tools.map((item) => {
+            const active = section === item;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => choose(item)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  minHeight: 44,
+                  backgroundColor: active ? colors.button : undefined,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.6 : 1,
+                  borderRadius: 12,
+                })}
+              >
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{
+                    fontSize: 13,
+                    fontWeight: active ? "800" : "500",
+                    color: active ? colors.accent : colors.text,
+                  }}
+                >
+                  {item}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <View style={{ flexDirection: "row", paddingVertical: 4 }}>
         <Tool
-          key={label}
-          name={name}
-          label={label}
+          name="layers-outline"
+          label="Timeline"
+          onPress={timeline}
+          active={compact}
           showLabel
-          active={tab === label}
-          onPress={() => choose(label)}
         />
-      ))}
+        {groups.map((g) => (
+          <Tool
+            key={g}
+            name={icons[g]}
+            label={g}
+            showLabel
+            active={!compact && group === g}
+            onPress={() =>
+              choose(
+                g === group
+                  ? section
+                  : g === "Klip" && context.pip
+                    ? "Susun"
+                    : toolsFor(g, context)[0],
+              )
+            }
+          />
+        ))}
+      </View>
     </View>
   );
 }

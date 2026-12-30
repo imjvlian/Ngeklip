@@ -1,3 +1,4 @@
+import type { Section } from "../editor-groups";
 import { alignJoins, beatCuts, visibleBeats } from "../beats";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -161,6 +162,7 @@ function Mixer({
 }
 
 type Props = {
+  section: Section;
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
   onImport: (uri: string) => void;
@@ -171,6 +173,7 @@ type Props = {
   onSelect: (uri: string) => void;
 };
 export function AudioPanel({
+  section,
   doc,
   change,
   pause,
@@ -303,34 +306,39 @@ export function AudioPanel({
   }
   return (
     <>
-      <Text style={s.label}>
-        Trek tambahan · {tracks.length}/{MAX_TRACKS}
-      </Text>
-      <View style={[s.row, { flexWrap: "wrap" }]}>
-        <Button
-          label="Impor musik"
-          icon="musical-notes-outline"
-          disabled={busy || full}
-          onPress={() => pick(false)}
-        />
-        <Button
-          label="Ekstrak dari video"
-          disabled={busy || full || !supportsExtraction}
-          onPress={() => pick(true)}
-        />
-      </View>
-      <VoiceRecorder
-        disabled={busy || full}
-        onBusy={handleRecording}
-        onRecorded={(added) => addTrack(added, recordingStart.current)}
-      />
-      {full && (
-        <Text style={s.hint}>Hapus satu trek untuk menambah audio.</Text>
-      )}
-      {!supportsExtraction && (
-        <Text style={s.hint}>
-          Ekstraksi dan bentuk gelombang memerlukan aplikasi Android Ngeklip.
-        </Text>
+      {section === "Tambah" && (
+        <>
+          <Text style={s.label}>
+            Trek tambahan · {tracks.length}/{MAX_TRACKS}
+          </Text>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            <Button
+              label="Impor musik"
+              icon="musical-notes-outline"
+              disabled={busy || full}
+              onPress={() => pick(false)}
+            />
+            <Button
+              label="Ekstrak dari video"
+              disabled={busy || full || !supportsExtraction}
+              onPress={() => pick(true)}
+            />
+          </View>
+          <VoiceRecorder
+            disabled={busy || full}
+            onBusy={handleRecording}
+            onRecorded={(added) => addTrack(added, recordingStart.current)}
+          />
+          {full && (
+            <Text style={s.hint}>Hapus satu trek untuk menambah audio.</Text>
+          )}
+          {!supportsExtraction && (
+            <Text style={s.hint}>
+              Ekstraksi dan bentuk gelombang memerlukan aplikasi Android
+              Ngeklip.
+            </Text>
+          )}
+        </>
       )}
       {busy && <Text style={s.hint}>Membaca audio…</Text>}
       {!!error && <Text style={s.error}>{error}</Text>}
@@ -360,174 +368,205 @@ export function AudioPanel({
           />
         ))}
       </View>
-      {tracks.some((item) => item.kind === "voice") && (
+      {section === "Mixer" && (
         <>
-          <Button
-            label={audio.ducking ? "Ducking aktif" : "Aktifkan ducking"}
-            active={!!audio.ducking}
-            onPress={() =>
-              change({ audio: { ...audio, ducking: !audio.ducking } })
-            }
-          />
-          <Text style={s.hint}>
-            Turunkan musik dan audio video ke 30% dari volumenya selama trek
-            narasi diputar.
-          </Text>
+          {tracks.some((item) => item.kind === "voice") && (
+            <>
+              <Button
+                label={audio.ducking ? "Ducking aktif" : "Aktifkan ducking"}
+                active={!!audio.ducking}
+                onPress={() =>
+                  change({ audio: { ...audio, ducking: !audio.ducking } })
+                }
+              />
+              <Text style={s.hint}>
+                Turunkan musik dan audio video ke 30% dari volumenya selama trek
+                narasi diputar.
+              </Text>
+            </>
+          )}
+          {!track && (
+            <Mixer
+              value={audio.source}
+              update={(patch) =>
+                change({
+                  audio: { ...audio, source: { ...audio.source, ...patch } },
+                })
+              }
+            />
+          )}
         </>
-      )}
-      {!track && (
-        <Mixer
-          value={audio.source}
-          update={(patch) =>
-            change({
-              audio: { ...audio, source: { ...audio.source, ...patch } },
-            })
-          }
-        />
       )}
       {track && (
         <>
           <Text style={s.label} numberOfLines={2}>
             {track.name}
           </Text>
-          <View style={s.row}>
-            <Button
-              label="Musik"
-              active={track.kind !== "voice"}
-              onPress={() => updateTrack({ kind: "music" })}
-            />
-            <Button
-              label="Narasi"
-              active={track.kind === "voice"}
-              onPress={() => updateTrack({ kind: "voice" })}
-            />
-          </View>
-          {track.peaks.length > 0 && (
-            <View
-              style={{
-                height: 48,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 2,
-              }}
-            >
-              {track.peaks.map((peak, i) => (
+          {section === "Mixer" && (
+            <>
+              <View style={s.row}>
+                <Button
+                  label="Musik"
+                  active={track.kind !== "voice"}
+                  onPress={() => updateTrack({ kind: "music" })}
+                />
+                <Button
+                  label="Narasi"
+                  active={track.kind === "voice"}
+                  onPress={() => updateTrack({ kind: "voice" })}
+                />
+              </View>
+            </>
+          )}
+          {section === "Waktu" && (
+            <>
+              {track.peaks.length > 0 && (
                 <View
-                  key={i}
                   style={{
-                    height: Math.max(2, peak * 46),
-                    flex: 1,
-                    backgroundColor: colors.accent,
-                    opacity:
-                      ((i + 1) * track.duration) / track.peaks.length <=
-                        (track.inPoint ?? 0) ||
-                      (i * track.duration) / track.peaks.length >=
-                        (track.outPoint ?? track.duration)
-                        ? 0.2
-                        : 1,
-                    borderRadius: 2,
+                    height: 48,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 2,
+                  }}
+                >
+                  {track.peaks.map((peak, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        height: Math.max(2, peak * 46),
+                        flex: 1,
+                        backgroundColor: colors.accent,
+                        opacity:
+                          ((i + 1) * track.duration) / track.peaks.length <=
+                            (track.inPoint ?? 0) ||
+                          (i * track.duration) / track.peaks.length >=
+                            (track.outPoint ?? track.duration)
+                            ? 0.2
+                            : 1,
+                        borderRadius: 2,
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+              <Text style={s.hint}>
+                Mulai {clock(track.start)} · Durasi {clock(trackLength(track))}
+              </Text>
+              {(track.inPoint !== undefined ||
+                track.outPoint !== undefined) && (
+                <Button
+                  label="Pulihkan potongan audio"
+                  onPress={() => {
+                    updateTrack({ inPoint: undefined, outPoint: undefined });
+                    seek(track.start);
                   }}
                 />
-              ))}
-            </View>
-          )}
-          <Text style={s.hint}>
-            Mulai {clock(track.start)} · Durasi {clock(trackLength(track))}
-          </Text>
-          {(track.inPoint !== undefined || track.outPoint !== undefined) && (
-            <Button
-              label="Pulihkan potongan audio"
-              onPress={() => {
-                updateTrack({ inPoint: undefined, outPoint: undefined });
-                seek(track.start);
-              }}
-            />
-          )}
-          {track.start >= duration && (
-            <Text style={s.error}>
-              Trek berada di luar klip. Atur ulang waktu mulai.
-            </Text>
-          )}
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            {[-1000, -100, 100, 1000].map((delta) => (
-              <Button
-                key={delta}
-                label={(delta > 0 ? "+" : "") + delta / 1000 + "s"}
-                onPress={() => shift(track.start + delta)}
-              />
-            ))}
-          </View>
-          <Mixer value={track} update={updateTrack} />
-          <Text style={s.label}>Beat Sync</Text>
-          {track.beats === undefined ? (
-            <Button label="Deteksi ketukan" disabled={busy} onPress={detect} />
-          ) : !track.beats.length ? (
-            <Text style={s.hint}>
-              Tidak ada ketukan yang cukup jelas pada trek ini.
-            </Text>
-          ) : (
-            <>
-              <Button
-                label={
-                  track.beatsHidden
-                    ? "Tampilkan ketukan"
-                    : "Sembunyikan ketukan"
-                }
-                active={!track.beatsHidden}
-                onPress={() => updateTrack({ beatsHidden: !track.beatsHidden })}
-              />
-              {track.beats.length === 20000 && (
-                <Text style={s.hint}>
-                  Hanya 20.000 ketukan pertama yang disimpan.
+              )}
+              {track.start >= duration && (
+                <Text style={s.error}>
+                  Trek berada di luar klip. Atur ulang waktu mulai.
                 </Text>
               )}
-              {!track.beatsHidden && (
+              <View style={[s.row, { flexWrap: "wrap" }]}>
+                {[-1000, -100, 100, 1000].map((delta) => (
+                  <Button
+                    key={delta}
+                    label={(delta > 0 ? "+" : "") + delta / 1000 + "s"}
+                    onPress={() => shift(track.start + delta)}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+          {section === "Mixer" && (
+            <>
+              <Mixer value={track} update={updateTrack} />
+            </>
+          )}
+          {section === "Beat" && (
+            <>
+              <Text style={s.label}>Beat Sync</Text>
+              {track.beats === undefined ? (
+                <Button
+                  label="Deteksi ketukan"
+                  disabled={busy}
+                  onPress={detect}
+                />
+              ) : !track.beats.length ? (
+                <Text style={s.hint}>
+                  Tidak ada ketukan yang cukup jelas pada trek ini.
+                </Text>
+              ) : (
                 <>
-                  <Text style={s.hint}>
-                    {beats.length} ketukan dalam hasil. Aktifkan magnet untuk
-                    menarik tepi klip ke penanda ketukan.
-                  </Text>
-                  {beats.length > 0 && (
+                  <Button
+                    label={
+                      track.beatsHidden
+                        ? "Tampilkan ketukan"
+                        : "Sembunyikan ketukan"
+                    }
+                    active={!track.beatsHidden}
+                    onPress={() =>
+                      updateTrack({ beatsHidden: !track.beatsHidden })
+                    }
+                  />
+                  {track.beats.length === 20000 && (
+                    <Text style={s.hint}>
+                      Hanya 20.000 ketukan pertama yang disimpan.
+                    </Text>
+                  )}
+                  {!track.beatsHidden && (
                     <>
-                      <View style={[s.row, { flexWrap: "wrap" }]}>
-                        {([1, 2, 4] as const).map((n) => (
-                          <Button
-                            key={n}
-                            label={n + " ketuk"}
-                            active={every === n}
-                            onPress={() => setEvery(n)}
-                          />
-                        ))}
-                      </View>
-                      <Button
-                        label={"Bagi video utama · " + cuts.count + " titik"}
-                        disabled={!cuts.count}
-                        onPress={() => {
-                          pause();
-                          change({ segments: cuts.segments });
-                        }}
-                      />
                       <Text style={s.hint}>
-                        Mulai dari ketukan pertama dalam hasil. Durasi video
-                        tetap.
-                        {cuts.truncated ? " Batas 64 bagian tercapai." : ""}
+                        {beats.length} ketukan dalam hasil. Aktifkan magnet
+                        untuk menarik tepi klip ke penanda ketukan.
                       </Text>
-                      {!!doc.clips?.length && (
+                      {beats.length > 0 && (
                         <>
+                          <View style={[s.row, { flexWrap: "wrap" }]}>
+                            {([1, 2, 4] as const).map((n) => (
+                              <Button
+                                key={n}
+                                label={n + " ketuk"}
+                                active={every === n}
+                                onPress={() => setEvery(n)}
+                              />
+                            ))}
+                          </View>
                           <Button
-                            label={"Selaraskan " + joins.count + " sambungan"}
-                            disabled={!joins.count}
+                            label={
+                              "Bagi video utama · " + cuts.count + " titik"
+                            }
+                            disabled={!cuts.count}
                             onPress={() => {
                               pause();
-                              change(joins.patch);
-                              seek(0);
+                              change({ segments: cuts.segments });
                             }}
                           />
                           <Text style={s.hint}>
-                            Pangkas akhir klip hingga 0,5 detik agar klip
-                            berikutnya mulai pada ketukan sebelumnya. Durasi
-                            hasil akan berkurang.
+                            Mulai dari ketukan pertama dalam hasil. Durasi video
+                            tetap.
+                            {cuts.truncated ? " Batas 64 bagian tercapai." : ""}
                           </Text>
+                          {!!doc.clips?.length && (
+                            <>
+                              <Button
+                                label={
+                                  "Selaraskan " + joins.count + " sambungan"
+                                }
+                                disabled={!joins.count}
+                                onPress={() => {
+                                  pause();
+                                  change(joins.patch);
+                                  seek(0);
+                                }}
+                              />
+                              <Text style={s.hint}>
+                                Pangkas akhir klip hingga 0,5 detik agar klip
+                                berikutnya mulai pada ketukan sebelumnya. Durasi
+                                hasil akan berkurang.
+                              </Text>
+                            </>
+                          )}
                         </>
                       )}
                     </>
@@ -536,32 +575,38 @@ export function AudioPanel({
               )}
             </>
           )}
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            <Button label="Mulai dari nol" onPress={() => shift(0)} />
-            <Button
-              label="Mulai di kursor"
-              onPress={() => shift(Math.round(current()))}
-            />
-            <Button
-              label="Ganti audio"
-              disabled={busy}
-              onPress={() => pick(false, track)}
-            />
-            <Button
-              label="Ganti dari video"
-              disabled={busy || !supportsExtraction}
-              onPress={() => pick(true, track)}
-            />
-            <Button
-              label="Hapus trek"
-              disabled={busy}
-              onPress={() => {
-                const next = tracks.filter((item) => item.uri !== track.uri);
-                change({ audio: withTracks(audio, next) });
-                onSelect(next[0]?.uri ?? "");
-              }}
-            />
-          </View>
+          {section === "Waktu" && (
+            <>
+              <View style={[s.row, { flexWrap: "wrap" }]}>
+                <Button label="Mulai dari nol" onPress={() => shift(0)} />
+                <Button
+                  label="Mulai di kursor"
+                  onPress={() => shift(Math.round(current()))}
+                />
+                <Button
+                  label="Ganti audio"
+                  disabled={busy}
+                  onPress={() => pick(false, track)}
+                />
+                <Button
+                  label="Ganti dari video"
+                  disabled={busy || !supportsExtraction}
+                  onPress={() => pick(true, track)}
+                />
+                <Button
+                  label="Hapus trek"
+                  disabled={busy}
+                  onPress={() => {
+                    const next = tracks.filter(
+                      (item) => item.uri !== track.uri,
+                    );
+                    change({ audio: withTracks(audio, next) });
+                    onSelect(next[0]?.uri ?? "");
+                  }}
+                />
+              </View>
+            </>
+          )}
         </>
       )}
     </>

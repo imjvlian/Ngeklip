@@ -1,3 +1,4 @@
+import { availableTool, panelFor, type Section } from "../editor-groups";
 import { localTrim, type LocalSelection } from "../vod";
 import { TranscriptPanel } from "./transcript-panel";
 import { ColorPanel } from "./color-panel";
@@ -67,7 +68,13 @@ import {
   useReducer,
   useRef,
 } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import {
+  Alert,
+  ScrollView,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import { usePreventRemove } from "expo-router";
 import {
   clock,
@@ -118,14 +125,26 @@ export default function Editor({
         : Math.min(area.height * 0.5, area.height - 310),
     ),
   );
-  function choose(name: string, reveal = true) {
-    if (name === "Potong") jumpPrimary();
-    setTab(name);
+  const locateControls = useCallback((event: LayoutChangeEvent) => {
+    controlsY.current = event.nativeEvent.layout.y;
+    if (revealControls.current) {
+      revealControls.current = false;
+      panel.current?.scrollTo({ y: controlsY.current, animated: true });
+    }
+  }, []);
+  function choose(name: Section, reveal = true) {
+    if (name === "Potong") {
+      jumpPrimary();
+      setVideoTarget({ group: "primary", index: 0 });
+    }
+    setSection(name);
+    if (reveal) setCompact(false);
+    revealControls.current =
+      reveal && (name === "Potong") !== (tab === "Potong");
     if (!reveal) return;
-    revealControls.current = name !== "Potong" && tab === "Potong";
     if (!revealControls.current)
       panel.current?.scrollTo({
-        y: name === "Potong" ? 0 : controlsY.current,
+        y: controlsY.current,
         animated: true,
       });
   }
@@ -215,9 +234,17 @@ export default function Editor({
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState(
-    startInAI ? "AI" : uri === demo || preset ? "Teks" : "Potong",
+  const [compact, setCompact] = useState(!startInAI && uri !== demo && !preset);
+  const [requested, setSection] = useState<Section>(
+    startInAI ? "AI" : uri === demo || preset ? "Tulis" : "Potong",
   );
+  const context = {
+    pip: videoTarget.group === "pip" && !!doc.pip?.[videoTarget.index],
+    track: audioIndex >= 0,
+    text: !!active,
+  };
+  const section = availableTool(requested, context);
+  const tab = panelFor(section);
 
   const preview = usePreferences((state) => state.values.preview);
   const player = useVideoPlayer(
@@ -530,6 +557,7 @@ export default function Editor({
                     doc={doc}
                     change={change}
                     showTrim={tab === "Potong"}
+                    locateControls={locateControls}
                     extra={appended ? extra : null}
                     actions={{
                       seekOutput,
@@ -550,7 +578,7 @@ export default function Editor({
                       open: ({ group, index }, reveal = true) => {
                         if (group === "text") {
                           select(layers[index].id);
-                          choose("Teks", reveal);
+                          choose("Tulis", reveal);
                         } else if (group === "images") {
                           setImageIndex(index);
                           choose("Gambar", reveal);
@@ -558,28 +586,23 @@ export default function Editor({
                           setAudioUri(
                             group === "music" ? (music[index]?.uri ?? "") : "",
                           );
-                          choose("Audio", reveal);
+                          choose("Mixer", reveal);
                         } else {
                           setVideoTarget({ group, index });
-                          choose(tab === "Warna" ? "Warna" : "Bingkai", reveal);
+                          choose(
+                            tab === "Warna"
+                              ? "Warna"
+                              : group === "pip"
+                                ? "Masker"
+                                : "Susun",
+                            reveal,
+                          );
                         }
                       },
                     }}
                   />
                   {tab !== "Potong" && (
-                    <View
-                      style={s.card}
-                      onLayout={(event) => {
-                        controlsY.current = event.nativeEvent.layout.y;
-                        if (revealControls.current) {
-                          revealControls.current = false;
-                          panel.current?.scrollTo({
-                            y: controlsY.current,
-                            animated: true,
-                          });
-                        }
-                      }}
-                    >
+                    <View style={s.card} onLayout={locateControls}>
                       {tab === "Gambar" && (
                         <PicturePanel
                           doc={doc}
@@ -609,8 +632,12 @@ export default function Editor({
                       )}
                       {tab === "Audio" && (
                         <AudioPanel
+                          section={section}
                           selectedUri={audioUri}
-                          onSelect={setAudioUri}
+                          onSelect={(uri) => {
+                            setAudioUri(uri);
+                            if (section === "Tambah") choose("Mixer");
+                          }}
                           current={() =>
                             appended
                               ? extra!
@@ -637,6 +664,7 @@ export default function Editor({
                       )}
                       {tab === "Bingkai" && (
                         <VideoLayers
+                          section={section}
                           selection={videoTarget}
                           setSelection={setVideoTarget}
                           doc={doc}
@@ -648,6 +676,8 @@ export default function Editor({
                       {tab === "Teks" && (
                         <>
                           <LayerControls
+                            details={section === "Lapisan"}
+                            onAdd={() => choose("Tulis")}
                             extra={appended ? extra : null}
                             seek={seekOutput}
                             player={player}
@@ -659,15 +689,24 @@ export default function Editor({
                           />
                           {active && (
                             <>
-                              <CaptionControls doc={active} change={editText} />
-                              <Button
-                                icon="layers-outline"
-                                label="Simpan sebagai template"
-                                onPress={() => {
-                                  player.pause();
-                                  setMakingTemplate(true);
-                                }}
-                              />
+                              {section !== "Lapisan" && (
+                                <CaptionControls
+                                  doc={active}
+                                  change={editText}
+                                  styleOnly={section === "Gaya"}
+                                  textOnly={section === "Tulis"}
+                                />
+                              )}
+                              {section === "Gaya" && (
+                                <Button
+                                  icon="layers-outline"
+                                  label="Simpan sebagai template"
+                                  onPress={() => {
+                                    player.pause();
+                                    setMakingTemplate(true);
+                                  }}
+                                />
+                              )}
                             </>
                           )}
                         </>
@@ -686,7 +725,14 @@ export default function Editor({
                   </Text>
                 </ScrollView>
                 <ToolTabs
-                  tab={tab}
+                  section={section}
+                  context={context}
+                  compact={compact}
+                  timeline={() => {
+                    revealControls.current = false;
+                    setCompact(true);
+                    panel.current?.scrollTo({ y: 0, animated: true });
+                  }}
                   choose={(name) => {
                     if (name === "Warna") {
                       const now = appended
@@ -740,6 +786,7 @@ function Transport({
   doc,
   change,
   showTrim,
+  locateControls,
   extra,
   actions,
 }: {
@@ -748,6 +795,7 @@ function Transport({
   change: (patch: Partial<ProjectDocument>) => void;
   jumpPrimary: () => void;
   showTrim: boolean;
+  locateControls: (event: LayoutChangeEvent) => void;
   extra: number | null;
   actions: TrackActions;
 }) {
@@ -774,7 +822,7 @@ function Transport({
       Math.max(0, Math.min(duration, Math.round(player.currentTime * 1000)));
     return (
       showTrim && (
-        <View style={s.card}>
+        <View style={s.card} onLayout={locateControls}>
           <SegmentControls
             doc={doc}
             index={index}
@@ -828,6 +876,7 @@ function Transport({
     );
   }, [
     showTrim,
+    locateControls,
     s,
     doc,
     player,

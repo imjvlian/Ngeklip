@@ -103,6 +103,8 @@ export function TextOverlays({
 }
 
 export function LayerControls({
+  details,
+  onAdd,
   extra,
   seek,
   player,
@@ -111,7 +113,11 @@ export function LayerControls({
   active,
   select,
   change,
-}: Props & { seek: (ms: number) => void }) {
+}: Props & {
+  details: boolean;
+  onAdd: () => void;
+  seek: (ms: number) => void;
+}) {
   const { s } = useAppearance();
   const total = outputDuration(doc);
   const sourceTime = usePosition(player);
@@ -143,6 +149,7 @@ export function LayerControls({
     }
     change(layerPatch([...layers, next]));
     choose(next);
+    if (!copy) onAdd();
   }
   function remove() {
     const remaining = layers.filter((l) => l.id !== active?.id);
@@ -162,23 +169,25 @@ export function LayerControls({
           onPress={() => add()}
         />
       </View>
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: 8 }}
-      >
-        {layers.map((layer, i) => (
-          <Button
-            key={layer.id}
-            active={layer.id === active?.id}
-            label={
-              i + 1 + " · " + (layer.caption.trim().slice(0, 14) || "Kosong")
-            }
-            onPress={() => choose(layer)}
-          />
-        ))}
-      </ScrollView>
-      {active && (
+      {layers.length > 1 && (
+        <ScrollView
+          horizontal
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {layers.map((layer, i) => (
+            <Button
+              key={layer.id}
+              active={layer.id === active?.id}
+              label={
+                i + 1 + " · " + (layer.caption.trim().slice(0, 14) || "Kosong")
+              }
+              onPress={() => choose(layer)}
+            />
+          ))}
+        </ScrollView>
+      )}
+      {details && active && (
         <>
           <View style={[s.row, { flexWrap: "wrap" }]}>
             <Button

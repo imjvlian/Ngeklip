@@ -353,6 +353,18 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tampilkan skor, waktu, alasan, pilihan massal dan pratinjau video sebelum impor. Pakai kembali file pratinjau saat impor dan bersihkan sisanya saat panel ditutup.
 - [ ] Verifikasi pemutaran, cache, pemulihan jaringan dan biaya dengan sumber serta akun uji di HP.
 
+## Tahap 23 · Editor kreatif
+
+- [x] Kelompokkan alat menjadi Klip, Visual, Teks, Audio dan AI. Sediakan pintasan Timeline untuk menutup deretan subalat tanpa keluar dari editor.
+- [x] Tampilkan maksimal empat subalat sesuai lapisan yang dipilih. Pisahkan kendali klip, PiP, gaya teks, waktu audio dan Beat Sync.
+- [ ] Periksa keterbacaan di layar kecil, respons saat keyboard muncul, ketepatan posisi gulir dan pergantian lapisan di HP.
+- [ ] 23A · Preset animasi subtitle dan penyimpanan gaya pengguna.
+- [ ] 23B · Preset transisi, durasi dan pintasan pada sambungan klip.
+- [ ] 23C · Efek video dengan intensitas dan rentang waktu.
+- [ ] 23D · Animasi masuk, keluar dan berulang untuk lapisan.
+- [ ] 23E · Katalog pratinjau efek, favorit, urutan dan penyalinan atribut.
+- [ ] 23F · Efek audio, pengurangan bising dan animasi mengikuti ketukan.
+
 ## Pemeriksaan sebelum rilis · §15 dan §18
 
 Catat model HP, RAM, versi Android, build, sumber video dan hasil setiap pengujian. Prioritaskan HP kelas menengah. Optimasi pratinjau harus mempertahankan fitur dan pilihan kualitas ekspor.
