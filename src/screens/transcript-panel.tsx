@@ -1,6 +1,7 @@
 import { localSpeech, localModels, type LocalModel } from "../local-speech";
 import {
   freeSpeechRoutes,
+  groqWhisper,
   runSpeech,
   speechSession,
   type SpeechRoute,
@@ -25,6 +26,7 @@ import {
   Switch,
 } from "react-native";
 import { localSource, clock, type ProjectDocument } from "../clip";
+import type { ModelChoice } from "../model-preferences";
 import { modelPreferenceKey, readModels } from "../model-preferences";
 import { describeModel, type Model } from "../ai-models";
 import {
@@ -44,16 +46,34 @@ function preference() {
   }
 }
 type Props = {
+  panel: "Transkrip" | "Subtitle" | "AI";
+  go: (section: "Transkrip" | "Subtitle" | "Animasi" | "AI") => void;
+  cueIndex: number;
+  selectCue: (index: number) => void;
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
   seek: (ms: number) => void;
   pause: () => void;
 };
-export function TranscriptPanel({ doc, change, seek, pause }: Props) {
+export function TranscriptPanel({
+  panel,
+  go,
+  cueIndex,
+  selectCue,
+  doc,
+  change,
+  seek,
+  pause,
+}: Props) {
   const { s, colors } = useAppearance();
   const [manual] = useState(preference);
-  const [auto, setAuto] = useState(!manual);
-  const [local, setLocal] = useState(false);
+  const [mode, setMode] = useState<"Lokal" | "Groq" | "Auto Free" | "Manual">(
+    "Lokal",
+  );
+  const local = mode === "Lokal",
+    auto = mode === "Auto Free",
+    groq = mode === "Groq";
+  const [turbo, setTurbo] = useState(false);
   const [localModel, setLocalModel] = useState<LocalModel>(localModels[0]);
   const [candidate, setCandidate] = useState<ProjectDocument["transcript"]>();
   const [language, setLanguage] = useState("id");
@@ -61,10 +81,15 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   const [routes, setRoutes] = useState<SpeechRoute[]>([]);
   const [activeModel, setActiveModel] = useState("");
   const session = useRef<SpeechSession | null>(null);
-  const choice = auto ? routes[0]?.choice : manual;
-  function switchMode(value: boolean) {
-    setAuto(value);
-    setLocal(false);
+  const choice: ModelChoice | undefined = groq
+    ? groqWhisper(turbo)
+    : auto
+      ? routes[0]?.choice
+      : local
+        ? undefined
+        : manual;
+  function switchMode(value: typeof mode) {
+    setMode(value);
     setRoutes([]);
     setError("");
     approve(false);
@@ -85,7 +110,12 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     }
   }, [doc, local, auto, choice?.audioChat]);
   const sessionKey = plan
-    ? JSON.stringify([plan.timeline, plan.parts.length, auto, local])
+    ? JSON.stringify([
+        plan.timeline,
+        plan.parts.length,
+        mode,
+        auto ? null : choice?.model,
+      ])
     : "";
   useEffect(() => {
     if (session.current?.timeline !== sessionKey) session.current = null;
@@ -250,7 +280,14 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         ? await api.customStatus(provider)
         : (await api.statuses())[provider];
       if (current.current !== id) return;
-      if (state !== "saved") return fail(id, "locked");
+      if (state !== "saved")
+        return fail(
+          id,
+          "locked",
+          groq
+            ? "Simpan kunci Groq di Pengaturan → Penyedia AI → Groq, lalu kembali ke proyek."
+            : undefined,
+        );
       const result = await accountModels(provider, "transcription");
       if (current.current !== id) return;
       if (result.status !== "ok")
@@ -372,33 +409,89 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
       sending.current = false;
     }
   }
+  const valid =
+    !stale && doc.transcript && doc.transcript.duration === plan?.duration;
+  const needsTranscript = (
+    <>
+      <Text style={s.hint}>
+        {doc.transcript
+          ? "Potongan atau kecepatan berubah. Buat ulang transkrip di Teks."
+          : "Buat transkrip di Teks untuk mulai."}
+      </Text>
+      <Button
+        label="Buka Teks"
+        icon="text-outline"
+        onPress={() => go("Transkrip")}
+      />
+    </>
+  );
+  if (panel === "AI")
+    return valid && doc.transcript ? (
+      <MomentPanel
+        doc={doc}
+        transcript={doc.transcript}
+        rows={rows}
+        change={(transcript) => change({ transcript })}
+        seek={seek}
+        pause={pause}
+      />
+    ) : (
+      <>
+        <Text style={s.label}>Cari momen menarik</Text>
+        {needsTranscript}
+      </>
+    );
+  if (panel === "Subtitle")
+    return (
+      <>
+        {!valid && needsTranscript}
+        <SubtitleControls
+          index={cueIndex}
+          setIndex={selectCue}
+          onGallery={() => go("Animasi")}
+          timeline={plan?.timeline}
+          duration={plan?.duration}
+          doc={doc}
+          change={change}
+          seek={seek}
+          pause={pause}
+        />
+      </>
+    );
   return (
     <>
       <Text style={s.label}>Transkripsi otomatis</Text>
       {ready && api?.transcribe && (
-        <View style={s.row}>
-          <Button
-            label="Lokal"
-            active={local}
-            disabled={stage !== "idle"}
-            onPress={() => {
-              setLocal(true);
-              setError("");
-              approve(false);
-            }}
-          />
-          <Button
-            label="Auto Free"
-            active={auto && !local}
-            disabled={stage !== "idle"}
-            onPress={() => switchMode(true)}
-          />
-          <Button
-            label="Manual"
-            active={!auto && !local}
-            disabled={stage !== "idle"}
-            onPress={() => switchMode(false)}
-          />
+        <View style={[s.row, { gap: 4 }]}>
+          {(["Lokal", "Groq", "Auto Free", "Manual"] as const).map((m) => (
+            <Pressable
+              key={m}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === m }}
+              disabled={stage !== "idle"}
+              style={{
+                flex: 1,
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: 44,
+                borderRadius: 12,
+                backgroundColor: mode === m ? colors.button : colors.page,
+              }}
+              onPress={() => switchMode(m)}
+            >
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{
+                  color: mode === m ? colors.accent : colors.text,
+                  fontWeight: "700",
+                  fontSize: 13,
+                }}
+              >
+                {m}
+              </Text>
+            </Pressable>
+          ))}
         </View>
       )}
       {pending && pending.completed > 0 && (
@@ -508,6 +601,34 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         </Text>
       ) : (
         <>
+          {groq && (
+            <>
+              <View style={s.row}>
+                <Button
+                  label="Large V3"
+                  active={!turbo}
+                  onPress={() => {
+                    setTurbo(false);
+                    setError("");
+                  }}
+                />
+                <Button
+                  label="V3 Turbo"
+                  active={turbo}
+                  onPress={() => {
+                    setTurbo(true);
+                    setError("");
+                  }}
+                />
+              </View>
+              <Text style={s.hint}>
+                Whisper di Groq ·{" "}
+                {turbo ? "Prioritas kecepatan" : "Prioritas akurasi"}. Perlu
+                kunci Groq. Audio dikirim setelah persetujuan. Kuota dan biaya
+                mengikuti akunmu.
+              </Text>
+            </>
+          )}
           <Text style={s.hint}>
             {choice.model} · {clock(plan.ms)} audio asli · {plan.parts.length}{" "}
             bagian
@@ -546,26 +667,12 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         </>
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
-      {doc.transcript &&
-        !stale &&
-        doc.transcript.duration === plan?.duration && (
-          <MomentPanel
-            doc={doc}
-            transcript={doc.transcript}
-            rows={rows}
-            change={(transcript) => change({ transcript })}
-            seek={seek}
-            pause={pause}
-          />
-        )}
-      <SubtitleControls
-        timeline={plan?.timeline}
-        duration={plan?.duration}
-        doc={doc}
-        change={change}
-        seek={seek}
-        pause={pause}
-      />
+      {valid && (
+        <View style={s.row}>
+          <Button label="Buka subtitle" onPress={() => go("Subtitle")} />
+          <Button label="Cari momen" onPress={() => go("AI")} />
+        </View>
+      )}
       {doc.transcript && (
         <>
           <Text style={s.label}>Transkrip proyek</Text>

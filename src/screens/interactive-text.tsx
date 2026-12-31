@@ -8,6 +8,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { fitScale, snapAxis, wrapAngle } from "../caption-transform";
 import type { CaptionProps } from "./clip-canvas";
+import { CropWindow } from "./crop-window";
 export function InteractiveText({
   doc,
   frame,
@@ -147,7 +148,7 @@ export function InteractiveText({
     fontFamily: doc.font ?? "sans-serif",
     padding: 4 * ratio,
   };
-  const caption = (
+  const renderLabel = (cropped: boolean) => (
     <Animated.View
       style={[
         styles.label,
@@ -162,7 +163,10 @@ export function InteractiveText({
               ],
             }
           : style,
-        { backgroundColor: doc.background === false ? "transparent" : "#000C" },
+        {
+          backgroundColor:
+            cropped || doc.background === false ? "transparent" : "#000C",
+        },
       ]}
       accessible={!!onSelect}
       accessibilityRole={onSelect ? "button" : undefined}
@@ -170,64 +174,75 @@ export function InteractiveText({
       accessibilityState={{ selected }}
       onAccessibilityTap={onSelect}
     >
-      {doc.stroke &&
-        [
-          [-1, 0],
-          [1, 0],
-          [0, -1],
-          [0, 1],
-        ].map(([dx, dy], i) => (
-          <Text
-            accessible={false}
-            key={i}
-            allowFontScaling={false}
-            style={[
-              styles.text,
-              typography,
-              styles.stroke,
-              {
-                transform: [
-                  { translateX: dx * ratio },
-                  { translateY: dy * ratio },
-                ],
-              },
-            ]}
-          >
-            {doc.caption}
-          </Text>
-        ))}
-      <Text
-        allowFontScaling={false}
-        style={[
-          styles.text,
-          typography,
-          { color: doc.color },
-          frame?.glow
-            ? {
-                textShadowColor: frame.accent,
-                textShadowRadius: frame.glow * ratio,
-                textShadowOffset: { width: 0, height: 0 },
-              }
-            : doc.shadow && styles.shadow,
-        ]}
-      >
-        {frame?.to ? (
-          <>
-            {doc.caption.slice(0, frame.from)}
-            <Text style={{ color: frame.accent }}>
-              {doc.caption.slice(frame.from, frame.to)}
+      {cropped && (
+        <Text
+          allowFontScaling={false}
+          style={[styles.text, typography, { opacity: 0 }]}
+        >
+          {doc.caption}
+        </Text>
+      )}
+      <CaptionContent cropped={cropped} doc={doc}>
+        {doc.stroke &&
+          [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+          ].map(([dx, dy], i) => (
+            <Text
+              accessible={false}
+              key={i}
+              allowFontScaling={false}
+              style={[
+                styles.text,
+                typography,
+                styles.stroke,
+                {
+                  transform: [
+                    { translateX: dx * ratio },
+                    { translateY: dy * ratio },
+                  ],
+                },
+              ]}
+            >
+              {doc.caption}
             </Text>
-            {doc.caption.slice(frame.to)}
-          </>
-        ) : (
-          doc.caption
-        )}
-      </Text>
+          ))}
+        <Text
+          allowFontScaling={false}
+          style={[
+            styles.text,
+            typography,
+            { color: doc.color },
+            frame?.glow
+              ? {
+                  textShadowColor: frame.accent,
+                  textShadowRadius: frame.glow * ratio,
+                  textShadowOffset: { width: 0, height: 0 },
+                }
+              : doc.shadow && styles.shadow,
+          ]}
+        >
+          {frame?.to ? (
+            <>
+              {doc.caption.slice(0, frame.from)}
+              <Text style={{ color: frame.accent }}>
+                {doc.caption.slice(frame.from, frame.to)}
+              </Text>
+              {doc.caption.slice(frame.to)}
+            </>
+          ) : (
+            doc.caption
+          )}
+        </Text>
+      </CaptionContent>
       {selected && !!change && (
         <View pointerEvents="none" style={styles.outline} />
       )}
     </Animated.View>
   );
+  const caption = renderLabel(!!doc.frameCrop);
   return (
     <View
       pointerEvents={change || onSelect ? "box-none" : "none"}
@@ -255,6 +270,33 @@ export function InteractiveText({
         caption
       )}
     </View>
+  );
+}
+
+function CaptionContent({
+  cropped,
+  doc,
+  children,
+}: {
+  cropped: boolean;
+  doc: CaptionProps["doc"];
+  children: React.ReactNode;
+}) {
+  if (!cropped) return <>{children}</>;
+  return (
+    <CropWindow crop={doc.frameCrop}>
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: doc.background === false ? "transparent" : "#000C",
+            borderRadius: 5,
+          },
+        ]}
+      >
+        {children}
+      </View>
+    </CropWindow>
   );
 }
 

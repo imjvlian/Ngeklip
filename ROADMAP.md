@@ -419,7 +419,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Tahap 23 · Editor kreatif
 
 - [x] Kelompokkan alat menjadi Klip, Visual, Teks, Audio dan AI. Sediakan pintasan Timeline untuk menutup deretan subalat tanpa keluar dari editor.
-- [ ] Tampilkan menu Transkrip hanya di grup Teks pada editor.
+- [x] Tampilkan menu Transkrip hanya di grup Teks pada editor. Pisahkan Teks Manual, Transkrip, Subtitle dan Animasi.
+- [x] Sediakan pilihan langsung Whisper Lokal dan Groq (Large V3 atau V3 Turbo). Pertahankan Auto Free dan Manual beserta persetujuan tujuan pengiriman audio.
+- [x] Tambahkan segmen subtitle yang dapat digeser dan dipangkas ke timeline multitrack, ikon pemilih trek, zoom adaptif dan garis bantu magnet.
+- [x] Sediakan galeri delapan preset subtitle dengan contoh kalimat proyek, putar ulang dan penerapan ke seluruh trek.
 - [x] Tampilkan maksimal empat subalat sesuai lapisan yang dipilih. Pisahkan kendali klip, PiP, gaya teks, waktu audio dan Beat Sync.
 - [ ] Periksa keterbacaan di layar kecil, respons saat keyboard muncul, ketepatan posisi gulir dan pergantian lapisan di HP.
 - [x] 23A · Tambahkan 12 animasi subtitle ke pratinjau dan ekspor Android, termasuk karaoke, sorotan kata, gerak saat masuk dan keluar, neon serta ketukan audio.
@@ -435,10 +438,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ### 23G · Atur setiap lapisan visual langsung di kanvas
 
 - [ ] Sediakan kontrol posisi, skala dan crop untuk semua lapisan visual, termasuk video utama, PiP, duplikat video, gambar, teks, stiker dan aset lainnya.
-- [ ] Geser lapisan yang dipilih dengan satu jari untuk mengatur posisinya di pratinjau.
-- [ ] Cubit atau rentangkan dua jari untuk memperkecil atau memperbesar lapisan dengan pusat skala di antara kedua jari.
-- [ ] Tambahkan alat Crop visual untuk menarik sisi atau sudut area potong lapisan secara bebas. Pertahankan kontrol crop simetris di Bingkai.
-- [ ] Simpan perubahan per lapisan. Pastikan mengubah duplikat tidak memengaruhi lapisan asli atau duplikat lain meskipun sumber medianya sama.
+- [x] Geser lapisan video atau gambar yang dipilih dengan satu jari untuk mengatur posisinya di pratinjau.
+- [x] Cubit atau rentangkan dua jari untuk memperkecil atau memperbesar lapisan dengan pusat skala di antara kedua jari.
+- [x] Tambahkan alat Crop visual untuk menarik sisi atau sudut area potong video dan gambar. Pertahankan kontrol crop simetris di Bingkai. Sediakan crop teks manual di panel Gaya.
+- [x] Simpan perubahan per lapisan. Uji bahwa perubahan pada duplikat tidak memengaruhi lapisan asli meskipun sumber medianya sama.
 - [ ] Uji di HP bahwa posisi, skala dan area potong tetap sesuai setelah urungkan, ulangi, buka ulang proyek dan ekspor.
 
 ### Referensi UI untuk tahap 23 · ClearCut

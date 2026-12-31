@@ -31,6 +31,7 @@ internal class Caption(json: JSONObject) {
   private val size = json.getDouble("size").toFloat()
   private val rotation = json.optDouble("rotation", 0.0).toFloat()
   private val scale = json.optDouble("scale", 1.0).toFloat()
+  private val crop = json.optJSONObject("frameCrop")?.let(::FrameCrop)
   private val background = json.optBoolean("background", true)
   private val shadow = json.optBoolean("shadow")
   private val stroke = json.optBoolean("stroke")
@@ -80,6 +81,7 @@ internal class Caption(json: JSONObject) {
     canvas.rotate(rotation)
     val zoom = scale * (frame?.scale ?: 1f)
     canvas.scale(zoom, zoom)
+    crop?.clip(canvas, lines.width / 2f + 4 * unit, lines.height / 2f + 4 * unit)
     canvas.translate(-lines.width / 2f, -lines.height / 2f)
     val alpha = frame?.alpha ?: 1f
     paint.style = Paint.Style.FILL

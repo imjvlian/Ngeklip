@@ -13,6 +13,9 @@ export function SubtitleControls({
   pause,
   timeline,
   duration,
+  index,
+  setIndex,
+  onGallery,
 }: {
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
@@ -20,9 +23,11 @@ export function SubtitleControls({
   pause: () => void;
   timeline?: string;
   duration?: number;
+  index: number;
+  setIndex: (index: number) => void;
+  onGallery?: () => void;
 }) {
   const { s, colors } = useAppearance();
-  const [index, setIndex] = useState(0);
   const [style, showStyle] = useState(false);
   const { transcript, subtitles: track } = doc;
   const i = Math.min(index, (track?.cues.length ?? 1) - 1);
@@ -94,6 +99,17 @@ export function SubtitleControls({
       )}
       {track && cue && !stale && (
         <>
+          {onGallery && (
+            <Button
+              active
+              label="Galeri gaya dan animasi"
+              icon="color-palette-outline"
+              onPress={() => {
+                jump(i);
+                onGallery();
+              }}
+            />
+          )}
           <Text style={s.hint}>
             Subtitle {i + 1} dari {track.cues.length} · Koreksi tidak mengubah
             transkrip.

@@ -2,7 +2,7 @@ import { activeCamera, type Camera } from "./camera.ts";
 import type { PipStyle } from "./pip-style";
 import type { Grade } from "./color-grade";
 import { speedMap, type Speed } from "./speed.ts";
-import type { ProjectDocument } from "./clip";
+import type { ProjectDocument, FrameCrop } from "./clip";
 import { clipDuration, sections } from "./timeline.ts";
 
 export type Pose = {
@@ -13,6 +13,7 @@ export type Pose = {
   rotation: number;
 };
 export type Transform = Pose & {
+  frameCrop?: FrameCrop;
   crop: number;
   end?: Pose;
   points?: (Pose & { at: number })[];

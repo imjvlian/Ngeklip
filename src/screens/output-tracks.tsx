@@ -1,4 +1,5 @@
 import { audioTracks } from "../audio";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { visibleBeats } from "../beats";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -9,6 +10,7 @@ import {
 } from "react-native";
 import { clock, type ProjectDocument } from "../clip";
 import { timelineRows, type Block } from "../tracks";
+import { alignedEdge, visibleBlocks, timelineZoomLimit } from "../track-view";
 import {
   editBlock,
   zoomWindow,
@@ -26,9 +28,20 @@ const fill = {
   pip: "#3764A0",
   images: "#9A4722",
   text: "#7434A0",
+  subtitles: "#33528C",
   source: "#22495D",
   music: "#146058",
 };
+const trackIcon = {
+  primary: "film-outline",
+  clips: "film-outline",
+  pip: "albums-outline",
+  images: "image-outline",
+  text: "text-outline",
+  subtitles: "chatbox-ellipses-outline",
+  source: "volume-high-outline",
+  music: "musical-notes-outline",
+} as const;
 export type TrackActions = {
   seekOutput: (ms: number, next?: ProjectDocument) => void;
   open: (b: Block, reveal?: boolean) => void;
@@ -68,6 +81,7 @@ export function OutputTracks({
     start: number;
     end: number;
     time: number;
+    guide?: number;
   } | null>(null);
   const touch = useRef<Drag | null>(null);
   const pinch = useRef<Pinch | null>(null);
@@ -76,8 +90,9 @@ export function OutputTracks({
   const container = useRef<React.ComponentRef<typeof View>>(null);
   const origin = useRef(0);
   const total = outputDuration(doc);
+  const zoomLimit = timelineZoomLimit(total);
   const rows = useMemo(() => timelineRows(doc), [doc]);
-  const music = audioTracks(doc.audio);
+  const music = useMemo(() => audioTracks(doc.audio), [doc.audio]);
   const track =
     music.find((t) => t.uri === actions.audioUri) ??
     music.find((t) => t.kind !== "voice");
@@ -89,12 +104,21 @@ export function OutputTracks({
       ),
     [rows, beats],
   );
-  const span = total / view.zoom;
+  const zoomLevel = Math.min(zoomLimit, view.zoom);
+  const span = total / zoomLevel;
   const start = clamp(view.start, total - span);
   const scale = width / span;
   const position = (ms: number) => (ms - start) * scale;
   const time = preview?.time ?? Math.min(now, total);
   const tolerance = magnet ? 8 / scale : 0;
+  const visibleRows = useMemo(
+    () =>
+      rows.map((row) =>
+        visibleBlocks(row, start, span, width, actions.selected),
+      ),
+    [rows, start, span, width, actions.selected],
+  );
+  const guide = preview?.guide;
   const previous = useRef(now);
   useEffect(() => {
     if (previous.current === now) return;
@@ -106,7 +130,16 @@ export function OutputTracks({
   function zoom(value: number) {
     const focal =
       now >= start && now <= start + span ? (now - start) / span : 0.5;
-    setView(zoomWindow({ zoom: view.zoom, start }, total, value, focal));
+    setView(
+      zoomWindow(
+        { zoom: zoomLevel, start },
+        total,
+        value,
+        focal,
+        focal,
+        zoomLimit,
+      ),
+    );
   }
   function page(direction: number) {
     actions.pause();
@@ -127,7 +160,7 @@ export function OutputTracks({
     const pair = fingers(e);
     if (!pair) return false;
     rulerStart.current = null;
-    pinch.current = { ...pair, view: { ...view, start } };
+    pinch.current = { ...pair, view: { zoom: zoomLevel, start } };
     touch.current = null;
     setPreview(null);
     actions.pause();
@@ -144,6 +177,7 @@ export function OutputTracks({
           (initial.view.zoom * pair.distance) / initial.distance,
           initial.anchor,
           pair.anchor,
+          zoomLimit,
         ),
       );
   }
@@ -179,8 +213,17 @@ export function OutputTracks({
               (t) => t >= start - tolerance && t <= start + span + tolerance,
             ),
           ];
-    for (const other of rows.flat())
-      if (other !== b) anchors.push(other.start, other.end);
+    if (magnet) {
+      // Limit the hot drag loop to boundaries near the visible window.
+      const low = Math.min(b.start, start) - span - tolerance;
+      const high = Math.max(b.end, start + span) + span + tolerance;
+      for (const row of rows)
+        for (const other of row) {
+          if (other === b || other.end < low) continue;
+          if (other.start > high) break;
+          anchors.push(other.start, other.end);
+        }
+    }
     touch.current = { block: b, x, y, handle, anchors, scale };
   }
   function slide(e: Touch, finish = false) {
@@ -210,12 +253,23 @@ export function OutputTracks({
           start: edge,
           end: block.end,
           time: Math.max(0, edge),
+          guide: magnet
+            ? alignedEdge(handle, edge, block.end, anchors)
+            : undefined,
         });
         return;
       }
       setPreview(
         result
-          ? { block, start: result.start, end: result.end, time: result.time }
+          ? {
+              block,
+              start: result.start,
+              end: result.end,
+              time: result.time,
+              guide: magnet
+                ? alignedEdge(handle, result.start, result.end, anchors)
+                : undefined,
+            }
           : null,
       );
       return;
@@ -288,9 +342,9 @@ export function OutputTracks({
   );
   const blocks = useMemo(
     () =>
-      rows.map((row) => (
+      visibleRows.map((row, i) => (
         <View
-          key={keyOf(row[0])}
+          key={keyOf(rows[i][0])}
           style={{
             height: 36,
             borderRadius: 6,
@@ -307,6 +361,7 @@ export function OutputTracks({
             const size = Math.max(6, right - left);
             if (!dragging && (left >= width || right < 0)) return null;
             const editable = b.group !== "source";
+            const audio = b.group === "music" ? music[b.index] : undefined;
             const edge = Math.min(17, size * 0.3);
             const shade =
               selected === id || dragging ? brand.pink : "#ffffff88";
@@ -348,6 +403,26 @@ export function OutputTracks({
                   onPress={() => {
                     touch.current = null;
                     if (pinch.current) return;
+                    if (
+                      b.group === "subtitles" &&
+                      size < 48 &&
+                      view.zoom < zoomLimit
+                    ) {
+                      const zoom = Math.min(
+                        zoomLimit,
+                        Math.max(
+                          view.zoom * 2,
+                          (total * 0.35) / (b.end - b.start),
+                        ),
+                      );
+                      setView({
+                        zoom,
+                        start: clamp(
+                          b.start - (total / zoom) * 0.2,
+                          total - total / zoom,
+                        ),
+                      });
+                    }
                     handlers.current.actions.open(b);
                     handlers.current.actions.seekOutput(
                       Math.min(
@@ -370,6 +445,33 @@ export function OutputTracks({
                         : colors.card,
                   }}
                 >
+                  {audio && audio.peaks.length > 0 && !dragging && (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: "absolute",
+                        bottom: 0,
+                        left: -(audio.inPoint ?? 0) * scale,
+                        width: audio.duration * scale,
+                        height: 28,
+                        flexDirection: "row",
+                        alignItems: "center",
+                      }}
+                    >
+                      {audio.peaks.map((peak, index) => (
+                        <View
+                          key={index}
+                          style={{
+                            height: Math.max(1, peak * 28),
+                            flex: 1,
+                            backgroundColor: "#ADFFF844",
+                            borderRightWidth: 0.5,
+                            borderColor: fill.music,
+                          }}
+                        />
+                      ))}
+                    </View>
+                  )}
                   {editable &&
                     (["left", "right"] as const).map((side) => (
                       <View
@@ -413,7 +515,20 @@ export function OutputTracks({
           })}
         </View>
       )),
-    [rows, preview, start, scale, width, total, colors, selected],
+    [
+      rows,
+      visibleRows,
+      preview,
+      start,
+      scale,
+      width,
+      total,
+      colors,
+      selected,
+      music,
+      view.zoom,
+      zoomLimit,
+    ],
   );
   return (
     <View style={{ gap: 4, marginHorizontal: 8 }}>
@@ -427,21 +542,21 @@ export function OutputTracks({
         <Tool
           name="remove-circle-outline"
           label="Perkecil timeline"
-          disabled={view.zoom <= 1}
-          onPress={() => zoom(view.zoom / 2)}
+          disabled={zoomLevel <= 1}
+          onPress={() => zoom(zoomLevel / 2)}
         />
         <Pressable
           accessibilityLabel="Kembali ke zoom 1×"
           onPress={() => zoom(1)}
           style={{ paddingVertical: 10 }}
         >
-          <Text style={s.time}>{Number(view.zoom.toFixed(1))}×</Text>
+          <Text style={s.time}>{Number(zoomLevel.toFixed(1))}×</Text>
         </Pressable>
         <Tool
           name="add-circle-outline"
           label="Perbesar timeline"
-          disabled={view.zoom >= 16}
-          onPress={() => zoom(view.zoom * 2)}
+          disabled={zoomLevel >= zoomLimit}
+          onPress={() => zoom(zoomLevel * 2)}
         />
         <Tool
           name="chevron-back"
@@ -457,94 +572,190 @@ export function OutputTracks({
         />
       </View>
       <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.hint}>
-          {view.zoom === 1
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[s.hint, { flex: 1 }]}
+        >
+          {zoomLevel === 1
             ? "Hasil · " + clock(total)
             : clock(Math.round(start)) +
               " – " +
               clock(Math.round(start + span))}
         </Text>
-        <Text style={s.time}>{clock(time)}</Text>
+        <Text style={[s.time, guide !== undefined && { color: colors.accent }]}>
+          {guide !== undefined ? "Magnet · " + clock(guide) : clock(time)}
+        </Text>
       </View>
-      <View
-        ref={container}
-        collapsable={false}
-        onLayout={(e) => {
-          setWidth(Math.max(1, e.nativeEvent.layout.width));
-          container.current?.measureInWindow((x) => (origin.current = x));
-        }}
-        onStartShouldSetResponderCapture={capture}
-        onResponderMove={magnify}
-        onResponderRelease={() => {
-          pinch.current = null;
-        }}
-        onResponderTerminate={() => {
-          pinch.current = null;
-          cancel();
-        }}
-        onResponderTerminationRequest={() => false}
-        style={{ gap: 4, overflow: "hidden" }}
-      >
-        <View
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel="Posisi hasil akhir"
-          accessibilityValue={{
-            min: 0,
-            max: total,
-            now: Math.min(time, total),
-            text: clock(time),
-          }}
-          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-          onAccessibilityAction={(e) =>
-            actions.seekOutput(
-              clamp(
-                time + (e.nativeEvent.actionName === "increment" ? 100 : -100),
-                total - 1,
-              ),
-            )
-          }
-          onStartShouldSetResponder={() => true}
-          onResponderTerminate={() => {
-            rulerStart.current = null;
-          }}
-          onResponderGrant={(event) => {
-            rulerStart.current = event.nativeEvent.pageX;
-            touch.current = null;
-            actions.pause();
-            lastSeek.current = Date.now();
-          }}
-          onResponderMove={(e) => scrub(e)}
-          onResponderRelease={(e) => scrub(e, true)}
-          onResponderTerminationRequest={(e) =>
-            e.nativeEvent.touches.length > 1
-          }
-          style={{
-            height: 28,
-            backgroundColor: colors.button,
-            borderRadius: 6,
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            paddingHorizontal: 2,
-          }}
-        >
-          {ticks}
+      <View style={{ flexDirection: "row", gap: 5 }}>
+        <View style={{ gap: 4 }}>
+          <View
+            style={{
+              height: 28,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Ionicons name="time-outline" size={16} color={colors.text} />
+          </View>
+          {rows.map((row) => {
+            const first = row[0];
+            const group = first.group;
+            const active =
+              group === "subtitles"
+                ? selected?.startsWith("subtitles") === true
+                : row.some((b) => keyOf(b) === selected);
+            const voice =
+              group === "music" && music[first.index]?.kind === "voice";
+            return (
+              <Pressable
+                key={keyOf(first)}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  "Pilih trek " +
+                  (group === "subtitles" ? "subtitle" : first.label)
+                }
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  actions.pause();
+                  const block =
+                    row.find((b) => b.end > now) ?? row[row.length - 1];
+                  actions.open(block);
+                  actions.seekOutput(
+                    clamp(
+                      Math.max(block.start, Math.min(block.end - 1, now)),
+                      total - 1,
+                    ),
+                  );
+                }}
+                style={{
+                  width: 34,
+                  height: 36,
+                  borderRadius: 6,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: active ? brand.pink : colors.button,
+                }}
+              >
+                <Ionicons
+                  name={voice ? "mic-outline" : trackIcon[group]}
+                  size={17}
+                  color={active ? "white" : colors.text}
+                />
+              </Pressable>
+            );
+          })}
         </View>
-        {blocks}
-        {markers}
         <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: position(time) - 1,
-            width: 2,
-            backgroundColor: "#FFB18F",
-            zIndex: 4,
+          ref={container}
+          collapsable={false}
+          onLayout={(e) => {
+            setWidth(Math.max(1, e.nativeEvent.layout.width));
+            container.current?.measureInWindow((x) => (origin.current = x));
           }}
-        />
+          onStartShouldSetResponderCapture={capture}
+          onResponderMove={magnify}
+          onResponderRelease={() => {
+            pinch.current = null;
+          }}
+          onResponderTerminate={() => {
+            pinch.current = null;
+            cancel();
+          }}
+          onResponderTerminationRequest={() => false}
+          style={{ flex: 1, gap: 4, overflow: "hidden" }}
+        >
+          <View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Posisi hasil akhir"
+            accessibilityValue={{
+              min: 0,
+              max: total,
+              now: Math.min(time, total),
+              text: clock(time),
+            }}
+            accessibilityActions={[
+              { name: "increment" },
+              { name: "decrement" },
+            ]}
+            onAccessibilityAction={(e) =>
+              actions.seekOutput(
+                clamp(
+                  time +
+                    (e.nativeEvent.actionName === "increment" ? 100 : -100),
+                  total - 1,
+                ),
+              )
+            }
+            onStartShouldSetResponder={() => true}
+            onResponderTerminate={() => {
+              rulerStart.current = null;
+            }}
+            onResponderGrant={(event) => {
+              rulerStart.current = event.nativeEvent.pageX;
+              touch.current = null;
+              actions.pause();
+              lastSeek.current = Date.now();
+            }}
+            onResponderMove={(e) => scrub(e)}
+            onResponderRelease={(e) => scrub(e, true)}
+            onResponderTerminationRequest={(e) =>
+              e.nativeEvent.touches.length > 1
+            }
+            style={{
+              height: 28,
+              backgroundColor: colors.button,
+              borderRadius: 6,
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              paddingHorizontal: 2,
+            }}
+          >
+            {ticks}
+          </View>
+          {blocks}
+          {markers}
+          {guide !== undefined &&
+            position(guide) >= 0 &&
+            position(guide) <= width && (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  left: clamp(position(guide) - 1, width - 2),
+                  width: 2,
+                  backgroundColor: brand.pink,
+                  zIndex: 5,
+                }}
+              >
+                <View
+                  style={{
+                    height: 8,
+                    width: 8,
+                    borderRadius: 4,
+                    backgroundColor: brand.pink,
+                    alignSelf: "center",
+                  }}
+                />
+              </View>
+            )}
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: position(time) - 1,
+              width: 2,
+              backgroundColor: "#FFB18F",
+              zIndex: 4,
+            }}
+          />
+        </View>
       </View>
       <Text style={s.hint}>
         Geser tepi untuk memangkas atau bagian tengah untuk memindahkan. Cubit

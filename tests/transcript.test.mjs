@@ -1,5 +1,6 @@
 import {
   freeSpeechRoutes,
+  groqWhisper,
   runSpeech,
   speechSession,
 } from "../src/speech-routing.ts";
@@ -186,6 +187,42 @@ test("free speech requires audio input, confirmed prices and excludes unverified
     freeSpeechRoutes(catalogs).map((r) => r.choice.model),
     [model.id],
   );
+});
+test("both explicit Groq choices stay on the selected Whisper transcription endpoint", async () => {
+  for (const turbo of [false, true]) {
+    const choice = groqWhisper(turbo);
+    const model = { id: choice.model };
+    assert.equal(
+      choice.model,
+      turbo ? "whisper-large-v3-turbo" : "whisper-large-v3",
+    );
+    assert.ok(describeModel("groq", model, "transcription").supported);
+    const plan = speechPlan(doc);
+    const state = speechSession(plan.timeline, plan.parts);
+    const sent = [];
+    const result = await runSpeech(
+      state,
+      [{ choice, model }],
+      false,
+      "test",
+      async (raw) => {
+        const r = JSON.parse(raw);
+        sent.push(r);
+        return { status: "limited" };
+      },
+      () => true,
+      () => {},
+    );
+    assert.equal(result.status, "limited");
+    assert.equal(sent.length, 1);
+    assert.equal(
+      sent[0].destination,
+      "https://api.groq.com/openai/v1/audio/transcriptions",
+    );
+    assert.equal(sent[0].model, choice.model);
+    assert.equal(sent[0].timing, "word");
+    assert.equal(state.completed, 0);
+  }
 });
 test("free speech retries only failed audio and resumes on the last working route", async () => {
   const routes = freeSpeechRoutes([

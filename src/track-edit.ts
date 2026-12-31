@@ -1,5 +1,6 @@
 import { audioTracks, withTracks } from "./audio.ts";
 import { speedMap } from "./speed.ts";
+import { adjustCue, currentSubtitles } from "./subtitles.ts";
 import type { ProjectDocument } from "./clip";
 import { clipDuration, sections } from "./timeline.ts";
 import { outputDuration } from "./video-layers.ts";
@@ -17,8 +18,9 @@ export function zoomWindow(
   zoom: number,
   anchor: number,
   focus = anchor,
+  maximum = 16,
 ): WindowRange {
-  const next = clamp(zoom, 1, 16);
+  const next = clamp(zoom, 1, maximum);
   const at = view.start + (total * anchor) / view.zoom;
   return {
     zoom: next,
@@ -51,7 +53,14 @@ export function trimBlock(
   let patch: Partial<ProjectDocument>;
   let start = b.start,
     end = b.end;
-  if (group === "primary" || group === "clips") {
+  if (group === "subtitles") {
+    const track = currentSubtitles(doc);
+    if (!track?.cues[index]) return null;
+    const cues = track.cues.slice();
+    cues[index] = adjustCue(track, index, left ? 0 : 1, delta);
+    [start, end] = cues[index];
+    patch = { subtitles: { ...track, cues } };
+  } else if (group === "primary" || group === "clips") {
     const parts = sections(doc);
     const primary = group === "primary";
     const part = primary ? parts[index] : doc.clips?.[index];
@@ -163,8 +172,16 @@ export function editBlock(
   }
   let shift = Math.round(delta);
   if (b.group !== "clips") {
-    const candidates = points.flatMap((t) => [t - b.start, t - b.end]);
-    shift = snapTime(shift, candidates, tolerance);
+    let best = Infinity;
+    for (const t of points) {
+      for (const d of [t - b.start, t - b.end]) {
+        const gap = Math.abs(delta - d);
+        if (gap <= tolerance && gap < best) {
+          shift = d;
+          best = gap;
+        }
+      }
+    }
   }
   const result = shiftBlock(doc, b, shift);
   return result

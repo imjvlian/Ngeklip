@@ -1,6 +1,7 @@
 import type { ProjectDocument, TextLayer } from "./clip";
 import { audioTracks, withTracks, trackLength } from "./audio.ts";
 import { sections } from "./timeline.ts";
+import { currentSubtitles } from "./subtitles.ts";
 import { textLayers, layerPatch } from "./presets.ts";
 import {
   outputDuration,
@@ -12,7 +13,14 @@ import {
 } from "./video-layers.ts";
 
 export type TrackGroup =
-  "primary" | "clips" | "pip" | "images" | "text" | "source" | "music";
+  | "primary"
+  | "clips"
+  | "pip"
+  | "images"
+  | "text"
+  | "source"
+  | "music"
+  | "subtitles";
 export type Block = {
   group: TrackGroup;
   index: number;
@@ -113,6 +121,20 @@ export function timelineRows(doc: ProjectDocument) {
     };
   });
   rows[0] = [...parts, ...rows[0].slice(1)];
+  const captions = currentSubtitles(doc);
+  if (captions?.cues.length) {
+    rows.splice(
+      1,
+      0,
+      captions.cues.map(([start, end, text], index): Block => ({
+        group: "subtitles",
+        index,
+        start,
+        end,
+        label: text || "Subtitle " + (index + 1),
+      })),
+    );
+  }
   return rows;
 }
 
@@ -124,6 +146,18 @@ export function shiftBlock(
   const { group, index } = b;
   const duration = b.end - b.start;
   const limit = outputDuration(doc);
+  if (group === "subtitles") {
+    const track = currentSubtitles(doc);
+    const cue = track?.cues[index];
+    if (!track || !cue) return null;
+    const lower = track.cues[index - 1]?.[1] ?? 0;
+    const upper = (track.cues[index + 1]?.[0] ?? limit) - duration;
+    const time = Math.max(lower, Math.min(upper, Math.round(b.start + delta)));
+    if (time === b.start) return null;
+    const cues = track.cues.slice();
+    cues[index] = [time, time + duration, cue[2]];
+    return { time, index, patch: { subtitles: { ...track, cues } } };
+  }
   const time = Math.max(
     0,
     Math.min(

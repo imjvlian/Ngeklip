@@ -1,5 +1,7 @@
 import {
   groups,
+  tabFor,
+  openGroup,
   groupOf,
   toolsFor,
   type Group,
@@ -65,6 +67,26 @@ const ToolView = memo(function ToolView({
   );
 });
 
+const toolIcons: Partial<Record<Section, Icon>> = {
+  Potong: "cut-outline",
+  Susun: "layers-outline",
+  Kecepatan: "speedometer-outline",
+  Kamera: "videocam-outline",
+  Masker: "shapes-outline",
+  Latar: "person-outline",
+  Bingkai: "crop-outline",
+  Warna: "color-filter-outline",
+  Gambar: "image-outline",
+  Tulis: "create-outline",
+  Lapisan: "create-outline",
+  Transkrip: "mic-outline",
+  Subtitle: "chatbox-ellipses-outline",
+  Animasi: "sparkles-outline",
+  Tambah: "add-circle-outline",
+  Mixer: "options-outline",
+  Waktu: "time-outline",
+  Beat: "pulse-outline",
+};
 const icons: Record<Group, Icon> = {
   Klip: "cut-outline",
   Visual: "color-palette-outline",
@@ -106,7 +128,13 @@ export function ToolTabs({
           }}
         >
           {tools.map((item) => {
-            const active = section === item;
+            const active = tabFor(section, context) === item;
+            const label =
+              item === "Tulis" || item === "Lapisan"
+                ? "Manual"
+                : item === "Potong" && (context.pip || context.clip)
+                  ? "Utama"
+                  : item;
             return (
               <Pressable
                 key={item}
@@ -123,6 +151,11 @@ export function ToolTabs({
                   borderRadius: 12,
                 })}
               >
+                <Ionicons
+                  name={toolIcons[item]}
+                  size={16}
+                  color={active ? colors.accent : colors.muted}
+                />
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -132,7 +165,7 @@ export function ToolTabs({
                     color: active ? colors.accent : colors.text,
                   }}
                 >
-                  {item}
+                  {label}
                 </Text>
               </Pressable>
             );
@@ -155,13 +188,9 @@ export function ToolTabs({
             showLabel
             active={!compact && group === g}
             onPress={() =>
-              choose(
-                g === group
-                  ? section
-                  : g === "Klip" && context.pip
-                    ? "Susun"
-                    : toolsFor(g, context)[0],
-              )
+              !compact && g === group
+                ? timeline()
+                : choose(openGroup(g, section, context))
             }
           />
         ))}

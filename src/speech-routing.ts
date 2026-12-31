@@ -15,6 +15,12 @@ import {
 } from "./transcript.ts";
 
 export type SpeechRoute = { choice: ModelChoice; model: Model };
+export function groqWhisper(turbo: boolean): ModelChoice {
+  return {
+    provider: "groq",
+    model: turbo ? "whisper-large-v3-turbo" : "whisper-large-v3",
+  };
+}
 type Reply = LimitInfo & { rows?: unknown; timing?: "word" | "segment" };
 const cooldown = new Map<string, number>();
 const recent = new Map<string, number>();

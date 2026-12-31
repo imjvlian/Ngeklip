@@ -10,6 +10,23 @@ import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.StaticOverlaySettings
 import org.json.JSONObject
 
+// Normalized edges in layer coordinates, before rotation and scale.
+internal class FrameCrop(json: JSONObject) {
+  val left = json.getDouble("left").toFloat()
+  val top = json.getDouble("top").toFloat()
+  val right = json.getDouble("right").toFloat()
+  val bottom = json.getDouble("bottom").toFloat()
+
+  init {
+    require(left in 0f..1f && top in 0f..1f && right in 0f..1f && bottom in 0f..1f)
+    require(right - left >= .04999f && bottom - top >= .04999f)
+  }
+
+  fun clip(canvas: android.graphics.Canvas, halfWidth: Float, halfHeight: Float) {
+    canvas.clipRect((2*left-1)*halfWidth, (2*top-1)*halfHeight, (2*right-1)*halfWidth, (2*bottom-1)*halfHeight)
+  }
+}
+
 internal fun JSONObject.keyframe() = Keyframe(
   optDouble("x", 0.5).toFloat(),
   optDouble("y", 0.5).toFloat(),
@@ -26,6 +43,7 @@ internal class VideoMotion(transform: JSONObject?) {
   }.orEmpty()
   val hasOpacity = from.opacity != 1f || (to?.opacity ?: 1f) != 1f || points.any { it.second.opacity != 1f }
   val crop = transform?.optDouble("crop", 0.0)?.toFloat() ?: 0f
+  val frameCrop = transform?.optJSONObject("frameCrop")?.let(::FrameCrop)
 
   init {
     require(points.all { it.first in 1..99 } && points.zipWithNext().all { it.first.first < it.second.first })

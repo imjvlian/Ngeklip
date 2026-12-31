@@ -78,12 +78,14 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
     return """
       $uniforms
       uniform vec4 pose$i;
+      uniform vec4 window$i;
       uniform vec2 angle$i;
       vec3 paint$i(vec3 base) {
         if (pose$i.w <= 0.0) return base;
         vec2 d = (uv - pose$i.xy) * vec2(1.0,16.0/9.0);
         vec2 q = mat2(angle$i.x,angle$i.y,-angle$i.y,angle$i.x) * d;
         q *= vec2(1.0,9.0/16.0) / pose$i.z;
+        if (q.x < window$i.x || q.x > window$i.z || q.y < window$i.y || q.y > window$i.w) return base;
         float edge = $distance;
         float aa = 0.75 / ($width.0 * pose$i.z);
         float coverage = 1.0-smoothstep($radius-aa,$radius+aa,edge);
@@ -123,6 +125,9 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
   ).apply {
     setBufferAttribute("position", floatArrayOf(-1f,-1f,1f,-1f,-1f,1f,1f,1f),2)
     layers.forEachIndexed { i, layer ->
+      val crop = layer.motion.frameCrop
+      setFloatsUniform("window$i", if (crop == null) floatArrayOf(-1f,-1f,1f,1f) else
+        floatArrayOf(crop.left-.5f,.5f-crop.bottom,crop.right-.5f,.5f-crop.top))
       val key = layer.style.cutout
       if (key != null && !key.person) {
         setFloatsUniform("key$i", key.rgb)

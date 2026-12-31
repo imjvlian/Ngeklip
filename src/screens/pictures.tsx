@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Image } from "expo-image";
+import { CropWindow } from "./crop-window";
 import { clock, type Picture, type ProjectDocument } from "../clip";
 import { imageFile, pickImage } from "../image-files";
 import { moveItem, outputDuration } from "../video-layers";
@@ -9,11 +10,8 @@ import { Button, useAppearance } from "./ui";
 
 const PictureView = memo(function PictureView({ p }: { p: Picture }) {
   return (
-    <Image
+    <View
       pointerEvents="none"
-      source={{ uri: imageFile(p.uri).uri }}
-      contentFit="contain"
-      cachePolicy="none"
       style={{
         position: "absolute",
         width: `${p.width * 100}%`,
@@ -22,7 +20,16 @@ const PictureView = memo(function PictureView({ p }: { p: Picture }) {
         top: `${(p.y - (p.width * 9) / 32 / p.aspect) * 100}%`,
         transform: [{ rotate: `${p.rotation}deg` }],
       }}
-    />
+    >
+      <CropWindow crop={p.frameCrop}>
+        <Image
+          source={{ uri: imageFile(p.uri).uri }}
+          contentFit="contain"
+          cachePolicy="none"
+          style={{ width: "100%", height: "100%" }}
+        />
+      </CropWindow>
+    </View>
   );
 });
 

@@ -1,3 +1,5 @@
+import { SubtitleGallery } from "./subtitle-gallery";
+import { previewCue } from "../subtitle-gallery";
 import { useMemo, useState } from "react";
 import { View, Text, TextInput, Pressable, Alert } from "react-native";
 import Storage from "expo-sqlite/kv-store";
@@ -27,32 +29,6 @@ const names: Record<Animation["effect"], string> = {
   highlight: "Sorot kata",
   karaoke: "Karaoke",
 };
-const looks = [
-  {
-    name: "Kata emas",
-    effect: "highlight",
-    accent: "#FFD057",
-    size: 20,
-    background: false,
-    stroke: true,
-  },
-  {
-    name: "Pop tebal",
-    effect: "pop",
-    accent: "#FF76B5",
-    size: 24,
-    background: true,
-    stroke: false,
-  },
-  {
-    name: "Neon ungu",
-    effect: "glow",
-    accent: "#CD9BFF",
-    size: 16,
-    background: false,
-    stroke: false,
-  },
-] as const;
 const key = "subtitle-motion-v1";
 const savedSchema = z
   .array(
@@ -75,15 +51,17 @@ export function SubtitleAnimations({
   doc,
   change,
   ai,
+  ms = 0,
   play,
 }: {
   doc: ProjectDocument;
   change: (patch: Partial<ProjectDocument>) => void;
   ai: () => void;
+  ms?: number;
   play: (ms: number) => void;
 }) {
   const { s, colors } = useAppearance();
-  const [tab, open] = useState("Preset");
+  const [tab, open] = useState("Galeri");
   const [name, rename] = useState("");
   const [saved, setSaved] = useState(read);
   const track = useMemo(() => currentSubtitles(doc), [doc]);
@@ -98,15 +76,20 @@ export function SubtitleAnimations({
         <Text style={s.hint}>
           {doc.subtitles
             ? "Waktu video berubah. Buat ulang subtitle dari transkrip terbaru."
-            : "Buat subtitle dari transkrip di AI → Auto Caption untuk menerapkan animasi."}
+            : "Buat subtitle dari transkrip di Teks → Subtitle untuk menerapkan animasi."}
         </Text>
-        <Button active label="Buka AI" icon="sparkles-outline" onPress={ai} />
+        <Button
+          active
+          label={doc.transcript ? "Buka subtitle" : "Buka transkrip"}
+          icon="sparkles-outline"
+          onPress={ai}
+        />
       </>
     );
   const animation = track.animation;
   const word =
     animation?.effect === "karaoke" || animation?.effect === "highlight";
-  const first = track.cues.find((c) => c[2].trim());
+  const first = previewCue(track.cues, ms);
   const update = (value?: Animation) =>
     change({ subtitles: { ...track, animation: value } });
   const style = track.style;
@@ -143,13 +126,13 @@ export function SubtitleAnimations({
         </Text>
         <Button
           icon="play"
-          label="Coba"
+          label="Putar video"
           disabled={!first}
           onPress={() => first && play(first[0])}
         />
       </View>
       <View style={row}>
-        {["Preset", "Gaya", "Atur", "Milikku"].map((t) => (
+        {["Galeri", "Gerak", "Atur", "Milikku"].map((t) => (
           <Button
             key={t}
             label={t}
@@ -158,7 +141,7 @@ export function SubtitleAnimations({
           />
         ))}
       </View>
-      {tab === "Preset" ? (
+      {tab === "Gerak" ? (
         <>
           <View style={row}>
             <Button
@@ -183,41 +166,21 @@ export function SubtitleAnimations({
             dengan penanda aktif di Audio → Beat.
           </Text>
         </>
-      ) : tab === "Gaya" ? (
-        <>
-          <Text style={s.hint}>
-            Kombinasi gaya dan animasi untuk semua subtitle. Posisi teks tetap.
-          </Text>
-          <View style={row}>
-            {looks.map(({ name, effect, accent, size, background, stroke }) => (
-              <Button
-                key={name}
-                label={name}
-                onPress={() =>
-                  change({
-                    subtitles: {
-                      ...track,
-                      animation: { ...initialAnimation, effect, accent },
-                      style: {
-                        ...track.style,
-                        font: "sans-serif",
-                        color: "#FFFFFF",
-                        shadow: false,
-                        size,
-                        background,
-                        stroke,
-                      },
-                    },
-                  })
-                }
-              />
-            ))}
-          </View>
-        </>
+      ) : tab === "Galeri" ? (
+        first ? (
+          <SubtitleGallery
+            doc={doc}
+            track={track}
+            cue={first}
+            apply={(subtitles) => change({ subtitles })}
+          />
+        ) : (
+          <Text style={s.hint}>Isi teks subtitle untuk melihat galeri.</Text>
+        )
       ) : tab === "Atur" ? (
         !animation ? (
           <Text style={s.hint}>
-            Pilih animasi di Preset untuk mengatur gerak atau warna.
+            Pilih animasi di Gerak untuk mengatur gerak atau warna.
           </Text>
         ) : (
           <>

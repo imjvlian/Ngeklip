@@ -1,5 +1,11 @@
 import { SubtitleAnimations } from "./subtitle-animations";
-import { availableTool, panelFor, type Section } from "../editor-groups";
+import { CanvasTools } from "./canvas-tools";
+import {
+  manualTools,
+  availableTool,
+  panelFor,
+  type Section,
+} from "../editor-groups";
 import { localTrim, type LocalSelection } from "../vod";
 import { TranscriptPanel } from "./transcript-panel";
 import { ColorPanel } from "./color-panel";
@@ -116,7 +122,7 @@ export default function Editor({
   const [area, measure] = useState({ width: 340, height: 650 });
   const panel = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const controlsY = useRef(0);
-  const revealControls = useRef(false);
+  const revealControls = useRef(!!startInAI);
   const canvasHeight = Math.max(
     72,
     Math.min(
@@ -141,7 +147,7 @@ export default function Editor({
     setSection(name);
     if (reveal) setCompact(false);
     revealControls.current =
-      reveal && (name === "Potong") !== (tab === "Potong");
+      reveal && (compact || (name === "Potong") !== (tab === "Potong"));
     if (!reveal) return;
     if (!revealControls.current)
       panel.current?.scrollTo({
@@ -214,6 +220,7 @@ export default function Editor({
   const music = audioTracks(doc.audio);
   const audioIndex = music.findIndex((t) => t.uri === audioUri);
   const [imageIndex, setImageIndex] = useState(0);
+  const [cueIndex, setCueIndex] = useState(0);
   const [selected, select] = useState("");
   const layers = useMemo(() => textLayers(doc), [doc]);
   const active = layers.find((layer) => layer.id === selected) ?? layers[0];
@@ -237,10 +244,11 @@ export default function Editor({
   const [error, setError] = useState("");
   const [compact, setCompact] = useState(!startInAI && uri !== demo && !preset);
   const [requested, setSection] = useState<Section>(
-    startInAI ? "AI" : uri === demo || preset ? "Tulis" : "Potong",
+    startInAI ? "Transkrip" : uri === demo || preset ? "Tulis" : "Potong",
   );
   const context = {
     pip: videoTarget.group === "pip" && !!doc.pip?.[videoTarget.index],
+    clip: videoTarget.group === "clips" && !!doc.clips?.[videoTarget.index],
     track: audioIndex >= 0,
     text: !!active,
   };
@@ -453,7 +461,30 @@ export default function Editor({
               disabled={!history.future.length}
               onPress={() => travel("redo")}
             />
-            <View style={{ flex: 1 }} />
+            <Text
+              numberOfLines={1}
+              style={[s.hint, { flex: 1, textAlign: "center" }]}
+            >
+              {compact
+                ? "Timeline"
+                : tab === "Teks" && active
+                  ? "Teks " + (layers.indexOf(active) + 1)
+                  : tab === "Audio"
+                    ? audioIndex < 0
+                      ? "Suara asli"
+                      : "Audio " + (audioIndex + 1)
+                    : tab === "Gambar" && doc.images?.length
+                      ? "Gambar " + (imageIndex + 1)
+                      : tab === "Bingkai" || tab === "Warna"
+                        ? context.pip
+                          ? "PiP " + (videoTarget.index + 1)
+                          : videoTarget.group === "clips"
+                            ? "Klip " + (videoTarget.index + 2)
+                            : "Utama"
+                        : tab === "AI"
+                          ? "Momen"
+                          : section}
+            </Text>
             <Tool
               name={store.saved ? "cloud-done-outline" : "save-outline"}
               label="Simpan proyek"
@@ -495,25 +526,44 @@ export default function Editor({
                   active={active}
                   select={select}
                   change={change}
-                  editing={!fullscreen && tab === "Teks"}
+                  editing={!fullscreen && !compact && tab === "Teks"}
                 />
               ) : null
             }
           >
-            {!exporting && (
-              <PreviewVideo
-                player={player}
-                doc={doc}
-                extra={appended ? Math.min(total, extra!) : null}
-                playingExtra={playingExtra}
-                onTime={setExtra}
-                onEnd={() => setPlayingExtra(false)}
-                onError={(msg) => {
-                  setError(msg);
-                  jumpPrimary();
-                }}
-              />
-            )}
+            <CanvasTools
+              doc={doc}
+              player={player}
+              extra={appended ? extra : null}
+              target={
+                !ready || exporting || fullscreen || compact
+                  ? undefined
+                  : tab === "Gambar"
+                    ? { group: "images", index: imageIndex }
+                    : tab === "Bingkai" || tab === "Warna"
+                      ? videoTarget
+                      : undefined
+              }
+              change={change}
+              pause={pause}
+            >
+              {(previewDoc) =>
+                !exporting && (
+                  <PreviewVideo
+                    player={player}
+                    doc={previewDoc}
+                    extra={appended ? Math.min(total, extra!) : null}
+                    playingExtra={playingExtra}
+                    onTime={setExtra}
+                    onEnd={() => setPlayingExtra(false)}
+                    onError={(msg) => {
+                      setError(msg);
+                      jumpPrimary();
+                    }}
+                  />
+                )
+              }
+            </CanvasTools>
           </ClipCanvas>
         </View>
         {status === "error" ? (
@@ -557,7 +607,7 @@ export default function Editor({
                     player={player}
                     doc={doc}
                     change={change}
-                    showTrim={tab === "Potong"}
+                    showTrim={!compact && tab === "Potong"}
                     locateControls={locateControls}
                     extra={appended ? extra : null}
                     actions={{
@@ -565,19 +615,24 @@ export default function Editor({
                       pause,
                       audioUri,
                       selected:
-                        tab === "Audio"
-                          ? audioIndex < 0
-                            ? "source0"
-                            : "music" + audioIndex
-                          : tab === "Gambar"
-                            ? "images" + imageIndex
-                            : tab === "Bingkai" || tab === "Warna"
-                              ? videoTarget.group + videoTarget.index
-                              : tab === "Teks"
-                                ? "text" + layers.indexOf(active)
-                                : undefined,
+                        tab === "Subtitle"
+                          ? "subtitles" + cueIndex
+                          : tab === "Audio"
+                            ? audioIndex < 0
+                              ? "source0"
+                              : "music" + audioIndex
+                            : tab === "Gambar"
+                              ? "images" + imageIndex
+                              : tab === "Bingkai" || tab === "Warna"
+                                ? videoTarget.group + videoTarget.index
+                                : tab === "Teks"
+                                  ? "text" + layers.indexOf(active)
+                                  : undefined,
                       open: ({ group, index }, reveal = true) => {
-                        if (group === "text") {
+                        if (group === "subtitles") {
+                          setCueIndex(index);
+                          choose("Subtitle", reveal);
+                        } else if (group === "text") {
                           select(layers[index].id);
                           choose("Tulis", reveal);
                         } else if (group === "images") {
@@ -590,19 +645,12 @@ export default function Editor({
                           choose("Mixer", reveal);
                         } else {
                           setVideoTarget({ group, index });
-                          choose(
-                            tab === "Warna"
-                              ? "Warna"
-                              : group === "pip"
-                                ? "Masker"
-                                : "Susun",
-                            reveal,
-                          );
+                          choose(tab === "Warna" ? "Warna" : "Bingkai", reveal);
                         }
                       },
                     }}
                   />
-                  {tab !== "Potong" && (
+                  {!compact && tab !== "Potong" && (
                     <View style={s.card} onLayout={locateControls}>
                       {tab === "Gambar" && (
                         <PicturePanel
@@ -623,8 +671,14 @@ export default function Editor({
                           }
                         />
                       )}
-                      {tab === "AI" && (
+                      {(tab === "Transkrip" ||
+                        tab === "AI" ||
+                        tab === "Subtitle") && (
                         <TranscriptPanel
+                          panel={tab}
+                          cueIndex={cueIndex}
+                          selectCue={setCueIndex}
+                          go={(to) => choose(to)}
                           doc={doc}
                           change={change}
                           pause={pause}
@@ -678,7 +732,17 @@ export default function Editor({
                         <SubtitleAnimations
                           doc={doc}
                           change={change}
-                          ai={() => choose("AI")}
+                          ms={
+                            appended
+                              ? extra!
+                              : primaryToOutput(
+                                  doc,
+                                  Math.round(player.currentTime * 1000),
+                                )
+                          }
+                          ai={() =>
+                            choose(doc.transcript ? "Subtitle" : "Transkrip")
+                          }
                           play={(ms) => {
                             seekOutput(ms);
                             if (ms >= primaryDuration(doc))
@@ -689,6 +753,18 @@ export default function Editor({
                       )}
                       {tab === "Teks" && (
                         <>
+                          {active && (
+                            <View style={s.row}>
+                              {manualTools.map((item) => (
+                                <Button
+                                  key={item}
+                                  label={item}
+                                  active={section === item}
+                                  onPress={() => choose(item)}
+                                />
+                              ))}
+                            </View>
+                          )}
                           <LayerControls
                             details={section === "Lapisan"}
                             onAdd={() => choose("Tulis")}

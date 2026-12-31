@@ -1,4 +1,5 @@
 import type { Section } from "../editor-groups";
+import { CropWindow } from "./crop-window";
 import {
   masks,
   blends,
@@ -110,36 +111,38 @@ export function PrimaryTransform({
         },
       ]}
     >
-      <View
-        style={{
-          position: "absolute",
-          overflow: "hidden",
-          width: `${100 * box.width}%`,
-          height: `${100 * box.height}%`,
-          left: `${50 * (1 - box.width)}%`,
-          top: `${50 * (1 - box.height)}%`,
-          borderRadius: box.round ? "50%" : 0,
-        }}
-      >
+      <CropWindow crop={transform.frameCrop}>
         <View
           style={{
             position: "absolute",
-            width: `${100 / box.width}%`,
-            height: `${100 / box.height}%`,
-            left: `${50 * (1 - 1 / box.width)}%`,
-            top: `${50 * (1 - 1 / box.height)}%`,
-            transform: plan
-              ? [
-                  { translateX: `${100 * shift.x * zoom}%` },
-                  { translateY: `${100 * shift.y * zoom}%` },
-                  { scale: zoom * shift.zoom },
-                ]
-              : [{ scale: zoom }],
+            overflow: "hidden",
+            width: `${100 * box.width}%`,
+            height: `${100 * box.height}%`,
+            left: `${50 * (1 - box.width)}%`,
+            top: `${50 * (1 - box.height)}%`,
+            borderRadius: box.round ? "50%" : 0,
           }}
         >
-          {children}
+          <View
+            style={{
+              position: "absolute",
+              width: `${100 / box.width}%`,
+              height: `${100 / box.height}%`,
+              left: `${50 * (1 - 1 / box.width)}%`,
+              top: `${50 * (1 - 1 / box.height)}%`,
+              transform: plan
+                ? [
+                    { translateX: `${100 * shift.x * zoom}%` },
+                    { translateY: `${100 * shift.y * zoom}%` },
+                    { scale: zoom * shift.zoom },
+                  ]
+                : [{ scale: zoom }],
+            }}
+          >
+            {children}
+          </View>
         </View>
-      </View>
+      </CropWindow>
     </View>
   );
 }

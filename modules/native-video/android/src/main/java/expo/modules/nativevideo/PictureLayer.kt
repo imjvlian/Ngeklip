@@ -17,6 +17,7 @@ internal class PictureLayer(json: JSONObject) {
   private val y = json.getDouble("y").toFloat()
   private val width = json.getDouble("width").toFloat()
   private val rotation = json.getDouble("rotation").toFloat()
+  private val crop = json.optJSONObject("frameCrop")?.let(::FrameCrop)
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
   private var bitmap: Bitmap? = null
 
@@ -39,6 +40,7 @@ internal class PictureLayer(json: JSONObject) {
     canvas.save()
     canvas.translate(x * canvas.width, y * canvas.height)
     canvas.rotate(rotation)
+    crop?.clip(canvas, w, h)
     canvas.drawBitmap(image, null, RectF(-w, -h, w, h), paint)
     canvas.restore()
   }

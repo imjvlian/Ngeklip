@@ -182,14 +182,16 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 
 ## Transkripsi otomatis di Android
 
-Di editor, buka **AI → Transkripsi otomatis**. Ketiga mode bisa memakai audio asli klip.
+Di editor, buka **Teks → Transkrip**. Keempat mode bisa memakai audio asli klip.
+
+- **Groq** menyediakan Whisper Large V3 untuk akurasi dan V3 Turbo untuk kecepatan. Simpan kunci Groq di Pengaturan → Penyedia AI. Tekan **Periksa model**, tinjau kuota dan tarif akun, lalu setujui pengiriman audio jika sesuai. Pilihan ini hanya memakai model Groq yang dipilih dan tidak mengubah preferensi Manual.
 
 - **Lokal** memakai Whisper Large V3 Q5 (1,08 GB) secara bawaan. Pilih Small (190 MB) atau Tiny (32 MB) jika RAM terbatas. Pilih Indonesia atau deteksi bahasa, lalu ketuk **Transkripsi di HP**. Biarkan editor terbuka saat mengunduh model dan memproses audio. Setelah unduhan terverifikasi, transkripsi bisa berjalan tanpa internet. Jika proyek sudah punya transkrip, periksa pratinjau hingga 30 segmen lalu pilih **Ganti transkrip** atau **Buang hasil** sebelum menutup panel.
 - **Auto Free** mencari hingga tiga model audio bertarif nol di OpenRouter dan OpenCode langsung. Periksa daftar tujuan dan ketentuan model sebelum menyetujui pengiriman. Model yang berhasil dipakai lagi hingga gagal. Saat melanjutkan di panel yang sama dengan timeline yang sama, bagian yang berhasil dapat digunakan kembali selama sesi masih aktif.
 - **Manual** memakai model pilihanmu. Ikuti langkah berikut untuk menyiapkannya.
 
 1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi dan pilih model transkripsi bertiming. Pemilih mengurutkan model sesuai tugas dalam satu penyedia, dimulai dari tarif nol. Rekomendasi memakai petunjuk seperti dukungan penanda waktu dan keluaran terstruktur. Kualitas bahasa Indonesia belum diukur. **Kuota Gratis** menunjukkan opsi paket, bukan saldo tersisa. **Langganan** menandai jalur Go.
-2. Buka proyek yang memakai MP4 lokal dari galeri, atur potongan dan kecepatan, lalu pilih **AI → Periksa model**. Tahap ini memeriksa ketersediaan model tanpa mengirim audio. Untuk layanan kustom, periksa alamat katalog sebelum melanjutkan.
+2. Buka proyek yang memakai MP4 lokal dari galeri, atur potongan dan kecepatan, lalu pilih **Teks → Transkrip → Manual → Periksa model**. Tahap ini memeriksa ketersediaan model tanpa mengirim audio. Untuk layanan kustom, periksa alamat katalog sebelum melanjutkan.
 3. Periksa alamat tujuan, model, durasi sumber, jumlah bagian dan estimasi biaya jika tersedia. Suara asli video utama dan klip tambahan yang dipertahankan akan dikirim sebelum efek kecepatan dan volume, termasuk sumber yang dibisukan. Musik, rekaman narasi tambahan, PiP dan gambar tidak dikirim. OpenRouter dapat meneruskan audio ke penyedia model.
 4. Aktifkan izin pada dialog dan ketuk **Kirim audio**. Tetap di editor sampai selesai. Aplikasi mengekstrak WAV mono 16 kHz di memori per bagian maksimal 60 detik untuk transkripsi khusus atau 20 detik untuk chat audio. Batal atau berpindah aplikasi menghentikan proses. Bagian yang telah dikirim mungkin tetap ditagih dan disimpan sesuai kebijakan penyedia.
 5. Ketuk teks untuk melompat ke waktu hasil. Transkrip dan asal model disimpan bersama proyek setelah seluruh proses berhasil. Mengubah urutan, potongan atau kecepatan membuat waktu lama tidak berlaku. Hasil sebelumnya dapat dilihat, dihapus atau diganti dengan transkripsi baru.
@@ -198,7 +200,7 @@ Tahap ini mendukung respons bertiming API kompatibel OpenAI, OpenRouter serta an
 
 ### Auto Caption
 
-Di editor, buka **AI → Buat subtitle dari transkrip**. Ngeklip menyusun frasa di perangkat tanpa permintaan AI tambahan. Jika penyedia hanya memberikan waktu per segmen, pembagian waktu frasa panjang mengikuti panjang teks dan bisa dikoreksi.
+Di editor, buka **Teks → Subtitle → Buat subtitle dari transkrip**. Ngeklip menyusun frasa di perangkat tanpa permintaan AI tambahan. Jika penyedia hanya memberikan waktu per segmen, pembagian waktu frasa panjang mengikuti panjang teks dan bisa dikoreksi.
 
 Gunakan **Sebelumnya**, **Lihat** dan **Berikutnya** untuk memeriksa teks. Ubah teks atau geser batas waktu dalam langkah 100 ms. Kosongkan teks untuk menyembunyikan satu subtitle. **Gaya semua subtitle** mengatur posisi, ukuran, font, warna, garis tepi, bayangan dan latar.
 
@@ -274,16 +276,20 @@ Ketuk objek di timeline untuk membuka alat yang sesuai. Ketuk **Timeline** untuk
 | --- | --- |
 | Klip | Potong video utama, Susun, Kecepatan dan Kamera. Saat PiP dipilih, Masker dan Latar menggantikan Kecepatan dan Kamera. |
 | Visual | Bingkai dan keyframe, Warna, Gambar |
-| Teks | Tulis, Gaya, Lapisan dan Animasi subtitle |
+| Teks | Manual (Tulis, Gaya, Lapisan), Transkrip, Subtitle dan Animasi |
 | Audio | Tambah dan Mixer. Pilih trek tambahan untuk mengakses Waktu dan Beat. |
-| AI | Transkripsi, subtitle otomatis dan analisis momen |
+| AI | Analisis momen dan pembuatan klip dari transkrip |
+
+Ketuk grup aktif untuk kembali ke timeline. Pilih blok video, PiP atau gambar untuk mengatur posisi dengan satu jari atau skala dan rotasi dengan dua jari di kanvas. Ketuk **Crop** lalu tarik sisi atau sudut. Untuk teks manual, buka **Teks → Manual → Gaya → Crop teks**. Gerakan pada video dengan keyframe diterapkan ke seluruh rangkaian pose lapisan tersebut.
+
+Ketuk blok subtitle untuk mengoreksi kalimat. Geser bagian tengah untuk mengatur posisi waktu atau tarik tepinya untuk memangkas durasi. Saat magnet aktif, garis bantu menunjukkan pertemuan tepi klip dengan penanda. Perbesar timeline untuk memilih frasa pendek.
 
 ### Animasi subtitle
 
-Gunakan proyek yang sudah memiliki subtitle atau buat subtitle melalui **AI → Auto Caption**. Buka **Teks → Animasi**, pilih preset dan tekan **Coba** untuk memutar dari frasa pertama. Perubahan berlaku untuk seluruh trek subtitle. Pilih **Statis** untuk menonaktifkan gerak.
+Gunakan proyek yang sudah memiliki subtitle atau buat subtitle melalui **Teks → Subtitle**. Buka **Teks → Animasi → Galeri**, pilih preset dan tekan **Ulang** untuk memutar contoh. **Terapkan semua** menyimpan gaya ke seluruh trek subtitle. Pilih **Statis** di Gerak untuk menonaktifkan animasi.
 
-- **Preset** menawarkan Pop, Pantul, Pudar, Geser naik, Geser turun, Perbesar, Perkecil, Ketik, Karaoke, Sorot kata, Neon dan Ketukan.
-- **Gaya** memadukan gerak dan tampilan dalam Kata emas, Pop tebal dan Neon ungu.
+- **Gerak** menawarkan Pop, Pantul, Pudar, Geser naik, Geser turun, Perbesar, Perkecil, Ketik, Karaoke, Sorot kata, Neon dan Ketukan.
+- **Galeri** memadukan gerak dan tampilan dalam Kata emas, Pop tebal, Neon ungu, Karaoke, Mesin tik, Sinema, Pantul dan Terbit.
 - **Atur** menampilkan durasi, intensitas, kurva gerak atau warna aksen sesuai efek.
 - **Milikku** menyimpan hingga 30 kombinasi gaya dan animasi di perangkat tanpa isi subtitle, transkrip atau video.
 

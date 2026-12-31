@@ -34,7 +34,14 @@ export const initialStyle = {
   size: 20,
 } as const;
 
+const edge = z.number().min(0).max(1);
+const frameCrop = z
+  .object({ left: edge, top: edge, right: edge, bottom: edge })
+  .refine((c) => c.right - c.left >= 0.049999 && c.bottom - c.top >= 0.049999)
+  .optional();
+export type FrameCrop = NonNullable<z.infer<typeof frameCrop>>;
 const captionFields = {
+  frameCrop,
   x: z.number().min(0).max(1).optional(),
   y: z.number().min(0).max(1).optional(),
   rotation: z.number().min(-180).max(180).optional(),
@@ -79,6 +86,7 @@ export const imageKey = z.string().regex(/^image:[a-zA-Z0-9_-]{1,96}\.png$/);
 const picture = z
   .object({
     uri: imageKey,
+    frameCrop,
     start: z.int().nonnegative(),
     end: z.int().positive(),
     x: z.number().min(0).max(1),
@@ -100,6 +108,7 @@ const pose = z.object({
   scale: z.number().min(0.1).max(4),
 });
 const transform = pose.extend({
+  frameCrop,
   crop: z.number().min(0).max(0.4),
   end: pose.optional(),
   points: z

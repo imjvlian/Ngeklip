@@ -3,6 +3,7 @@ import type { ProjectDocument, TextLayer } from "./clip";
 export type CaptionStyle = Pick<
   ProjectDocument,
   | "caption"
+  | "frameCrop"
   | "position"
   | "size"
   | "color"
@@ -140,6 +141,7 @@ export function filterPresets(
 }
 
 const optionalKeys = [
+  "frameCrop",
   "x",
   "y",
   "rotation",

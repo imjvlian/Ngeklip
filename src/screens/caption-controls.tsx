@@ -1,6 +1,9 @@
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { CaptionStyle } from "../presets";
 import { Button, brand, useAppearance } from "./ui";
+import { useState } from "react";
+import { CropHandles } from "./crop-handles";
+import { CropWindow } from "./crop-window";
 
 export function CaptionControls({
   doc,
@@ -16,6 +19,8 @@ export function CaptionControls({
   placeholder?: string;
 }) {
   const { s, colors } = useAppearance();
+  const [crop, setCrop] = useState(false);
+  const [draft, setDraft] = useState<CaptionStyle["frameCrop"]>();
   return (
     <>
       {!styleOnly && (
@@ -38,6 +43,47 @@ export function CaptionControls({
       )}
       {!textOnly && (
         <>
+          <View style={s.row}>
+            <Button
+              label={crop ? "Selesai" : "Crop teks"}
+              active={crop}
+              onPress={() => setCrop(!crop)}
+            />
+            {doc.frameCrop && (
+              <Button
+                label="Reset crop"
+                onPress={() => change({ frameCrop: undefined })}
+              />
+            )}
+          </View>
+          {crop && (
+            <View style={{ margin: 18, height: 88, backgroundColor: "#111" }}>
+              <CropWindow crop={draft ?? doc.frameCrop}>
+                <View
+                  style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    backgroundColor: "#43344f",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontWeight: "900",
+                      textAlign: "center",
+                      color: doc.color,
+                    }}
+                  >
+                    {doc.caption}
+                  </Text>
+                </View>
+              </CropWindow>
+              <CropHandles
+                crop={draft ?? doc.frameCrop}
+                preview={setDraft}
+                commit={(frameCrop) => change({ frameCrop })}
+              />
+            </View>
+          )}
           <View style={s.row}>
             {(["Atas", "Tengah", "Bawah"] as const).map((position) => (
               <Button

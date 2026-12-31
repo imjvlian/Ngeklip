@@ -152,6 +152,18 @@ internal class ExportPlan(json: JSONObject) {
           })
         }
         part.color?.let { effects.add(0, it) }
+        part.motion.frameCrop?.let { window ->
+          // Media3 clips the polygon after each transform. Move the selected
+          // area to NDC, then restore its size and position before keyframes.
+          val place = Matrix().apply {
+            setScale(window.right - window.left, window.bottom - window.top)
+            postTranslate(window.left + window.right - 1f, 1f - window.top - window.bottom)
+          }
+          val expand = Matrix()
+          check(place.invert(expand))
+          effects.add(MatrixTransformation { expand })
+          effects.add(MatrixTransformation { place })
+        }
 
         if (part.motion.from != Keyframe() || part.motion.to != null || part.motion.points.isNotEmpty()) {
           effects.add(FrameMotion(part.motion, part.duration, part.offset))
@@ -182,7 +194,7 @@ internal class ExportPlan(json: JSONObject) {
 
   fun composition(): Composition {
     val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
-    val blend = overlays.any { it.style.active }
+    val blend = overlays.any { it.style.active || it.motion.frameCrop != null }
     if (blend) effects.add(GlEffect { _, hdr -> PipBlend(width, overlays, hdr) })
     if (subtitles != null || captions.isNotEmpty() || images.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images, subtitles))))
