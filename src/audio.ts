@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assetInfo, digest } from "./audio-catalog.ts";
 
 export const soundPresets = {
   clean: "Asli",
@@ -36,6 +37,7 @@ export const MAX_TRACKS = 6;
 export const trackSchema = levelSchema
   .extend({
     origin: z.enum(["Myinstants", "Ngeklip", "Perangkat"]).optional(),
+    catalog: assetInfo.extend({ sha256: digest }).optional(),
     uri: audioKey,
     kind: z.enum(["music", "voice"]).optional(),
     name: z.string().min(1).max(255),

@@ -4,6 +4,8 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
+    "catalog:drafts": "node scripts/catalog-drafts.mjs",
+    "catalog:pack": "node scripts/catalog.mjs",
     "start": "expo start --go",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",

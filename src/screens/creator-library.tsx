@@ -3,6 +3,14 @@ import { Text, TextInput, View, Linking, Alert } from "react-native";
 import { Image } from "expo-image";
 import { useVideoPlayer } from "expo-video";
 import { clock } from "../clip";
+import {
+  root,
+  cachedCatalog,
+  refreshCatalog,
+  previewAudio,
+  insertAudio,
+} from "../catalog-client";
+import { stillListed, type CatalogItem } from "../audio-catalog";
 import { type Track } from "../audio";
 import { importAudio, deleteAudio } from "../audio-files";
 import { imageFile, pickImage } from "../image-files";
@@ -110,7 +118,8 @@ export function AudioLibrary({
     </>
   );
 }
-type SoundTab = "Musik" | "Ngeklip Library" | "Myinstants" | "Impor perangkat";
+type SoundTab =
+  "Musik" | "Ngeklip Library" | "Myinstants" | "Impor perangkat" | "Katalog";
 function AudioCollection({
   disabled,
   pause,
@@ -122,6 +131,12 @@ function AudioCollection({
 }) {
   const { s } = useAppearance();
   const [tab, show] = useState<SoundTab>("Ngeklip Library");
+  const lifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    return () => controller.abort();
+  }, []);
   const { files, stars } = useShelf();
   const [query, search] = useState("");
   const [starred, filter] = useState(false);
@@ -224,13 +239,30 @@ function AudioCollection({
                   name: item.file.name,
                   duration: item.file.duration,
                   play: async () => previewUri(item),
-                  insert: () => clone(item.file),
+                  insert: async () => {
+                    if (
+                      item.file.catalog &&
+                      !stillListed(item.file.catalog, cachedCatalog())
+                    ) {
+                      Alert.alert(
+                        "Aset ditarik atau diganti",
+                        "Pilih versi yang tersedia di katalog. Proyek lama tetap tersimpan.",
+                      );
+                      return;
+                    }
+                    return clone(item.file);
+                  },
                   item,
                 },
               ]
             : [],
         );
-  const list = findAssets(sounds, query, stars, starred);
+  const list = findAssets<(typeof sounds)[number]>(
+    sounds,
+    query,
+    stars,
+    starred,
+  );
   function switchTab(tab: SoundTab) {
     stop();
     show(tab);
@@ -249,111 +281,311 @@ function AudioCollection({
         />
         <Button
           label="Efek suara"
-          active={tab !== "Musik"}
+          active={tab !== "Musik" && tab !== "Katalog"}
           disabled={busy}
           onPress={() => switchTab("Ngeklip Library")}
         />
-      </View>
-      {tab !== "Musik" && (
-        <View style={row}>
-          {(["Ngeklip Library", "Myinstants", "Impor perangkat"] as const).map(
-            (v) => (
-              <Button
-                key={v}
-                label={v}
-                active={tab === v}
-                disabled={busy}
-                onPress={() => switchTab(v)}
-              />
-            ),
-          )}
-        </View>
-      )}
-      {tab === "Myinstants" && (
-        <>
-          <Text style={s.hint}>
-            Sumber Myinstants · Impor manual saja. Pencarian di sini hanya
-            mencakup file yang kamu simpan. Hak setiap suara mengikuti
-            pemiliknya.
-          </Text>
+        {root && (
           <Button
-            label="Buka situs Myinstants"
-            icon="open-outline"
-            onPress={() => {
-              stop();
-              void Linking.openURL("https://www.myinstants.com/").catch(error);
-            }}
-          />
-        </>
-      )}
-      {tab !== "Ngeklip Library" && (
-        <>
-          <Button
-            label={busy ? "Memproses…" : "Simpan file ke pustaka"}
+            label="Katalog"
             disabled={busy}
-            onPress={importFile}
+            active={tab === "Katalog"}
+            onPress={() => switchTab("Katalog")}
           />
-          <Text style={s.hint}>
-            Pilih audio yang boleh kamu gunakan. Salinan tersimpan di perangkat
-            hingga dihapus dari pustaka.
-          </Text>
+        )}
+      </View>
+      {tab === "Katalog" ? (
+        <CatalogPanel
+          disabled={disabled || busy}
+          files={files}
+          stars={stars}
+          playing={playing}
+          run={async (item, action) => {
+            const signal = lifetime.current?.signal;
+            if (!signal || signal.aborted) return;
+            wait(true);
+            try {
+              if (action === "preview")
+                return await listen(item.id, () => previewAudio(item));
+              stop();
+              const track = await insertAudio(item, signal);
+              if (action === "use") add(track);
+              else
+                try {
+                  await storeAsset({ type: item.type, file: track });
+                } finally {
+                  deleteAudio(track.uri);
+                }
+            } catch {
+              if (!signal.aborted)
+                Alert.alert(
+                  "Audio belum tersedia",
+                  "Periksa jaringan, integritas file dan ruang penyimpanan. Coba perbarui katalog.",
+                );
+            } finally {
+              if (!signal.aborted) wait(false);
+            }
+          }}
+        />
+      ) : (
+        <>
+          {tab !== "Musik" && (
+            <View style={row}>
+              {(
+                ["Ngeklip Library", "Myinstants", "Impor perangkat"] as const
+              ).map((v) => (
+                <Button
+                  key={v}
+                  label={v}
+                  active={tab === v}
+                  disabled={busy}
+                  onPress={() => switchTab(v)}
+                />
+              ))}
+            </View>
+          )}
+          {tab === "Myinstants" && (
+            <>
+              <Text style={s.hint}>
+                Sumber Myinstants · Impor manual saja. Pencarian di sini hanya
+                mencakup file yang kamu simpan. Hak setiap suara mengikuti
+                pemiliknya.
+              </Text>
+              <Button
+                label="Buka situs Myinstants"
+                icon="open-outline"
+                onPress={() => {
+                  stop();
+                  void Linking.openURL("https://www.myinstants.com/").catch(
+                    error,
+                  );
+                }}
+              />
+            </>
+          )}
+          {tab !== "Ngeklip Library" && (
+            <>
+              <Button
+                label={busy ? "Memproses…" : "Simpan file ke pustaka"}
+                disabled={busy}
+                onPress={importFile}
+              />
+              <Text style={s.hint}>
+                Pilih audio yang boleh kamu gunakan. Salinan tersimpan di
+                perangkat hingga dihapus dari pustaka.
+              </Text>
+            </>
+          )}
+          <View style={row}>
+            <TextInput
+              value={query}
+              onChangeText={search}
+              placeholder="Cari di koleksi ini"
+              style={[s.input, { flex: 1 }]}
+            />
+            <Button
+              label="★ Favorit"
+              active={starred}
+              onPress={() => filter(!starred)}
+            />
+          </View>
+          {!list.length && (
+            <Text style={s.hint}>Belum ada audio yang cocok.</Text>
+          )}
+          {list.slice(0, limit).map((a) => (
+            <View key={a.id} style={{ gap: 4 }}>
+              <Text style={s.label} numberOfLines={1}>
+                {a.name} · {duration(a.duration)}
+              </Text>
+              <View style={row}>
+                <Star id={a.id} />
+                <Button
+                  label={playing === a.id ? "Stop" : "Putar"}
+                  disabled={busy}
+                  onPress={() => void listen(a.id, a.play)}
+                />
+                <Button
+                  label="Pakai"
+                  disabled={busy || disabled}
+                  onPress={async () => {
+                    stop();
+                    wait(true);
+                    try {
+                      const track = await a.insert();
+                      if (track) add(track);
+                    } catch {
+                      error();
+                    } finally {
+                      wait(false);
+                    }
+                  }}
+                />
+                {a.item && (
+                  <Button
+                    label="Hapus"
+                    disabled={busy}
+                    onPress={() => {
+                      stop();
+                      remove(a.item!);
+                    }}
+                  />
+                )}
+              </View>
+            </View>
+          ))}
+          {list.length > limit && (
+            <Button label="Lainnya" onPress={() => more(limit + 6)} />
+          )}
         </>
       )}
+    </>
+  );
+}
+
+function CatalogPanel({
+  disabled,
+  files,
+  stars,
+  playing,
+  run,
+}: {
+  disabled: boolean;
+  files: SavedAsset[];
+  stars: string[];
+  playing: string;
+  run: (item: CatalogItem, action: "preview" | "use" | "save") => Promise<void>;
+}) {
+  const { s } = useAppearance();
+  const [data, setData] = useState(cachedCatalog);
+  const [loading, setLoading] = useState(true);
+  const [failed, fail] = useState(false);
+  const [request, retry] = useState(0);
+  const [type, choose] = useState<CatalogItem["type"]>("sound");
+  const [term, search] = useState("");
+  const [favorites, filter] = useState(false);
+  const [limit, more] = useState(6);
+  useEffect(() => {
+    const controller = new AbortController();
+    let alive = true;
+    const timer = setTimeout(() => controller.abort(), 15000);
+    setLoading(true);
+    fail(false);
+    void refreshCatalog(controller.signal)
+      .then((next) => {
+        if (alive) setData(next);
+      })
+      .catch(() => {
+        if (alive) fail(true);
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [request]);
+  const items =
+    data?.items.filter(
+      (a) =>
+        a.type === type &&
+        (!favorites || stars.includes("catalog-" + a.id)) &&
+        [a.name, a.category, a.creator]
+          .join(" ")
+          .toLowerCase()
+          .includes(term.trim().toLowerCase()),
+    ) ?? [];
+  return (
+    <>
       <View style={row}>
-        <TextInput
-          value={query}
-          onChangeText={search}
-          placeholder="Cari di koleksi ini"
-          style={[s.input, { flex: 1 }]}
+        <Button
+          label="SFX"
+          active={type === "sound"}
+          onPress={() => {
+            choose("sound");
+            more(6);
+          }}
+        />
+        <Button
+          label="Musik"
+          active={type === "music"}
+          onPress={() => {
+            choose("music");
+            more(6);
+          }}
         />
         <Button
           label="★ Favorit"
-          active={starred}
-          onPress={() => filter(!starred)}
+          active={favorites}
+          onPress={() => filter(!favorites)}
+        />
+        <Button
+          label={loading ? "Memuat…" : "Perbarui"}
+          disabled={loading || disabled}
+          onPress={() => retry(request + 1)}
         />
       </View>
-      {!list.length && <Text style={s.hint}>Belum ada audio yang cocok.</Text>}
-      {list.slice(0, limit).map((a) => (
-        <View key={a.id} style={{ gap: 4 }}>
-          <Text style={s.label} numberOfLines={1}>
-            {a.name} · {duration(a.duration)}
-          </Text>
-          <View style={row}>
-            <Star id={a.id} />
-            <Button
-              label={playing === a.id ? "Stop" : "Putar"}
-              disabled={busy}
-              onPress={() => void listen(a.id, a.play)}
-            />
-            <Button
-              label="Pakai"
-              disabled={busy || disabled}
-              onPress={async () => {
-                stop();
-                wait(true);
-                try {
-                  add(await a.insert());
-                } catch {
-                  error();
-                } finally {
-                  wait(false);
-                }
-              }}
-            />
-            {a.item && (
+      {failed && (
+        <Text style={s.hint}>
+          {data ? "Menampilkan katalog terakhir. " : ""}Gagal memperbarui
+          katalog. Cek koneksi lalu coba lagi.
+        </Text>
+      )}
+      <TextInput
+        style={s.input}
+        value={term}
+        placeholder="Judul, kategori atau kreator"
+        onChangeText={(q) => {
+          search(q);
+          more(6);
+        }}
+      />
+      <Text style={s.hint}>
+        Putar mengunduh satu file untuk pratinjau. Simpan ke Musik saya atau
+        Impor perangkat untuk akses offline.
+      </Text>
+      {!loading && data && !items.length && (
+        <Text style={s.hint}>
+          Tidak ada hasil. Coba jenis lain atau hapus filter.
+        </Text>
+      )}
+      {items.slice(0, limit).map((item) => {
+        const saved = files.some(
+          (a) => a.type !== "picture" && a.file.catalog?.sha256 === item.sha256,
+        );
+        return (
+          <View key={item.id} style={{ gap: 4 }}>
+            <Text style={s.label}>
+              {item.name} · {duration(item.duration)}
+            </Text>
+            <Text style={s.hint}>
+              {item.category} · {item.creator} · {item.license} ·{" "}
+              {Math.ceil(item.bytes / 1024)} KiB
+            </Text>
+            <View style={row}>
+              <Star id={"catalog-" + item.id} />
               <Button
-                label="Hapus"
-                disabled={busy}
-                onPress={() => {
-                  stop();
-                  remove(a.item!);
-                }}
+                label={playing === item.id ? "Stop" : "Putar"}
+                disabled={disabled}
+                onPress={() => void run(item, "preview")}
               />
-            )}
+              <Button
+                label={saved ? "Tersimpan" : "Simpan"}
+                disabled={disabled || saved || files.length >= 64}
+                onPress={() => void run(item, "save")}
+              />
+              <Button
+                label="Pakai"
+                disabled={disabled}
+                onPress={() => void run(item, "use")}
+              />
+            </View>
           </View>
-        </View>
-      ))}
-      {list.length > limit && (
+        );
+      })}
+      {items.length > limit && (
         <Button label="Lainnya" onPress={() => more(limit + 6)} />
       )}
     </>

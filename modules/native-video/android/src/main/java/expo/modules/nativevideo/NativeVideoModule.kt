@@ -20,6 +20,14 @@ class NativeVideoModule : Module() {
   private val vod = YoutubeRanges()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    AsyncFunction("catalogAudio") Coroutine { root: String, sha: String, bytes: Int ->
+      val cache = requireNotNull(appContext.reactContext).cacheDir
+      withContext(Dispatchers.IO) { catalogAudio(cache, root, sha, bytes) }
+    }
+    AsyncFunction("catalogAudio") Coroutine { root: String, sha: String, bytes: Int ->
+      val cache = requireNotNull(appContext.reactContext).cacheDir
+      withContext(Dispatchers.IO) { catalogAudio(cache, root, sha, bytes) }
+    }
     AsyncFunction("scanSpeakers") Coroutine { key: String, start: Double, end: Double, token: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { speakers.scan(context, key, start.toLong(), end.toLong(), token) }

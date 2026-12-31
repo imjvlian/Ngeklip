@@ -487,6 +487,15 @@ Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree
 - [x] Verifikasi gabungan 24A–24H. TypeScript, 279 tes JavaScript dan 122 tes Kotlin lulus. APK uji arm64 bertanda tangan dengan bundle lokal.
 - [ ] Uji di HP dengan dua pembicara, GIF, suara lokal, belah blok dan template pada proyek berbeda durasi. Bandingkan pratinjau, buka ulang, ekspor MP4 dan kinerja.
 
+## Tahap 25 · Ngeklip Library dan persiapan beta
+
+- [x] 25A · Fondasi katalog JSON berversi, pencarian, favorit, pratinjau sesuai permintaan, salinan offline dan verifikasi ukuran serta SHA-256.
+- [x] 25B · Siapkan 192 kandidat SFX lokal, halaman kurasi dan pembuat paket rilis dengan pemeriksaan data hak penggunaan. Delapan efek bawaan tetap tersedia.
+- [ ] 25C · Kurasi audio dan hak distribusi. Pilih paket beta pertama berisi 24 SFX dan 6 musik. Target bertahap 200 SFX termasuk efek bawaan dan 30 musik latar. Hitung hanya aset yang lolos.
+- [ ] 25D · Hubungkan URL HTTPS penyimpanan publik, terbitkan paket yang disetujui dan uji pembaruan serta penarikan aset. Simpan bukti lisensi internal terpisah.
+- [ ] 25E · Uji editor 23–25 di HP kelas menengah, termasuk Auto Reframe, facecam, GIF, audio offline, proyek lama dan ekspor. Perbaiki masalah yang menghambat beta.
+- [ ] 25F · Siapkan pengujian tertutup dengan pengguna awal dan kumpulkan umpan balik sebelum monetisasi.
+
 ## Pemeriksaan sebelum rilis · §15 dan §18
 
 Catat model HP, RAM, versi Android, build, sumber video dan hasil setiap pengujian. Prioritaskan HP kelas menengah. Optimasi pratinjau harus mempertahankan fitur dan pilihan kualitas ekspor.

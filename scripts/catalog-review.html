@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ngeklip · Kurasi audio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1080px;padding:20px;background:#15131f;color:#faf7ff;font:16px system-ui}
+header{position:sticky;top:0;background:#15131ff5;padding:12px 0;z-index:1}
+h1{font-size:24px;margin:0}p{color:#cfc4e1;line-height:1.5}
+strong{color:#ff83be}section,nav{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:center}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+article{display:grid;gap:10px;background:#252138;border-radius:14px;padding:14px;border:1px solid #463e5b}
+button,input,select{font:inherit;background:#332c46;border:1px solid #625479;border-radius:10px;color:inherit;padding:9px}
+button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#ff83be;color:#211426}
+button:disabled{opacity:.55;cursor:default}
+small{color:#cfc4e1}audio{max-width:100%}input[type=checkbox]{accent-color:#ff83be}
+</style>
+<header>
+<h1><strong>Ngeklip</strong> / Kurasi efek suara</h1>
+<nav><input type="search" id="query" placeholder="Cari suara" aria-label="Cari suara">
+<select id="category" aria-label="Kategori"><option value="">Semua kategori</option></select>
+<label><input type="checkbox" id="only"> Pilihan saya</label>
+<span id="count"></span></nav>
+<section><audio controls id="player"></audio><strong id="playing" aria-live="polite"></strong></section>
+</header>
+<p>Dengarkan efek dan tandai kandidat. Pilihan hanya berlaku selama halaman ini terbuka. Unduh daftar untuk melanjutkan pemeriksaan hak penggunaan. Memilih suara tidak menyetujui publikasi.</p>
+<button id="save" disabled>Unduh daftar pilihan</button>
+<main id="grid" style="margin-top:18px"></main>
+<script>
+const items=/*CANDIDATES*/[];
+const el=id=>document.getElementById(id), chosen=new Set();
+const player=el("player"),category=el("category"),query=el("query"),only=el("only");
+for(const name of new Set(items.map(a=>a.category)))category.add(new Option(name,name));
+function summary(){
+ el("count").textContent=chosen.size+" / "+items.length+" dipilih";
+ el("save").disabled=!chosen.size;
+}
+function draw(){
+ const grid=el("grid");
+ grid.replaceChildren();
+ for(const a of items){
+  if((category.value&&a.category!==category.value)||!a.name.toLowerCase().includes(query.value.trim().toLowerCase())||(only.checked&&!chosen.has(a.id)))continue;
+  const card=document.createElement("article");
+  const title=document.createElement("b"), sub=document.createElement("small");
+  title.textContent=a.name;sub.textContent=a.category+" · "+a.id;
+  const play=document.createElement("button"),pick=document.createElement("button");
+  play.textContent="▶ Putar";
+  play.onclick=()=>{player.src=a.id+".wav";el("playing").textContent=a.name;player.play().catch(()=>el("playing").textContent="Berkas gagal dibuka")};
+  const update=()=>{pick.textContent=chosen.has(a.id)?"✓ Dipilih":"Pilih";pick.setAttribute("aria-pressed",String(chosen.has(a.id)))};
+  pick.onclick=()=>{chosen.has(a.id)?chosen.delete(a.id):chosen.add(a.id);update();summary();if(only.checked)draw()};
+  update();card.append(sub,title,play,pick);grid.append(card);
+ }
+ if(!grid.childElementCount)grid.textContent="Tidak ada hasil. Ubah filter.";
+ summary();
+}
+el("save").onclick=()=>{
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({revision:1,items:items.filter(i=>chosen.has(i.id))},null,2)],{type:"application/json"}));
+ a.download="shortlist.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+query.oninput=category.onchange=only.onchange=draw;draw();
+</script>
+</html>
