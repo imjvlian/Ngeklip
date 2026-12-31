@@ -1,10 +1,39 @@
 # Roadmap Ngeklip
 
-**Fokus sekarang — editor 9:16 dan teks di Android kelas menengah.** Target pertama adalah membuat klip dari MP4, menyimpan proyek, lalu mengekspor video yang bisa diputar dari galeri.
+**Agenda UI sebelum beta · Aplikasi di luar editor.** Mulai dari Beranda agar pengguna baru bisa membuat proyek dan pengguna lama bisa melanjutkan pekerjaan tanpa banyak menggulir.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
-## Urutan kerja terdekat
+## Agenda perbaikan UI aplikasi
+
+Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor sampai proyek siap dibuka. Pertahankan semua fitur. Kanvas, timeline, panel alat dan layar ekspor editor tetap di agenda terpisah.
+
+### Prioritas 1 · Alur harian
+
+- [ ] **UI-01 · Beranda dan navigasi.** Jadikan Beranda contoh untuk warna, ukuran teks, jarak, tombol dan kartu. Gunakan logo transparan serta aksen ungu, merah muda dan jingga. Pertahankan lima tab dan pengaturan tema di Pengaturan. Uji label tab berukuran 10 saat ini pada font besar dan perbesar area sentuh tombol kecil.
+  - [ ] **Beranda kosong.** Tonjolkan Proyek Baru, jelaskan pilihan sumber dan sediakan demo Senja sebagai pilihan kedua. Hindari dua tombol utama dengan tujuan sama.
+  - [ ] **Beranda berisi.** Letakkan proyek terakhir di atas rekomendasi template. Pada lebar 360 dp dan font standar, pengguna bisa membuka proyek terakhir atau membuat proyek baru tanpa menggulir.
+- [ ] **UI-02 · Proyek.** Rapikan pencarian, sortir, filter dan pilihan daftar atau kisi. Samakan thumbnail, durasi dan penanda waktu edit dengan Beranda. Pisahkan Hapus dari tindakan umum. Uji nama panjang, sumber hilang, hasil pencarian kosong dan pemulihan posisi daftar setelah kembali.
+- [ ] **UI-03 · Onboarding dan akun.** Pertahankan panduan satu layar. Arahkan Masuk atau daftar langsung ke formulir yang terlihat saat keyboard terbuka. Bedakan status lokal, menunggu konfirmasi email dan sudah masuk. Pastikan pengguna bisa melewati login, membuka ulang panduan serta kembali ke tujuan sebelumnya.
+
+### Prioritas 2 · Impor, AI dan pengaturan
+
+- [ ] **UI-04 · Pilih sumber.** Selaraskan nama dan ikon Galeri, Tautan, YouTube dan Klip AI di Beranda dan Proyek Baru. Jelaskan kapan harus memilih tautan MP4 atau YouTube. Saat tautan gagal, tampilkan penyebab di dekat isian dan pertahankan URL agar bisa diperbaiki.
+- [ ] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
+- [ ] **UI-06 · Pengaturan dan penyedia AI.** Ringkas delapan bagian menjadi kelompok dengan nilai aktif yang terlihat sebelum dibuka. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas. Uji perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
+
+### Prioritas 3 · Koleksi dan identitas
+
+- [ ] **UI-07 · Template dan Template Saya.** Bedakan katalog, favorit dan milik sendiri. Samakan kartu dan halaman detail. Pastikan Buat template mudah ditemukan, tindakan Gunakan dan Ubah tidak tertukar, serta pencarian dan posisi gulir bertahan setelah kembali.
+- [ ] **UI-08 · Profil dan Komunitas.** Pisahkan identitas lokal, level kreator, akun dan status langganan. Ringkas statistik sekunder. Bedakan profil sendiri dari halaman kreator lain. Tandai konten demo dan interaksi lokal agar pengguna tahu apa yang dipublikasikan.
+
+### Pemeriksaan setiap tahap
+
+- [ ] Bandingkan tampilan sebelum dan sesudah dengan data demo pada layar kecil dan sedang, tema terang dan gelap, serta ukuran teks standar dan 130%. Periksa kontras, label pembaca layar, target sentuh minimal 48 dp dan tombol Kembali Android.
+- [ ] Periksa keadaan kosong, memuat, berhasil, gagal dan offline jika relevan. Pastikan keyboard tidak menutup tindakan utama dan pilihan pengguna tidak hilang setelah kembali.
+- [ ] Jalankan typecheck dan tes terkait. Catat hasil uji perangkat secara terpisah. Tandai setiap tahap selesai setelah perilaku yang dijelaskan terverifikasi.
+
+## Antrean pengujian video yang tetap dijadwalkan
 
 1. Uji **Coba editor** di HP 6–8 GB RAM. Periksa keterbacaan teks, keyboard, respons garis waktu, dan pemulihan proyek.
 2. Validasi pemilihan rentang MP4 dengan dan tanpa HTTP Range.
