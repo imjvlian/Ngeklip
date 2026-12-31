@@ -1,4 +1,5 @@
 import { SubtitleAnimations } from "./subtitle-animations";
+import { subtitleIndex } from "../subtitles";
 import { transitionPlan } from "../joins";
 import { EffectsPanel } from "./effects-panel";
 import { renderEffects } from "../effects";
@@ -19,6 +20,7 @@ import { speedMap } from "../speed";
 import { activeCamera } from "../camera";
 import { usePosition } from "./use-position";
 import { OutputTracks, type TrackActions } from "./output-tracks";
+import type { Block } from "../tracks";
 import { PicturePanel, Pictures } from "./pictures";
 import type { Target } from "./video-layers";
 import { AudioPanel, AudioPreview } from "./audio-panel";
@@ -59,6 +61,7 @@ import { saveCover } from "../covers";
 import { inspectTracks } from "../video-info";
 import { CaptionControls } from "./caption-controls";
 import { TemplateForm } from "./template-form";
+import { applyEdit, type EditTemplate } from "../edit-template";
 import { bufferFor, formatSpace } from "../preferences";
 import { usePreferences } from "../preferences-store";
 import { ClipCanvas } from "./clip-canvas";
@@ -105,6 +108,7 @@ type Props = {
   selection?: LocalSelection;
   startInAI?: boolean;
   preset?: CaptionStyle;
+  editTemplate?: EditTemplate;
   uri: string;
   fileName?: string;
   original?: ProjectDocument;
@@ -117,6 +121,7 @@ export default function Editor({
   selection,
   startInAI,
   preset,
+  editTemplate,
   uri,
   fileName,
   original,
@@ -146,6 +151,7 @@ export default function Editor({
     }
   }, []);
   function choose(name: Section, reveal = true) {
+    setQuick(undefined);
     if (name === "Potong") {
       jumpPrimary();
       setVideoTarget({ group: "primary", index: 0 });
@@ -168,13 +174,13 @@ export default function Editor({
   const [history, dispatch] = useReducer(editorHistory, null, () =>
     initialHistory(
       original
-        ? preset
+        ? preset && !editTemplate
           ? applyPreset(original, preset)
           : original
         : {
             ...initialStyle,
             caption: uri === demo ? "Senja hari ini" : "",
-            ...preset,
+            ...(editTemplate ? { caption: "" } : preset),
             uri,
             fileName,
             start: 0,
@@ -260,6 +266,7 @@ export default function Editor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [compact, setCompact] = useState(!startInAI && uri !== demo && !preset);
+  const [quick, setQuick] = useState<Block>();
   const [requested, setSection] = useState<Section>(
     startInAI ? "Transkrip" : uri === demo || preset ? "Tulis" : "Potong",
   );
@@ -319,6 +326,7 @@ export default function Editor({
     ready && dirty && !saving && !leaving && !confirming,
   );
   function travel(type: "undo" | "redo") {
+    setQuick(undefined);
     pause();
     jumpPrimary();
     setDirty(true);
@@ -369,6 +377,7 @@ export default function Editor({
     );
   }
   function change(patch: Partial<ProjectDocument>) {
+    setQuick(undefined);
     setDirty(true);
     dispatch({ type: "edit", patch });
     setError("");
@@ -403,30 +412,44 @@ export default function Editor({
     const start =
       trim?.start ??
       (original && original.start < duration ? original.start : 0);
-    dispatch({
-      type: "load",
-      doc: {
-        ...doc,
-        version: 1,
-        duration,
-        ...normalizeTrim(doc, {
-          start,
-          end: Math.min(original?.end ?? duration, duration),
-        }),
-        ...trim,
-        layers: doc.layers?.map((l) =>
-          l.timing === "output"
-            ? l
-            : {
-                ...l,
-                start: Math.min(l.start, duration - 1),
-                end: Math.min(l.end, duration),
-              },
-        ),
-      },
-    });
+    const loaded: ProjectDocument = {
+      ...doc,
+      version: 1,
+      duration,
+      ...normalizeTrim(doc, {
+        start,
+        end: Math.min(original?.end ?? duration, duration),
+      }),
+      ...trim,
+      layers: doc.layers?.map((l) =>
+        l.timing === "output"
+          ? l
+          : {
+              ...l,
+              start: Math.min(l.start, duration - 1),
+              end: Math.min(l.end, duration),
+            },
+      ),
+    };
+    dispatch({ type: "load", doc: loaded });
+    let applied = false;
+    if (editTemplate) {
+      try {
+        const patch = applyEdit(loaded, editTemplate);
+        dispatch({ type: "edit", patch });
+        const focus = patch.layers?.[editTemplate.exampleIndex];
+        if (focus) select(focus.id);
+        applied = true;
+      } catch {
+        Alert.alert(
+          "Template tidak cocok",
+          "Proyek dibuka tanpa kombinasi edit.",
+        );
+      }
+    }
     player.currentTime = start / 1000;
-    setDirty(!!trim || !!downloaded);
+    // Opening an existing project with a template is a preview until the user saves or edits.
+    setDirty(!!trim || !!downloaded || (applied && !original));
     setReady(true);
   });
   useEventListener(player, "timeUpdate", (e) => {
@@ -634,12 +657,17 @@ export default function Editor({
                     locateControls={locateControls}
                     extra={appended ? extra : null}
                     actions={{
+                      compact,
                       playFrom,
                       seekOutput,
                       pause,
-                      audioUri,
-                      selected:
-                        tab === "Efek"
+                      audioUri:
+                        compact && quick?.group === "music"
+                          ? music[quick.index]?.uri
+                          : audioUri,
+                      selected: compact
+                        ? quick && quick.group + quick.index
+                        : tab === "Efek"
                           ? (motionTarget ?? "effects" + effectIndex)
                           : tab === "Subtitle"
                             ? "subtitles" + cueIndex
@@ -654,12 +682,23 @@ export default function Editor({
                                   : tab === "Teks"
                                     ? "text" + layers.indexOf(active)
                                     : undefined,
-                      open: ({ group, index }, reveal = true) => {
+                      open: (block, reveal = true) => {
+                        const { group, index } = block;
+                        if (
+                          compact &&
+                          (!reveal ||
+                            quick?.group !== group ||
+                            quick.index !== index)
+                        ) {
+                          setQuick(block);
+                          return;
+                        }
                         if (group === "effects") {
                           setMotionTarget(null);
                           selectEffect(index);
                           choose("Efek", reveal);
                         } else if (
+                          !compact &&
                           tab === "Efek" &&
                           motionTarget &&
                           [
@@ -789,17 +828,11 @@ export default function Editor({
                         />
                       )}
                       {tab === "Animasi" && (
-                        <SubtitleAnimations
+                        <LiveSubtitleAnimations
                           doc={doc}
                           change={change}
-                          ms={
-                            appended
-                              ? extra!
-                              : primaryToOutput(
-                                  doc,
-                                  Math.round(player.currentTime * 1000),
-                                )
-                          }
+                          player={player}
+                          extra={appended ? extra : null}
                           ai={() =>
                             choose(doc.transcript ? "Subtitle" : "Transkrip")
                           }
@@ -842,17 +875,17 @@ export default function Editor({
                                   textOnly={section === "Tulis"}
                                 />
                               )}
-                              {section === "Gaya" && (
-                                <Button
-                                  icon="layers-outline"
-                                  label="Simpan sebagai template"
-                                  onPress={() => {
-                                    player.pause();
-                                    setMakingTemplate(true);
-                                  }}
-                                />
-                              )}
                             </>
+                          )}
+                          {section === "Gaya" && (
+                            <Button
+                              icon="layers-outline"
+                              label="Simpan sebagai template"
+                              onPress={() => {
+                                pause();
+                                setMakingTemplate(true);
+                              }}
+                            />
                           )}
                         </>
                       )}
@@ -870,10 +903,42 @@ export default function Editor({
                   </Text>
                 </ScrollView>
                 <ToolTabs
+                  selection={quick}
+                  apply={(tool) => {
+                    if (!quick) return;
+                    pause();
+                    const { group, index } = quick;
+                    if (tool === "Gerak") {
+                      setMotionTarget(
+                        group + (group === "primary" ? 0 : index),
+                      );
+                      choose("Efek");
+                      return;
+                    }
+                    if (
+                      group === "primary" ||
+                      group === "clips" ||
+                      group === "pip"
+                    )
+                      setVideoTarget({ group, index });
+                    if (group === "text") select(layers[index].id);
+                    if (group === "images") setImageIndex(index);
+                    if (group === "music" || group === "source")
+                      setAudioUri(
+                        group === "music" ? (music[index]?.uri ?? "") : "",
+                      );
+                    if (group === "subtitles") setCueIndex(index);
+                    if (group === "effects") {
+                      selectEffect(index);
+                      setMotionTarget(null);
+                    }
+                    choose(tool);
+                  }}
                   section={section}
                   context={context}
                   compact={compact}
                   timeline={() => {
+                    setQuick(undefined);
                     revealControls.current = false;
                     setCompact(true);
                     panel.current?.scrollTo({ y: 0, animated: true });
@@ -911,6 +976,8 @@ export default function Editor({
       {makingTemplate && (
         <TemplateForm
           seed={active}
+          project={doc}
+          selected={active?.id}
           close={() => setMakingTemplate(false)}
           saved={() => {
             setMakingTemplate(false);
@@ -925,6 +992,21 @@ export default function Editor({
   );
 }
 
+const GalleryControls = memo(SubtitleAnimations);
+function LiveSubtitleAnimations({
+  player,
+  extra,
+  ...props
+}: Omit<React.ComponentProps<typeof SubtitleAnimations>, "ms"> & {
+  player: ReturnType<typeof useVideoPlayer>;
+  extra: number | null;
+}) {
+  const now = usePosition(player, extra === null);
+  const time = extra ?? primaryToOutput(props.doc, now);
+  const cues = props.doc.subtitles?.cues;
+  const cue = cues && cues[subtitleIndex(cues, time)];
+  return <GalleryControls {...props} ms={cue?.[0] ?? time} />;
+}
 function EffectTools({
   motionTarget,
   setMotionTarget,
@@ -1252,7 +1334,10 @@ function PreviewVideo({
           duration={primaryDuration(doc)}
         >
           <ColorVideo grade={doc.grade}>
-            <SourceVideo player={player} fit={doc.fit} />
+            <SourceVideo
+              player={player}
+              fit={activeCamera(doc)?.mode === "speaker" ? "contain" : doc.fit}
+            />
           </ColorVideo>
         </PrimaryTransform>
         {extra !== null && (

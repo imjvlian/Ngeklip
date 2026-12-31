@@ -13,7 +13,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSQLiteContext } from "expo-sqlite";
-import { initialStyle, templateSchema } from "../clip";
+import { initialStyle, type ProjectDocument } from "../clip";
+import { captureEdit, savedTemplateSchema } from "../edit-template";
 import { captionOnly, type CaptionStyle, type Preset } from "../presets";
 import {
   createTemplate,
@@ -27,11 +28,20 @@ import { Button, useAppearance } from "./ui";
 type Props = {
   original?: Preset;
   seed?: CaptionStyle;
+  project?: ProjectDocument;
+  selected?: string;
   close: () => void;
   saved: () => void;
 };
 
-export function TemplateForm({ original, seed, close, saved }: Props) {
+export function TemplateForm({
+  original,
+  seed,
+  close,
+  saved,
+  project,
+  selected,
+}: Props) {
   const { s, colors } = useAppearance();
   const db = useSQLiteContext();
   const [title, setTitle] = useState(original?.title ?? "");
@@ -41,11 +51,13 @@ export function TemplateForm({ original, seed, close, saved }: Props) {
         seed ?? { ...initialStyle, caption: "Ceritamu di sini" },
     ),
   );
+  const [combo, setCombo] = useState(!!project || !!original?.edit);
+  const [includeText, include] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
-  const valid = !!title.trim() && !!style.caption.trim();
+  const valid = !!title.trim() && (!!style.caption.trim() || combo);
   function changeStyle(patch: Partial<CaptionStyle>) {
     if (pending.current) return;
     setDirty(true);
@@ -65,8 +77,27 @@ export function TemplateForm({ original, seed, close, saved }: Props) {
     pending.current = true;
     setBusy(true);
     try {
+      const example = {
+        ...style,
+        caption: style.caption.trim() || "Teks contoh",
+      };
+      let edit =
+        combo && project
+          ? captureEdit(project, example, selected, includeText)
+          : original?.edit;
+      if (edit && original?.edit) {
+        const index = edit.exampleIndex;
+        const texts = edit.texts.map((t, i) =>
+          i === index ? { ...t, style: example } : t,
+        );
+        edit = { ...edit, texts };
+      }
       const document = JSON.stringify(
-        templateSchema.parse({ version: 1, title, style }),
+        savedTemplateSchema.parse(
+          edit
+            ? { version: 2, title, style: example, edit }
+            : { version: 1, title, style },
+        ),
       );
       const result = original
         ? await db.runAsync(
@@ -122,6 +153,56 @@ export function TemplateForm({ original, seed, close, saved }: Props) {
                 }}
               />
             </View>
+            {project && (
+              <View style={s.card}>
+                <View style={s.row}>
+                  <Button
+                    label="Gaya teks"
+                    active={!combo}
+                    onPress={() => {
+                      setCombo(false);
+                      setDirty(true);
+                    }}
+                  />
+                  <Button
+                    label="Kombinasi edit"
+                    active={combo}
+                    onPress={() => {
+                      setCombo(true);
+                      setDirty(true);
+                    }}
+                  />
+                </View>
+                {combo && (
+                  <>
+                    <Text style={s.hint}>
+                      Simpan gaya lapisan, animasi, warna, efek, transisi,
+                      pengaturan suara video dan gaya subtitle. Posisi waktu
+                      menyesuaikan durasi baru. Media dan transkrip tidak
+                      disalin.
+                    </Text>
+                    {(project.layers?.length ?? 0) > 1 && (
+                      <Button
+                        active={includeText}
+                        label={
+                          includeText
+                            ? "Isi teks lain ikut disimpan"
+                            : "Sertakan isi teks manual lain"
+                        }
+                        onPress={() => {
+                          include(!includeText);
+                          setDirty(true);
+                        }}
+                      />
+                    )}
+                    <Text style={s.hint}>
+                      Teks contoh di bawah disimpan. Teks manual lainnya memakai
+                      contoh pengganti kecuali dipilih.
+                    </Text>
+                  </>
+                )}
+              </View>
+            )}
             <ClipCanvas doc={style} change={changeStyle}>
               <Image
                 source={require("../../assets/senja.jpg")}
@@ -139,7 +220,7 @@ export function TemplateForm({ original, seed, close, saved }: Props) {
                 doc={style}
                 change={changeStyle}
               />
-              {!style.caption.trim() && (
+              {!style.caption.trim() && !combo && (
                 <Text style={s.hint}>
                   Isi teks contoh untuk menyimpan template.
                 </Text>

@@ -5,18 +5,24 @@ import { Image } from "expo-image";
 import { CropWindow } from "./crop-window";
 import { clock, type Picture, type ProjectDocument } from "../clip";
 import { imageFile, pickImage } from "../image-files";
+import { ArtLibrary, type ImageLoader } from "./creator-library";
+import { frameIndex } from "../creator-assets";
 import { moveItem, outputDuration } from "../video-layers";
 import { Adjust } from "./video-layers";
 import { Button, useAppearance } from "./ui";
 
 const PictureView = memo(function PictureView({
   p,
+  cell,
   frame,
 }: {
   p: Picture;
+  cell: number;
   frame?: LayerFrame;
 }) {
   const source = useMemo(() => ({ uri: imageFile(p.uri).uri }), [p.uri]);
+  const cols = p.sprite?.cols ?? 1;
+  const rows = Math.ceil((p.sprite?.count ?? 1) / cols);
   return (
     <View
       pointerEvents="none"
@@ -36,9 +42,15 @@ const PictureView = memo(function PictureView({
       <CropWindow crop={p.frameCrop}>
         <Image
           source={source}
-          contentFit="contain"
+          contentFit={p.sprite ? "fill" : "contain"}
           cachePolicy="none"
-          style={{ width: "100%", height: "100%" }}
+          style={{
+            position: "absolute",
+            left: `${-100 * (cell % cols)}%`,
+            top: `${-100 * Math.floor(cell / cols)}%`,
+            width: `${100 * cols}%`,
+            height: `${100 * rows}%`,
+          }}
         />
       </CropWindow>
     </View>
@@ -61,6 +73,7 @@ export function Pictures({
           <PictureView
             key={p.uri + i}
             p={p}
+            cell={p.sprite ? frameIndex(p.sprite, time - p.start) : 0}
             frame={
               p.layerMotion &&
               layerFrame(
@@ -115,13 +128,13 @@ export function PicturePanel(props: Props) {
       ),
     );
   }
-  async function add() {
+  async function add(load: ImageLoader = pickImage) {
     props.pause();
     const current = props.current();
     setBusy(true);
     setError("");
     try {
-      const file = await pickImage();
+      const file = await load();
       if (!file) return;
       const active = latest.current;
       const list = active?.doc.images ?? [];
@@ -130,7 +143,10 @@ export function PicturePanel(props: Props) {
         return;
       }
       const end = outputDuration(active.doc);
-      const start = Math.min(Math.max(0, current), Math.max(0, end - 1000));
+      const start = Math.min(
+        Math.max(0, Math.round(current)),
+        Math.max(0, end - 1000),
+      );
       active.onImport(file.uri);
       active.change({
         images: [
@@ -138,7 +154,10 @@ export function PicturePanel(props: Props) {
           {
             ...file,
             start,
-            end: Math.min(end, start + 3000),
+            end: Math.min(
+              end,
+              start + Math.max(3000, file.sprite?.duration ?? 0),
+            ),
             x: 0.5,
             y: 0.5,
             width: Math.min(0.5, Math.max(0.05, file.aspect)),
@@ -150,7 +169,7 @@ export function PicturePanel(props: Props) {
       active.seek(start);
     } catch {
       if (latest.current)
-        setError("Gambar gagal diimpor. Coba PNG atau JPEG lain.");
+        setError("Aset gagal diimpor. Periksa format, ukuran dan durasi GIF.");
     } finally {
       if (latest.current) setBusy(false);
     }
@@ -166,7 +185,12 @@ export function PicturePanel(props: Props) {
         label={busy ? "Memuat…" : "Tambah gambar"}
         icon="image-outline"
         disabled={busy || images.length >= 6}
-        onPress={add}
+        onPress={() => add()}
+      />
+      <ArtLibrary
+        add={add}
+        pause={props.pause}
+        disabled={busy || images.length >= 6}
       />
       {!!error && <Text style={s.error}>{error}</Text>}
       {!p ? (
@@ -181,7 +205,7 @@ export function PicturePanel(props: Props) {
               <Button
                 key={i}
                 active={pos === i}
-                label={"Gambar " + (i + 1)}
+                label={(item.sprite ? "GIF " : "Gambar ") + (i + 1)}
                 onPress={() => {
                   select(i);
                   seek(Math.min(total - 1, item.start));

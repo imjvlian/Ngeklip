@@ -43,11 +43,19 @@ export const engine = requireOptionalNativeModule<{
   supportsCutout?: boolean;
   supportsPipBlend?: boolean;
   scanFacecam?: unknown;
+  scanSpeakers?: (
+    key: string,
+    start: number,
+    end: number,
+    token: string,
+  ) => Promise<import("./speaker").SpeakerScan>;
+  stopSpeakers?: (token: string) => Promise<void>;
   supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
   supportsAnimatedSubtitles?: boolean;
   supportsSubtitles?: boolean;
   supportsImages?: boolean;
+  creatorImage?: unknown;
   supportsOutputTiming?: boolean;
   interrupted: () => Promise<boolean>;
   retryExport: () => Promise<void>;
@@ -64,6 +72,11 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  if (
+    !engine.scanSpeakers &&
+    [doc, ...(doc.clips ?? [])].some((c) => activeCamera(c)?.mode === "speaker")
+  )
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor bingkai pembicara.");
   const joins = transitionPlan(doc);
   if (hasLayerMotion(doc) && !engine.supportsLayerMotion)
     throw new Error("Perbarui APK Ngeklip untuk mengekspor animasi lapisan.");
@@ -139,6 +152,8 @@ export async function startExport(
   if (doc.images?.length && !engine.supportsImages)
     throw new Error("Perbarui build Android untuk mengekspor gambar.");
   const images = doc.images?.map((p) => {
+    if (p.sprite && !engine.creatorImage)
+      throw new Error("Perbarui APK untuk mengekspor GIF.");
     const file = imageFile(p.uri);
     if (!file.exists)
       throw new Error("Gambar tidak ditemukan. Impor ulang di tab Gambar.");

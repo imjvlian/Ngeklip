@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Rect
 import android.net.Uri
 import org.json.JSONObject
 
@@ -21,11 +22,19 @@ internal class PictureLayer(json: JSONObject, private val motion: LayerMotion? =
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
   private var bitmap: Bitmap? = null
   private var frame: Keyframe? = null
+  private val sprite = json.optJSONObject("sprite")
+  private val count = sprite?.getInt("count") ?: 1
+  private val cols = sprite?.getInt("cols") ?: 1
+  private val duration = sprite?.getInt("duration") ?: 1
+  private var cell = 0
+  private val src = Rect()
 
   fun update(timeMs: Long): Boolean {
     val show = timeMs in start until end
     val next = if (show) motion?.at(timeMs-start, end-start, start) else null
-    val changed = frame != next
+    val index = if (show && count > 1) (((timeMs - start) % duration)*count/duration).toInt() else 0
+    val changed = frame != next || cell != index
+    cell = index
     frame = next
     if (show == (bitmap != null)) return changed
     if (show) {
@@ -40,7 +49,12 @@ internal class PictureLayer(json: JSONObject, private val motion: LayerMotion? =
   fun draw(canvas: Canvas) {
     val image = bitmap ?: return
     val w = width * canvas.width / 2
-    val h = w * image.height / image.width
+    val sw = image.width/cols
+    val sh = image.height/((count+cols-1)/cols)
+    val h = w * sh / sw
+    val left = cell%cols*sw
+    val top = cell/cols*sh
+    src.set(left,top,left+sw,top+sh)
     canvas.save()
     val step = frame
     val dy = (step?.y ?: .5f) - .5f
@@ -51,7 +65,7 @@ internal class PictureLayer(json: JSONObject, private val motion: LayerMotion? =
       paint.alpha = (255 * step.opacity).toInt()
     }
     crop?.clip(canvas, w, h)
-    canvas.drawBitmap(image, null, RectF(-w, -h, w, h), paint)
+    canvas.drawBitmap(image, src, RectF(-w, -h, w, h), paint)
     canvas.restore()
   }
 }

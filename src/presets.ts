@@ -93,6 +93,7 @@ export const presets = [
 }[];
 
 export type Preset = {
+  edit?: import("./edit-template").EditTemplate;
   id: string;
   title: string;
   poster: readonly [string, string];

@@ -1,4 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  checkReading,
+  manualConflicts,
+  maxCps,
+  maxLine,
+} from "../subtitle-quality";
 import { Alert, Text, TextInput, View } from "react-native";
 import { clock, type ProjectDocument } from "../clip";
 import { buildSubtitles, adjustCue } from "../subtitles";
@@ -32,6 +38,14 @@ export function SubtitleControls({
   const { transcript, subtitles: track } = doc;
   const i = Math.min(index, (track?.cues.length ?? 1) - 1);
   const cue = track?.cues[i];
+  const review = useMemo(
+    () =>
+      track ? checkReading(track.cues, manualConflicts(doc, track)) : undefined,
+    [doc, track],
+  );
+  const flagged = review?.indices ?? [];
+  const nextIssue = flagged.find((n) => n > i) ?? flagged[0];
+  const warnings = review?.issues.get(i);
   const stale =
     track && (track.timeline !== timeline || track.duration !== duration);
   const ready =
@@ -43,6 +57,7 @@ export function SubtitleControls({
     if (!transcript || !ready) return;
     try {
       const next = buildSubtitles(transcript);
+      if(!track&&doc.subtitleDefaults)Object.assign(next,doc.subtitleDefaults);
       if (track) {
         next.style = track.style;
         next.animation = track.animation;
@@ -99,6 +114,36 @@ export function SubtitleControls({
       )}
       {track && cue && !stale && (
         <>
+          <View style={s.row}>
+            <Text style={[s.label, { flex: 1 }]}>
+              {flagged.length
+                ? flagged.length + " subtitle perlu dicek"
+                : "Tidak ada peringatan baca"}
+            </Text>
+            {!!flagged.length && (
+              <Button
+                label={nextIssue === i ? "Lihat waktu" : "Cek berikutnya"}
+                onPress={() => jump(nextIssue)}
+              />
+            )}
+          </View>
+          {warnings && (
+            <Text style={s.hint} accessibilityLiveRegion="polite">
+              {warnings
+                .map((w) =>
+                  w === "Cepat"
+                    ? "Lebih dari " + maxCps + " karakter/detik"
+                    : w === "Panjang"
+                      ? "Lebih dari dua baris atau " +
+                        maxLine +
+                        " karakter sebaris"
+                      : w === "Bertumpuk"
+                        ? "Waktu subtitle bertumpuk"
+                        : "Periksa posisi teks manual di area yang sama",
+                )
+                .join(" · ")}
+            </Text>
+          )}
           {onGallery && (
             <Button
               active

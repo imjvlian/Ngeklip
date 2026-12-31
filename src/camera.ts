@@ -8,7 +8,8 @@ const point = z.tuple([
 ]);
 export const cameraSchema = z
   .object({
-    mode: z.enum(["track", "steady"]),
+    mode: z.enum(["track", "steady", "speaker"]),
+    speakerZoom: z.number().min(1).max(6).optional(),
     fit: z.enum(["cover", "contain"]),
     x: unit,
     y: unit,
@@ -21,7 +22,8 @@ export const cameraSchema = z
   .refine(
     (c) =>
       c.end > c.start &&
-      c.end - c.start <= 30000 &&
+      c.end - c.start <= (c.mode === "speaker" ? 120000 : 30000) &&
+      (c.mode !== "speaker" || c.speakerZoom !== undefined) &&
       c.lost <= c.points.length &&
       c.points.every(
         ([ms], i) =>
@@ -55,6 +57,16 @@ export function activeCamera(clip: Source) {
 
 export function cameraPlan(c?: Camera) {
   if (!c) return;
+  if (c.mode === "speaker") {
+    const zoom = c.speakerZoom!;
+    const edge = (1 - 1 / zoom) / 2;
+    const move = (n: number) => Math.max(-edge, Math.min(edge, n * c.strength));
+    return {
+      speaker: true,
+      zoom,
+      points: c.points.map(([ms, x, y]) => [ms, move(x), move(y)] as const),
+    };
+  }
   // Cap the crop at 1.6x for tracking so large excursions pan to the safe edge.
   const limit = c.mode === "track" ? 0.1875 : 0.08;
   let peak = 0;

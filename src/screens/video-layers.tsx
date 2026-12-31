@@ -11,6 +11,7 @@ import {
 } from "../pip-style";
 import { engine } from "../export-video";
 import { MotionControls } from "./motion-controls";
+import { layoutNames, smartLayout, type Layout } from "../smart-layout";
 import { cameraAt, cameraPlan, activeCamera, type Camera } from "../camera";
 import { ColorVideo } from "./color-video";
 import { speedMap, type Speed } from "../speed";
@@ -289,7 +290,13 @@ function AuxiliaryVideo({
         <FacecamWindow crop={"offset" in clip ? clip.facecam : undefined}>
           <VideoView
             player={player}
-            contentFit={"fit" in clip ? clip.fit : "cover"}
+            contentFit={
+              "fit" in clip
+                ? activeCamera(clip)?.mode === "speaker"
+                  ? "contain"
+                  : clip.fit
+                : "cover"
+            }
             style={StyleSheet.absoluteFill}
             surfaceType="textureView"
             nativeControls={false}
@@ -654,6 +661,51 @@ function CutoutControls({
   );
 }
 
+function LayoutControls({
+  doc,
+  index,
+  reverse,
+  flip,
+  apply,
+}: {
+  doc: Montage;
+  index: number;
+  reverse: boolean;
+  flip: (v: boolean) => void;
+  apply: (patch: Partial<Montage>, at: number) => void;
+}) {
+  const { s } = useAppearance();
+  const pip = doc.pip![index];
+  const short = pip.offset > 0 || pip.end - pip.start < primaryDuration(doc);
+  return (
+    <>
+      <Text style={s.hint}>
+        Mengganti bingkai dan keyframe Utama serta{" "}
+        {pip.facecam ? "Facecam" : "PiP " + (index + 1)}. Waktu dan audio tetap.{" "}
+        {short ? "Podcast menutup setengah layar hanya selama PiP tampil." : ""}
+      </Text>
+      <View style={[s.row, styles.wrap]}>
+        <Button
+          label={reverse ? "Sisi sebaliknya" : "Sisi otomatis"}
+          icon="swap-vertical-outline"
+          active={reverse}
+          onPress={() => flip(!reverse)}
+        />
+        {(Object.keys(layoutNames) as Layout[]).map((layout) => (
+          <Button
+            key={layout}
+            label={layoutNames[layout]}
+            onPress={() => {
+              const patch = smartLayout(doc, index, layout, reverse);
+              if (patch) apply(patch, pip.offset);
+            }}
+          />
+        ))}
+      </View>
+    </>
+  );
+}
+
 export function VideoLayers({
   section,
   selection,
@@ -668,6 +720,7 @@ export function VideoLayers({
   const [cursor, setCursor] = useState(50);
   useEffect(() => setAt(0), [selection.group, selection.index]);
   const [busy, setBusy] = useState(false);
+  const [reverse, flip] = useState(false);
   const [error, setError] = useState("");
   const latest = useRef({ doc, onImport, change, onSeek });
   const pending = useRef(false);
@@ -787,8 +840,9 @@ export function VideoLayers({
     );
   }
 
-  async function addClip() {
-    if (pending.current || clips.length >= 12) return;
+  async function addClip(asPip = false) {
+    if (pending.current || (asPip ? pip.length >= 2 : clips.length >= 12))
+      return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -801,6 +855,26 @@ export function VideoLayers({
       const duration = await readDuration(video.uri);
       if (!mounted.current) return;
       const active = latest.current;
+      if (asPip) {
+        const overlays = active.doc.pip ?? [];
+        if (overlays.length >= 2)
+          throw new GalleryError("Maksimal dua lapisan PiP.");
+        const next = {
+          uri: video.uri,
+          start: 0,
+          end: duration,
+          duration,
+          offset: 0,
+          transform: { ...inset },
+        };
+        active.onImport?.(video.uri);
+        active.change({ pip: [...overlays, next] });
+        imported = undefined;
+        setSelection({ group: "pip", index: overlays.length });
+        setAt(0);
+        active.onSeek?.(0);
+        return;
+      }
       const list = active.doc.clips ?? [];
       if (list.length >= 12)
         throw new GalleryError("Maksimal 12 klip tambahan.");
@@ -923,6 +997,44 @@ export function VideoLayers({
           />
         ))}
       </ScrollView>
+      {section === "Bingkai" && !clip && (
+        <>
+          <Text style={s.label}>Tata letak cerdas</Text>
+          {pip.length > 0 ? (
+            <LayoutControls
+              doc={doc}
+              index={
+                overlay
+                  ? index
+                  : Math.max(
+                      0,
+                      pip.findIndex((p) => !!p.facecam),
+                    )
+              }
+              reverse={reverse}
+              flip={flip}
+              apply={(patch, at) => {
+                change(patch);
+                setAt(0);
+                onSeek?.(at, { ...doc, ...patch });
+              }}
+            />
+          ) : (
+            <Text style={s.hint}>
+              Tambahkan video pendamping untuk Gaming, Podcast atau Reaction.
+              Audio tetap dari video utama.
+            </Text>
+          )}
+          {pip.length < 2 && (
+            <Button
+              label={busy ? "Membaca video…" : "Tambah PiP dari galeri"}
+              icon="add-outline"
+              disabled={busy}
+              onPress={() => addClip(true)}
+            />
+          )}
+        </>
+      )}
       {overlay?.facecam && (section === "Susun" || section === "Bingkai") && (
         <FacecamControls
           crop={overlay.facecam}
@@ -938,7 +1050,7 @@ export function VideoLayers({
               label={busy ? "Membaca video…" : "Tambah klip"}
               icon="add-outline"
               disabled={busy || clips.length >= 12}
-              onPress={addClip}
+              onPress={() => addClip()}
             />
             {!overlay && (
               <Button

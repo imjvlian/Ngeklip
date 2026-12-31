@@ -16,9 +16,15 @@ class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   private val voice = VoiceCapture()
   private val sound = SoundPreview()
+  private val speakers = SpeakerScanner()
   private val vod = YoutubeRanges()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    AsyncFunction("scanSpeakers") Coroutine { key: String, start: Double, end: Double, token: String ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.IO) { speakers.scan(context, key, start.toLong(), end.toLong(), token) }
+    }
+    AsyncFunction("stopSpeakers") { token: String -> speakers.cancel(token) }
     AsyncFunction("scanFacecam") Coroutine { key: String, start: Double, end: Double ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { scanFacecam(context, key, start.toLong(), end.toLong()) }
@@ -55,6 +61,10 @@ class NativeVideoModule : Module() {
     }
     AsyncFunction("finishVoice") { id: String, save: Boolean ->
       voice.finish(id, save)
+    }
+    AsyncFunction("creatorImage") Coroutine { kind: String, value: String ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.IO) { creatorImage(context,kind,value) }
     }
     Constant("supportsCutout") { true }
     Constant("supportsPipBlend") { true }

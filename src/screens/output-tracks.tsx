@@ -5,6 +5,7 @@ import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Pressable,
+  Alert,
   Text,
   type GestureResponderEvent as Touch,
 } from "react-native";
@@ -14,11 +15,16 @@ import { alignedEdge, visibleBlocks, timelineZoomLimit } from "../track-view";
 import {
   editBlock,
   zoomWindow,
-  snapTime,
   type Handle,
   type WindowRange,
 } from "../track-edit";
 import { outputDuration } from "../video-layers";
+import {
+  focusBlock,
+  nearBoundary,
+  scrubPoint,
+  splitBlock,
+} from "../timeline-tools";
 import { useAppearance, brand } from "./ui";
 import { Tool } from "./editor-tools";
 import { JoinPanel } from "./join-panel";
@@ -47,6 +53,7 @@ const trackIcon = {
   music: "musical-notes-outline",
 } as const;
 export type TrackActions = {
+  compact: boolean;
   playFrom: (ms: number) => void;
   seekOutput: (ms: number, next?: ProjectDocument) => void;
   open: (b: Block, reveal?: boolean) => void;
@@ -80,6 +87,7 @@ export function OutputTracks({
   const { s, colors } = useAppearance();
   const [width, setWidth] = useState(1);
   const [magnet, toggle] = useState(true);
+  const [scrubbing, scrubTo] = useState<{ time: number; guide?: number }>();
   const [view, setView] = useState<WindowRange>({ zoom: 1, start: 0 });
   const [preview, setPreview] = useState<{
     block: Block;
@@ -113,16 +121,50 @@ export function OutputTracks({
     () =>
       Array.from(
         new Set([...beats, ...rows.flat().flatMap((b) => [b.start, b.end])]),
-      ),
-    [rows, beats],
+      )
+        .filter((t) => t >= 0 && t < total)
+        .sort((a, b) => a - b),
+    [rows, beats, total],
   );
   const zoomLevel = Math.min(zoomLimit, view.zoom);
   const span = total / zoomLevel;
   const start = clamp(view.start, total - span);
   const scale = width / span;
   const position = (ms: number) => (ms - start) * scale;
-  const time = preview?.time ?? Math.min(now, total);
-  const tolerance = magnet ? 8 / scale : 0;
+  const time = scrubbing?.time ?? preview?.time ?? Math.min(now, total);
+  const tolerance = magnet ? Math.min(250, 8 / scale) : 0;
+  const chosen = useMemo(
+    () =>
+      actions.selected
+        ? rows.flat().find((b) => keyOf(b) === actions.selected)
+        : undefined,
+    [rows, actions.selected],
+  );
+  const current =
+    chosen ?? rows[0].find((b) => b.start <= time && time < b.end);
+  const before = nearBoundary(boundaries, time, -1);
+  const after = nearBoundary(boundaries, time, 1);
+  function cut() {
+    if (!current) return;
+    actions.pause();
+    const patch = splitBlock(doc, current, Math.round(time));
+    if (!patch) {
+      Alert.alert(
+        "Belum bisa dibelah",
+        current.group === "subtitles"
+          ? "Pilih subtitle dengan minimal dua kata dan tempatkan penanda di tengah blok."
+          : "Periksa batas jumlah lapisan atau geser penanda sedikit agar durasi tetap sesuai.",
+      );
+      return;
+    }
+    change(patch);
+    const next = { ...doc, ...patch };
+    const right = timelineRows(next)
+      .flat()
+      .find((b) => b.group === current.group && b.index === current.index + 1);
+    if (actions.compact && right) actions.open(right, false);
+    actions.seekOutput(right?.start ?? time, next);
+  }
   const visibleRows = useMemo(
     () =>
       rows.map((row) =>
@@ -130,12 +172,18 @@ export function OutputTracks({
       ),
     [rows, start, span, width, actions.selected],
   );
-  const guide = preview?.guide;
+  const guide = scrubbing?.guide ?? preview?.guide;
   const previous = useRef(now);
   useEffect(() => {
     if (previous.current === now) return;
     previous.current = now;
-    if (pinch.current || preview || view.zoom === 1) return;
+    if (
+      pinch.current ||
+      rulerStart.current !== null ||
+      preview ||
+      view.zoom === 1
+    )
+      return;
     if (now < start || now > start + span)
       setView((v) => ({ ...v, start: clamp(now - span / 3, total - span) }));
   }, [now, start, total, span, view.zoom, preview]);
@@ -172,6 +220,7 @@ export function OutputTracks({
     const pair = fingers(e);
     if (!pair) return false;
     rulerStart.current = null;
+    scrubTo(undefined);
     pinch.current = { ...pair, view: { zoom: zoomLevel, start } };
     touch.current = null;
     setPreview(null);
@@ -198,14 +247,16 @@ export function OutputTracks({
       pinch.current ||
       rulerStart.current === null ||
       (!finish && Math.abs(e.nativeEvent.pageX - rulerStart.current) < 4) ||
-      e.nativeEvent.touches.length > 1 ||
-      (!finish && Date.now() - lastSeek.current < 90)
+      e.nativeEvent.touches.length > 1
     )
       return;
     if (finish) rulerStart.current = null;
+    const at = start + clamp(e.nativeEvent.locationX, width) / scale;
+    const hit = scrubPoint(at, boundaries, tolerance, total);
+    scrubTo(finish ? undefined : hit);
+    if (!finish && Date.now() - lastSeek.current < 75) return;
     lastSeek.current = Date.now();
-    const at = start + e.nativeEvent.locationX / scale;
-    actions.seekOutput(clamp(snapTime(at, boundaries, tolerance), total - 1));
+    actions.seekOutput(hit.time);
   }
   function begin(b: Block, e: Touch, left: number, size: number) {
     if (pinch.current) return;
@@ -250,7 +301,7 @@ export function OutputTracks({
       handle,
       delta,
       anchors,
-      magnet ? 8 / scale : 0,
+      magnet ? Math.min(250, 8 / scale) : 0,
     );
     if (!finish) {
       if (
@@ -415,11 +466,7 @@ export function OutputTracks({
                   onPress={() => {
                     touch.current = null;
                     if (pinch.current) return;
-                    if (
-                      (b.group === "subtitles" || b.group === "effects") &&
-                      size < 48 &&
-                      view.zoom < zoomLimit
-                    ) {
+                    if (size < 48 && view.zoom < zoomLimit) {
                       const zoom = Math.min(
                         zoomLimit,
                         Math.max(
@@ -439,7 +486,10 @@ export function OutputTracks({
                     handlers.current.actions.seekOutput(
                       Math.min(
                         total - 1,
-                        b.group === "source" ? handlers.current.time : b.start,
+                        handlers.current.time >= b.start &&
+                          handlers.current.time < b.end
+                          ? handlers.current.time
+                          : b.start,
                       ),
                     );
                   }}
@@ -620,6 +670,56 @@ export function OutputTracks({
           {guide !== undefined ? "Magnet · " + clock(guide) : clock(time)}
         </Text>
       </View>
+      <View style={[s.row, { gap: 2 }]}>
+        <Tool
+          name="play-skip-back-outline"
+          showLabel
+          label="Sebelum"
+          disabled={before === undefined}
+          onPress={() => before !== undefined && actions.seekOutput(before)}
+        />
+        <Tool
+          name="scan-outline"
+          showLabel
+          label="Fokus"
+          disabled={!current || current.start >= total}
+          onPress={() => {
+            if (!current) return;
+            actions.pause();
+            setView(focusBlock(current, total, zoomLimit));
+            if (time < current.start || time >= current.end)
+              actions.seekOutput(current.start);
+          }}
+        />
+        {current?.group === "music" || current?.group === "source" ? (
+          <Tool
+            name="options-outline"
+            showLabel
+            label="Mixer"
+            onPress={() => actions.open(current)}
+          />
+        ) : (
+          <Tool
+            name="cut-outline"
+            showLabel
+            label="Belah"
+            disabled={
+              !current ||
+              time <= current.start ||
+              time >= current.end ||
+              time >= total
+            }
+            onPress={cut}
+          />
+        )}
+        <Tool
+          name="play-skip-forward-outline"
+          showLabel
+          label="Sesudah"
+          disabled={after === undefined}
+          onPress={() => after !== undefined && actions.seekOutput(after)}
+        />
+      </View>
       <View style={{ flexDirection: "row", gap: 5 }}>
         <View style={{ gap: 4 }}>
           <View
@@ -739,6 +839,7 @@ export function OutputTracks({
             onStartShouldSetResponder={() => true}
             onResponderTerminate={() => {
               rulerStart.current = null;
+              scrubTo(undefined);
             }}
             onResponderGrant={(event) => {
               rulerStart.current = event.nativeEvent.pageX;
@@ -850,8 +951,11 @@ export function OutputTracks({
         </View>
       </View>
       <Text style={s.hint}>
-        Geser tepi untuk memangkas atau bagian tengah untuk memindahkan. Cubit
-        untuk zoom. Magnet {magnet ? "aktif" : "nonaktif"}.
+        {actions.compact
+          ? "Ketuk blok untuk alat cepat, ketuk lagi untuk detail. "
+          : ""}
+        Geser penggaris untuk mencari waktu. Cubit untuk zoom. Magnet{" "}
+        {magnet ? "aktif" : "nonaktif"}.
       </Text>
     </View>
   );

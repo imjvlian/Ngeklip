@@ -12,7 +12,7 @@ import {
   type Transform,
 } from "./video-layers.ts";
 
-function motion(
+export function motion(
   t: Transform | undefined,
   from: number,
   to: number,
@@ -29,13 +29,14 @@ function motion(
   return {
     ...poseAt(t, from, length),
     crop: t.crop,
+    frameCrop: t.frameCrop,
     end: poseAt(t, to, length),
     points,
   };
 }
 
 // Keep the original sampled playback rates, including partial steps on either edge.
-function trimmedSpeed(
+export function trimmedSpeed(
   speed: Speed | undefined,
   length: number,
   start: number,

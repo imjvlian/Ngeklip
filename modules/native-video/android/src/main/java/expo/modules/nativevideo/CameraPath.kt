@@ -2,10 +2,12 @@ package expo.modules.nativevideo
 
 internal data class Shift(val ms: Long,val x: Float,val y: Float)
 
-internal class CameraPath(val zoom: Float, private val samples: List<Shift>) {
+internal class CameraPath(val zoom: Float, private val samples: List<Shift>, speaker: Boolean = false) {
   init {
-    require(zoom in 1f..1.601f && samples.size in 2..1000)
-    require(samples.all { it.ms >= 0 && it.x in -0.19f..0.19f && it.y in -0.19f..0.19f })
+    val maximum = if (speaker) 6f else 1.601f
+    val limit = if (speaker) (1f - 1f / zoom) / 2 + .00001f else .19f
+    require(zoom in 1f..maximum && samples.size in 2..1000)
+    require(samples.all { it.ms >= 0 && it.x in -limit..limit && it.y in -limit..limit })
     require(samples.zipWithNext().all { it.first.ms < it.second.ms })
   }
 

@@ -87,7 +87,7 @@ function Detail({ item }: { item: Preset }) {
     closeSheet,
     url,
     setUrl,
-  } = useOpenEditor(item.style);
+  } = useOpenEditor(item.style, item.edit);
   useFocusEffect(
     useCallback(() => {
       if (!pick) return;
@@ -129,6 +129,20 @@ function Detail({ item }: { item: Preset }) {
         contentContainerStyle={[s.body, { paddingTop: 8 }]}
       >
         {busy && !sheet && <ActivityIndicator color={colors.accent} />}
+        {item.edit && (
+          <View style={s.card}>
+            <Text style={s.label}>
+              Kombinasi · {item.edit.texts.length} teks ·{" "}
+              {item.edit.effects.length} efek
+            </Text>
+            <Text style={s.hint}>
+              Gaya diterapkan sesuai urutan lapisan. Waktu teks dan efek
+              mengikuti durasi proyek. Efek tersimpan mengganti trek efek
+              tujuan. Isi teks lama tetap dipakai. PiP dan gambar memerlukan
+              lapisan tujuan. Urungkan satu kali untuk membatalkan.
+            </Text>
+          </View>
+        )}
         {!sheet && !!error && (
           <Text accessibilityRole="alert" style={s.error}>
             {error}

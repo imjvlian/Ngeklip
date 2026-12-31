@@ -15,7 +15,10 @@ const native = requireOptionalNativeModule<{ probeRange?: NativeProbe }>(
   "NativeVideo",
 );
 
-export function useOpenEditor(preset?: CaptionStyle) {
+export function useOpenEditor(
+  preset?: CaptionStyle,
+  editTemplate?: Session["editTemplate"],
+) {
   const navigation = useNavigation();
 
   function launchEditor(session: Session) {
@@ -32,7 +35,7 @@ export function useOpenEditor(preset?: CaptionStyle) {
       return;
     }
     setSheet(null);
-    editorSession.setState({ current: { ...session, preset } });
+    editorSession.setState({ current: { ...session, preset, editTemplate } });
     router.push("/editor");
   }
   const [sheet, setSheet] = useState<"create" | "link" | "youtube" | null>(

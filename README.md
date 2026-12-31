@@ -18,7 +18,9 @@ Ketuk proyek untuk melanjutkan editing. Menu **⋯** menyediakan **Ubah nama**, 
 
 ## Template Saya
 
-Buka **Profil** atau tab **Template → Template Saya → Buat template**. Isi nama dan teks contoh, atur posisi, ukuran dan warna, lalu simpan. Dari editor, pilih **Teks → Simpan sebagai template**. Teks contoh dapat diubah sebelum disimpan. Video dan tautan sumber tidak ikut disimpan dalam template.
+Buka **Profil** atau tab **Template → Template Saya → Buat template**. Isi nama dan teks contoh, atur posisi, ukuran dan warna, lalu simpan. Dari editor, pilih **Teks → Gaya → Simpan sebagai template**. Pilih **Gaya teks** untuk satu gaya atau **Kombinasi edit** untuk susunan multilapis.
+
+Kombinasi menyimpan contoh teks terpilih, pengaturan bingkai, warna, animasi, transisi, efek video, efek suara sumber dan gaya subtitle. Teks manual lain memakai contoh pengganti kecuali kamu memilih menyertakan isinya. Media, tautan sumber dan transkrip tidak ikut disimpan. Waktu teks dan efek menyesuaikan durasi video tujuan. Efek yang disertakan menggantikan trek efek tujuan. Gaya klip tambahan, PiP dan gambar diterapkan ke lapisan yang tersedia menurut urutan. Gunakan urungkan untuk membatalkan penerapan sekaligus.
 
 Pilih **Gunakan** untuk membuka pratinjau dan memilih video baru atau proyek yang sudah ada. Teks proyek yang sudah terisi dipertahankan. Mengedit atau menghapus template pribadi tidak mengubah proyek sebelumnya. Koleksi pribadi hanya tersedia di perangkat ini.
 
@@ -269,6 +271,25 @@ Selama ekspor, Ngeklip menyimpan satu permintaan render di penyimpanan privat ap
 Tautan MP4 harus HTTPS langsung dan mendukung HTTP Range. Pemeriksaan awal meminta 12 byte pertama dan memeriksa status 206, rentang, ukuran, jenis media serta header ftyp. Jika server mengabaikan Range atau mengalihkan permintaan, pilih tautan langsung lain atau impor video dari galeri. Pemutar memeriksa kompatibilitas media. Gunakan URL publik tanpa token rahasia karena proyek menyimpan URL di SQLite. Tautan yang kedaluwarsa perlu diperbarui di sumbernya.
 
 ### Navigasi alat editor
+
+Di timeline ringkas, ketuk blok untuk membuka pintasan sesuai jenisnya. Ketuk lagi untuk membuka panel lengkap. **Fokus** menyesuaikan zoom dengan blok. **Sebelum** dan **Sesudah** melompat antarpenanda. Geser penggaris untuk berpindah waktu, cubit untuk zoom dan aktifkan magnet agar posisi putar mendekati batas blok. **Belah** membagi blok di posisi putar. Untuk subtitle, pilih kalimat dengan setidaknya dua kata.
+
+Di **Teks → Subtitle**, gunakan **Cek berikutnya** untuk mencari subtitle yang sulit dibaca. Peringatan muncul di atas 20 karakter per detik, 32 karakter sebaris, dua baris, atau saat teks berpotensi bertumpuk. Ambang ini adalah panduan editor. Koreksi tetap manual. Kartu di **Teks → Animasi → Galeri** memakai kalimat aktif atau contoh terdekat yang berisi teks.
+
+### Pembicara dan tata letak
+
+Di **Klip → Kamera → Auto Reframe · Pembicara**, pilih MP4 lokal dengan rentang sumber 0,5–120 detik pada Android 8.1+. Aplikasi memperkirakan pembicara dari posisi wajah dan gerak mulut di perangkat. Periksa hasil saat orang saling menyela atau wajah tertutup.
+
+Di **Visual → Bingkai → Tata letak cerdas**, pilih video utama dan PiP, lalu pilih Gaming, Podcast atau Reaction. Sisi otomatis mempertimbangkan letak teks, gambar dan PiP lain. Pilih **Sisi sebaliknya** untuk membalik posisi. Preset mengubah bingkai utama dan PiP terpilih. Urungkan untuk mengembalikan bingkai sebelumnya.
+
+### Pustaka kreator
+
+- **Audio → Tambah → Pustaka suara** memuat musik milik pengguna dan efek suara. Pratinjau, cari, tandai favorit atau pakai suara pada posisi putar. Ngeklip Library menyediakan delapan efek suara sintetis.
+- Tab **Myinstants** membuka situs sumber dan menerima impor manual dengan konfirmasi izin. Pencarian hanya mencakup file lokal dari tab itu. Belum ada pencarian atau pengunduhan otomatis lewat API.
+- **Visual → Gambar → Aset kreator** menyediakan stiker, emoji, gambar dan GIF pengguna. GIF dibatasi 4 MiB, 6 detik dan 1280 piksel per sisi. Animasi diambil hingga 48 frame dan diputar berulang.
+- Pustaka pribadi menyimpan hingga 64 file. Pemakaian aset membuat salinan mandiri untuk proyek agar penghapusan dari pustaka tidak merusak proyek yang sudah tersimpan.
+
+### Grup alat
 
 Ketuk objek di timeline untuk membuka alat yang sesuai. Ketuk **Timeline** untuk kembali ke trek dan menyembunyikan baris subalat. Lima grup tetap bisa diakses di bagian bawah.
 

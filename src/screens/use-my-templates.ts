@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { templateSchema } from "../clip";
+import { savedTemplateSchema } from "../edit-template";
 import { listTemplates, getTemplate, personalKey } from "../database/templates";
 import type { Preset } from "../presets";
 
@@ -27,13 +27,12 @@ export function useMyTemplates(id?: string) {
           const next: Preset[] = [];
           for (const row of rows) {
             try {
-              const { title, style } = templateSchema.parse(
-                JSON.parse(row.document),
-              );
+              const saved = savedTemplateSchema.parse(JSON.parse(row.document));
               next.push({
                 id: "mine-" + row.id,
-                title,
-                style,
+                title: saved.title,
+                style: saved.style,
+                edit: saved.version === 2 ? saved.edit : undefined,
                 poster: ["#552389", "#2A1232"],
               });
             } catch {

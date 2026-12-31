@@ -10,6 +10,7 @@ export type Project = {
   data: ProjectDocument;
 };
 export type Session = {
+  editTemplate?: import("./edit-template").EditTemplate;
   downloaded?: ProjectDocument;
   selection?: LocalSelection;
   startInAI?: boolean;

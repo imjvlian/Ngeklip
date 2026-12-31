@@ -27,6 +27,7 @@ import {
 import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
 import { VoiceRecorder } from "./voice-recorder";
+import { AudioLibrary } from "./creator-library";
 import { canProcessSound, filtered, SoundPreview } from "./sound-preview";
 import { soundClock } from "../sound-clock";
 import { dry, soundPresets, type SoundPreset, type Sound } from "../audio";
@@ -412,6 +413,11 @@ export function AudioPanel({
               onPress={() => pick(true)}
             />
           </View>
+          <AudioLibrary
+            disabled={busy || full}
+            pause={pause}
+            add={(track) => addTrack(track, current())}
+          />
           <VoiceRecorder
             disabled={busy || full}
             onBusy={handleRecording}
@@ -428,6 +434,7 @@ export function AudioPanel({
           )}
         </>
       )}
+      {track?.origin && <Text style={s.hint}>Sumber · {track.origin}</Text>}
       {busy && <Text style={s.hint}>Membaca audio…</Text>}
       {!!error && <Text style={s.error}>{error}</Text>}
       <View style={[s.row, { flexWrap: "wrap" }]}>

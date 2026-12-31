@@ -33,8 +33,9 @@ export const audioKey = z
     /^audio:[a-zA-Z0-9_-]{1,90}\.(m4a|mp3|wav|flac|aac|ogg|opus|webm|mp4)$/,
   );
 export const MAX_TRACKS = 6;
-const trackSchema = levelSchema
+export const trackSchema = levelSchema
   .extend({
+    origin: z.enum(["Myinstants", "Ngeklip", "Perangkat"]).optional(),
     uri: audioKey,
     kind: z.enum(["music", "voice"]).optional(),
     name: z.string().min(1).max(255),

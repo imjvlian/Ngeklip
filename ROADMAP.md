@@ -67,7 +67,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Tandai template pribadi sebagai favorit dan gunakan kembali pada video baru atau proyek lama.
 - [x] Uji penyimpanan dan migrasi SQLite serta pastikan penghapusan template tidak mengubah proyek lama di [tes otomatis](tests/my-templates.test.mjs).
 - [ ] Uji pembuatan dan penggunaan ulang di HP kelas menengah dalam mode terang dan gelap. Periksa koleksi setelah aplikasi dibuka ulang.
-- [ ] Tambahkan dukungan template multilapis.
+- [x] Tambahkan dukungan template multilapis lokal melalui Kombinasi edit pada tahap 24H.
 - [ ] Tambahkan impor dan ekspor JSON.
 - [ ] Hubungkan publikasi dan koleksi komunitas pada fase 5.
 
@@ -336,7 +336,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Fase 5 · Komunitas dan templat
 
 - [ ] Kurasi [pustaka kreator](docs/PUSTAKA-KREATOR.md) untuk musik, SFX, grafis, font dan templat. Periksa hak distribusi di aplikasi dan hak publikasi video pengguna per aset.
-- [ ] Sediakan tab Myinstants tersendiri di Audio → Efek Suara dengan pencarian dan atribusi terpisah dari Ngeklip Library. Ajukan akses API saat beta tertutup dan verifikasi izin penggunaan audio sebelum integrasi.
+- [x] Sediakan tab Myinstants terpisah dengan pencarian lokal, penanda asal dan impor manual berizin.
+- [ ] Ajukan akses API Myinstants saat beta tertutup dan verifikasi izin penggunaan audio sebelum integrasi katalog daring.
 - [ ] Uji pratinjau, pengunduhan sesuai kebutuhan, penggunaan offline, penyimpanan bukti lisensi dan pemulihan proyek jika aset ditarik.
 
 - [ ] Siapkan Supabase Auth, profil, PostgreSQL, Storage, Edge Functions dan RLS sesuai §9–11.
@@ -472,6 +473,19 @@ Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree
 1. **Kanvas dan lapisan** · Lengkapi 23G dengan pegangan sudut untuk skala, kontrol rotasi dan satu langkah urungkan untuk setiap gerakan yang selesai. Jika gestur dibatalkan, pulihkan posisi awal. Lihat `TransformOverlay.kt` dan `GestureUndoTransaction.kt`.
 2. **Alat sesuai pilihan** · Pertahankan grup yang ada. Bedakan tindakan untuk proyek dan lapisan terpilih. Buka kisi alat tambahan jika diperlukan. Letakkan Transkrip di Teks sesuai rancangan Ngeklip. Lihat `ToolPanel.kt`.
 3. **Subtitle** · Tampilkan contoh gaya memakai kalimat aktif. Tandai teks yang terlalu cepat, terlalu panjang atau bertumpang tindih dan sediakan pintasan ke waktunya. Akurasi ucapan perlu dinilai terpisah. Lihat `CaptionStyleGallery.kt` dan `CaptionQualityChecker.kt`.
+
+## Tahap 24 · Editor dan pustaka kreator
+
+- [x] 24A · Pintasan kontekstual sesuai blok timeline terpilih.
+- [x] 24B · Fokus blok, zoom, navigasi penanda, magnet saat mencari waktu dan belah lapisan.
+- [x] 24C · Pemeriksaan kecepatan baca, panjang dan potensi tumpang tindih, pintasan koreksi dan contoh kalimat aktif di galeri.
+- [x] 24D · Auto Reframe lokal untuk memperkirakan pembicara melalui wajah dan gerak bibir.
+- [x] 24E · Tata letak Gaming, Podcast dan Reaction dengan pilihan sisi otomatis atau terbalik.
+- [x] 24F · Pustaka musik pribadi, efek suara bawaan, favorit dan impor Myinstants terpisah.
+- [x] 24G · Stiker, emoji, GIF lokal berulang serta pustaka aset kreator.
+- [x] 24H · Simpan dan terapkan template kombinasi multilapis lokal versi 2. Pertahankan kompatibilitas gaya versi 1.
+- [x] Verifikasi gabungan 24A–24H. TypeScript, 279 tes JavaScript dan 122 tes Kotlin lulus. APK uji arm64 bertanda tangan dengan bundle lokal.
+- [ ] Uji di HP dengan dua pembicara, GIF, suara lokal, belah blok dan template pada proyek berbeda durasi. Bandingkan pratinjau, buka ulang, ekspor MP4 dan kinerja.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

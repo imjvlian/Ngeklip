@@ -66,6 +66,10 @@ const captionFields = {
 };
 
 export const subtitleStyleSchema = z.object(captionFields);
+export const subtitleDefaultsSchema = z.strictObject({
+  style: subtitleStyleSchema,
+  animation: animationSchema.optional(),
+});
 export const templateSchema = z.strictObject({
   version: z.literal(1),
   title: z.string().trim().min(1).max(60),
@@ -87,9 +91,17 @@ const layerSchema = z.object({
 export type TextLayer = z.infer<typeof layerSchema>;
 
 export const imageKey = z.string().regex(/^image:[a-zA-Z0-9_-]{1,96}\.png$/);
+export const spriteSchema = z
+  .object({
+    count: z.int().min(2).max(48),
+    cols: z.int().min(2).max(7),
+    duration: z.int().min(1).max(6000),
+  })
+  .refine((s) => s.cols === Math.ceil(Math.sqrt(s.count)));
 const picture = z
   .object({
     uri: imageKey,
+    sprite: spriteSchema.optional(),
     layerMotion: layerMotionSchema.optional(),
     frameCrop,
     start: z.int().nonnegative(),
@@ -112,7 +124,7 @@ const pose = z.object({
   rotation: z.number().min(-180).max(180),
   scale: z.number().min(0.1).max(4),
 });
-const transform = pose.extend({
+export const transform = pose.extend({
   frameCrop,
   crop: z.number().min(0).max(0.4),
   end: pose.optional(),
@@ -153,6 +165,7 @@ const part = {
 };
 export const projectSchema = z
   .object({
+    subtitleDefaults: subtitleDefaultsSchema.optional(),
     uri: videoUri,
     images: z.array(picture).max(6).optional(),
     effects: effectsSchema.optional(),

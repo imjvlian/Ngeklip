@@ -107,21 +107,23 @@ export function SubtitleGallery({
                 borderColor: active ? colors.accent : "transparent",
                 padding: 8,
                 alignItems: "center",
-                minWidth: 91,
+                width: 134,
                 gap: 3,
               }}
             >
               <Text
                 style={{
-                  fontSize: 20,
+                  fontSize: 15,
+                  textAlign: "center",
                   fontFamily: p.style.font,
                   fontWeight: "900",
                   color: p.style.color ?? p.motion.accent ?? "#FFFFFF",
                   backgroundColor: p.style.background ? "#000C" : "transparent",
                   paddingHorizontal: 4,
                 }}
+                numberOfLines={2}
               >
-                Aa
+                {cue[2]}
               </Text>
               <Text
                 style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "600" }}

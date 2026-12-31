@@ -23,7 +23,7 @@ const native = requireOptionalNativeModule<{
 }>("NativeVideo");
 export const supportsExtraction = !!native?.inspectAudio;
 
-function audioFile(key: string) {
+export function audioFile(key: string) {
   return new File(imports(), audioKey.parse(key).slice(6));
 }
 

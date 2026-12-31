@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   Text,
   View,
@@ -10,6 +11,7 @@ import {
 import { demo, localSource } from "../clip";
 import { engine } from "../export-video";
 import { sourceRange, activeCamera, cameraPlan, type Camera } from "../camera";
+import { reframeSpeaker } from "../speaker";
 import {
   firstFrame,
   measureMotion,
@@ -37,22 +39,70 @@ export function MotionControls({ source, pause, apply }: Props) {
   const [image, setImage] = useState("");
   const [target, setTarget] = useState({ x: 0.5, y: 0.5 });
   const epoch = useRef(0);
+  const scanning = useRef("");
+  const [speakerBusy, setSpeakerBusy] = useState(false);
+  function stop() {
+    if (!scanning.current) return;
+    void engine?.stopSpeakers?.(scanning.current).catch(() => {});
+    scanning.current = "";
+    epoch.current++;
+  }
   const current = useRef(apply);
   current.current = apply;
   useEffect(() => {
     setMessage("");
     setBusy(false);
+    setSpeakerBusy(false);
     setImage("");
     return () => {
+      stop();
       epoch.current++;
     };
   }, [start, end, uri, fit]);
+  const speakerReason =
+    Platform.OS !== "android" ||
+    Number(Platform.Version) < 27 ||
+    !engine?.scanSpeakers
+      ? "Gunakan APK terbaru di Android 8.1 atau lebih baru."
+      : !localSource.safeParse(uri).success
+        ? "Gunakan MP4 lokal dari galeri atau unduhan."
+        : end - start > 120000 || end - start < 500
+          ? "Pilih rentang sumber 0,5–120 detik."
+          : "";
+  async function reframe() {
+    if (!engine?.scanSpeakers || busy || speakerReason) return;
+    const token = ++epoch.current;
+    scanning.current = Date.now() + "-" + token;
+    pause();
+    setBusy(true);
+    setSpeakerBusy(true);
+    setMessage("");
+    try {
+      const scan = await engine.scanSpeakers(uri, start, end, scanning.current);
+      if (epoch.current !== token) return;
+      const path = reframeSpeaker({ start, end, fit }, scan);
+      if (path) current.current(path);
+      else
+        setMessage(
+          "Wajah kurang jelas. Pilih bagian lain atau gunakan Lacak titik.",
+        );
+    } catch {
+      if (epoch.current === token)
+        setMessage("Wajah tidak terbaca. Coba video lokal lain.");
+    } finally {
+      if (epoch.current === token) {
+        scanning.current = "";
+        setBusy(false);
+        setSpeakerBusy(false);
+      }
+    }
+  }
   const reason = !engine?.analyzeMotion
     ? "Gunakan APK Ngeklip terbaru untuk menganalisis gerakan."
     : uri !== demo && !localSource.safeParse(uri).success
       ? "Analisis tersedia untuk video lokal dan Senja."
       : end - start > 30000
-        ? "Pangkas rentang sumber menjadi maksimal 30 detik untuk analisis gerakan."
+        ? "Lacak titik dan Stabilkan memerlukan rentang sumber maksimal 30 detik."
         : end - start < 200
           ? "Pilih rentang minimal 0,2 detik."
           : "";
@@ -94,6 +144,25 @@ export function MotionControls({ source, pause, apply }: Props) {
   return (
     <>
       <Text style={s.label}>Gerakan kamera</Text>
+      <Button
+        label={speakerBusy ? "Batalkan deteksi" : "Auto Reframe · Pembicara"}
+        icon={speakerBusy ? "stop-circle-outline" : "people-outline"}
+        disabled={!!speakerReason || (busy && !speakerBusy)}
+        active={camera?.mode === "speaker" && !!plan}
+        onPress={
+          speakerBusy
+            ? () => {
+                stop();
+                setSpeakerBusy(false);
+                setBusy(false);
+              }
+            : reframe
+        }
+      />
+      <Text style={s.hint}>
+        {speakerReason ||
+          "Mengikuti wajah berdasarkan perkiraan gerak mulut di perangkat. Tanpa audio. Periksa hasil saat ada beberapa orang."}
+      </Text>
       <View style={[s.row, { flexWrap: "wrap" }]}>
         <Button
           label="Lacak titik"
@@ -120,7 +189,11 @@ export function MotionControls({ source, pause, apply }: Props) {
         <>
           <Text style={s.hint}>
             {plan
-              ? (camera.mode === "track" ? "Pelacakan" : "Stabilisasi") +
+              ? (camera.mode === "speaker"
+                  ? "Pembicara"
+                  : camera.mode === "track"
+                    ? "Pelacakan"
+                    : "Stabilisasi") +
                 " · Zoom " +
                 plan.zoom.toFixed(2) +
                 "×" +

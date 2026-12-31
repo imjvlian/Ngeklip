@@ -26,6 +26,7 @@ export default function EditorRoute() {
         selection={session.selection}
         startInAI={session.startInAI}
         preset={session.preset}
+        editTemplate={session.editTemplate}
         fileName={session.fileName}
         downloaded={!!session.downloaded}
         original={session.project?.data ?? session.downloaded}

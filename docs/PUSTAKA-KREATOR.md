@@ -36,7 +36,9 @@ Untuk uji kelayakan Epidemic, [aturan kredit dan pelaporan](https://developers.e
 
 ## Myinstants · Bagian tersendiri di Efek Suara
 
-Keputusan desain untuk **Audio → Efek Suara**. Sediakan tiga pilihan sumber yang terpisah, yaitu **Ngeklip Library**, **Myinstants** dan **Impor perangkat**. Integrasi Myinstants masih direncanakan.
+Tahap 24F menyediakan tiga sumber di **Audio → Tambah → Pustaka suara → Efek suara**, yaitu **Ngeklip Library**, **Myinstants** dan **Impor perangkat**. Tab Myinstants hanya membuka situs sumber dan menerima file lokal berizin dengan penanda asal. Pencarian dan pratinjau lokal terbatas pada file pengguna di tab tersebut.
+
+Rencana integrasi katalog daring setelah akses API disetujui
 
 - Batasi pencarian dan pratinjau di tab Myinstants pada hasil [API resmi](https://www.myinstants.com/api/v1/). Jangan salin hasilnya ke indeks Ngeklip Library atau gabungkan dengan pencarian sumber lain.
 - Tampilkan logo, tulisan “Powered by Myinstants” dan atribusi pengguna atau sumber jika tersedia. Pertahankan penanda asal Myinstants ketika suara dipakai dalam proyek. Ikuti [ketentuan API](https://www.myinstants.com/en/api_terms_of_service.html).

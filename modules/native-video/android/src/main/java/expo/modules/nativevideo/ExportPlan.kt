@@ -54,7 +54,9 @@ private class RangeSpeed(private val rates: List<Rate>, private val offset: Long
 @UnstableApi
 private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<ClipRange>, beats: LongArray) {
   val uri = json.sourceUri()
-  val fit = json.getString("fit")
+  // Preserve both edges until the speaker pan has been applied.
+  private val speaker = json.optJSONObject("cameraPlan")?.optBoolean("speaker") == true
+  val fit = if (speaker) "contain" else json.getString("fit")
   val color = json.colorEffect()
   val fade = json.optString("transition") == "fade"
   val motion = VideoMotion(json.optJSONObject("transform"), json.layerMotion(beats), offset)
@@ -66,7 +68,7 @@ private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<Cli
     CameraPath(plan.getDouble("zoom").toFloat(), List(points.length()) { i ->
       val p = points.getJSONArray(i)
       Shift(p.getLong(0),p.getDouble(1).toFloat(),p.getDouble(2).toFloat())
-    })
+    }, speaker)
   }
   val clock = SegmentClock(ranges,speed)
   val duration = speed.duration

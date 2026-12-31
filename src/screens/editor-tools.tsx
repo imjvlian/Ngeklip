@@ -12,6 +12,8 @@ import { memo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 import { useAppearance, usePress } from "./ui";
+import type { Block } from "../tracks";
+import { shortcuts, type QuickTool } from "../timeline-tools";
 
 type Icon = React.ComponentProps<typeof Ionicons>["name"];
 export function Tool(props: React.ComponentProps<typeof ToolView>) {
@@ -79,6 +81,7 @@ const toolIcons: Partial<Record<Section, Icon>> = {
   Efek: "sparkles-outline",
   Gambar: "image-outline",
   Tulis: "create-outline",
+  Gaya: "color-palette-outline",
   Lapisan: "create-outline",
   Transkrip: "mic-outline",
   Subtitle: "chatbox-ellipses-outline",
@@ -96,12 +99,16 @@ const icons: Record<Group, Icon> = {
   AI: "sparkles-outline",
 };
 export function ToolTabs({
+  selection,
+  apply,
   section,
   context,
   choose,
   timeline,
   compact,
 }: {
+  selection?: Block;
+  apply: (tool: QuickTool) => void;
   section: Section;
   context: EditorContext;
   choose: (section: Section) => void;
@@ -119,6 +126,47 @@ export function ToolTabs({
         borderColor: colors.border,
       }}
     >
+      {compact && selection && (
+        <View style={{ backgroundColor: colors.button, paddingHorizontal: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                fontSize: 12,
+                color: colors.accent,
+                fontWeight: "700",
+              }}
+            >
+              {selection.label}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Tutup alat lapisan"
+              onPress={timeline}
+              hitSlop={6}
+              style={{ paddingVertical: 6, paddingHorizontal: 10 }}
+            >
+              <Ionicons name="close" size={16} color={colors.text} />
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: "row" }}>
+            {shortcuts[selection.group].map((item) => (
+              <Tool
+                key={item}
+                showLabel
+                name={
+                  item === "Gerak"
+                    ? "pulse-outline"
+                    : (toolIcons[item] ?? "options-outline")
+                }
+                label={item}
+                onPress={() => apply(item)}
+              />
+            ))}
+          </View>
+        </View>
+      )}
       {!compact && tools.length > 1 && (
         <View
           style={{
