@@ -4,13 +4,13 @@ import { useMyTemplates } from "./use-my-templates";
 import { community } from "../community";
 import { useCommunity } from "../community-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useScrollToTop } from "expo-router";
+import { router, useScrollToTop, useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Storage from "expo-sqlite/kv-store";
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Alert,
-  Image,
+  ActivityIndicator,
   Keyboard,
   Pressable,
   ScrollView,
@@ -23,7 +23,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { create } from "zustand";
 import { filterPresets, presets, type Preset } from "../presets";
-import { Button, useAppearance } from "./ui";
+import { Button, useAppearance, brand } from "./ui";
+import { TemplateCard } from "./template-card";
+import {
+  collections,
+  templateCollections,
+  type Collection,
+} from "../template-collections";
+export { Cover } from "./template-card";
 
 function readFavorites(): string[] {
   try {
@@ -81,7 +88,6 @@ export function FavoriteButton({ preset }: { preset: Preset }) {
           : "Tambahkan " + preset.title + " ke favorit"
       }
       onPress={() => toggle(preset.id)}
-      hitSlop={2}
       style={styles.favorite}
     >
       <Ionicons
@@ -90,104 +96,6 @@ export function FavoriteButton({ preset }: { preset: Preset }) {
         size={20}
       />
     </Pressable>
-  );
-}
-
-export function Cover({ item }: { item: Preset }) {
-  const { style, id, poster } = item;
-  return (
-    <LinearGradient colors={poster} style={styles.cover}>
-      {id === "senja" || personalKey(id) !== null ? (
-        <Image
-          source={require("../../assets/senja.jpg")}
-          style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
-        />
-      ) : ["sorotan", "intro", "arena", "replay"].includes(id) ? (
-        <View
-          style={{
-            position: "absolute",
-            transform: [{ rotate: id === "intro" ? "40deg" : "-20deg" }],
-            gap: 12,
-          }}
-        >
-          {[1, 2, 3, 4, 5].map((n) => (
-            <View
-              key={n}
-              style={{
-                height: n * 4,
-                width: 400,
-                backgroundColor: id === "intro" ? "#FF9BCE44" : "#A17CFF50",
-              }}
-            />
-          ))}
-        </View>
-      ) : ["cerita", "kota", "pagi"].includes(id) ? (
-        <View style={{ position: "absolute", bottom: -44, right: -56 }}>
-          {[184, 148, 112, 76].map((size) => (
-            <View
-              key={size}
-              style={{
-                position: "absolute",
-                bottom: (184 - size) / 2,
-                right: (184 - size) / 2,
-                width: size,
-                height: size,
-                borderRadius: 100,
-                borderColor: "#FF8EA6",
-                borderWidth: 9,
-              }}
-            />
-          ))}
-        </View>
-      ) : ["podcast", "bincang"].includes(id) ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          {[14, 28, 18, 40, 78, 38, 12, 34, 60, 32, 20, 46, 16, 22, 12].map(
-            (height, i) => (
-              <View
-                key={i}
-                style={{
-                  width: 4,
-                  height,
-                  borderRadius: 2,
-                  backgroundColor: "#7EE5DBAA",
-                }}
-              />
-            ),
-          )}
-        </View>
-      ) : (
-        <Ionicons name="chatbox-ellipses" size={104} color="#DAB7FF33" />
-      )}
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            padding: 12,
-            justifyContent:
-              style.position === "Atas"
-                ? "flex-start"
-                : style.position === "Tengah"
-                  ? "center"
-                  : "flex-end",
-          },
-        ]}
-      >
-        <Text
-          numberOfLines={3}
-          adjustsFontSizeToFit
-          style={{
-            color: style.color,
-            fontSize: Math.min(style.size, 21),
-            fontWeight: "900",
-            letterSpacing: -0.7,
-            textShadowColor: "#0009",
-            textShadowRadius: 5,
-          }}
-        >
-          {style.caption}
-        </Text>
-      </View>
-    </LinearGradient>
   );
 }
 
@@ -200,48 +108,20 @@ export function Templates({
   disabled?: boolean;
   items?: readonly Preset[];
 }) {
-  const { s } = useAppearance();
   const { width, fontScale } = useWindowDimensions();
   const { templateWidth, gutter, railGap } = homeLayout(width, fontScale);
   const cards = items.map((item) => (
     <View key={item.id} style={{ width: featured ? templateWidth : "48%" }}>
-      <Pressable
+      <TemplateCard
+        item={item}
+        featured={featured}
         disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel={"Pratinjau " + item.title}
+        favorite={<FavoriteButton preset={item} />}
         onPress={() => {
           Keyboard.dismiss();
           router.push({ pathname: "/template", params: { id: item.id } });
         }}
-        style={({ pressed }) => ({ opacity: pressed ? 0.78 : 1, gap: 7 })}
-      >
-        <Cover item={item} />
-        <Text
-          style={[s.label, { fontSize: 14 }]}
-          numberOfLines={featured ? 2 : 1}
-        >
-          {item.title}
-        </Text>
-        <Text style={s.hint}>9:16 · {item.style.position}</Text>
-      </Pressable>
-      <View
-        style={{
-          position: "absolute",
-          right: 6,
-          ...(item.style.position !== "Atas"
-            ? { top: 6 }
-            : featured
-              ? {
-                  top:
-                    templateWidth / styles.cover.aspectRatio -
-                    styles.favorite.height -
-                    6,
-                }
-              : { bottom: 64 }),
-        }}
-      >
-        <FavoriteButton preset={item} />
-      </View>
+      />
     </View>
   ));
   return featured ? (
@@ -269,123 +149,290 @@ export function Templates({
   );
 }
 
+const pageSize = 18;
+
 export default function TemplatePage() {
   const { s, colors } = useAppearance();
+  const { width, fontScale } = useWindowDimensions();
+  const { gutter } = homeLayout(width, fontScale);
   const [query, setQuery] = useState("");
-  const [section, setSection] = useState<"all" | "saved" | "downloads">("all");
+  const [section, setSection] = useState<Collection>("catalog");
+  const [limit, setLimit] = useState(pageSize);
   const downloads = useCommunity((state) => state.activity.downloads);
   const ids = useFavorites((state) => state.ids);
-  const downloaded = community.filter((t) => downloads.includes(t.id));
-  const { items: mine } = useMyTemplates();
-  const [limit, setLimit] = useState(18);
-  const catalog =
-    section === "downloads"
-      ? downloaded
-      : section === "saved"
-        ? [...presets, ...community, ...mine]
-        : [...presets, ...downloaded, ...mine];
-  const items = filterPresets(query, ids, section === "saved", catalog);
+  const { items: mine, loaded, error, refresh } = useMyTemplates();
+  const groups = useMemo(
+    () => templateCollections(downloads, ids, mine),
+    [downloads, ids, mine],
+  );
+  const items = filterPresets(query, [], false, groups[section]);
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const focused = useRef(false);
   useScrollToTop(list);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      const y = offset.current;
+      const frame =
+        y > 0
+          ? requestAnimationFrame(() =>
+              list.current?.scrollTo({ y, animated: false }),
+            )
+          : null;
+      return () => {
+        focused.current = false;
+        if (frame !== null) cancelAnimationFrame(frame);
+      };
+    }, []),
+  );
+  function search(next: string) {
+    setLimit(pageSize);
+    setQuery(next);
+  }
+  function switchCollection(next: Collection) {
+    Keyboard.dismiss();
+    if (section === next) return;
+    setSection(next);
+    setLimit(pageSize);
+    offset.current = 0;
+    list.current?.scrollTo({ y: 0, animated: false });
+  }
+  const searching = !!query.trim();
+  const waiting = section === "favorites" && !loaded;
+  const failed = section === "favorites" && !!error;
   return (
     <SafeAreaView style={s.page} edges={["top", "left", "right"]}>
       <ScrollView
         ref={list}
+        onScroll={(event) => {
+          if (!focused.current) return;
+          offset.current = Math.max(0, event.nativeEvent.contentOffset.y);
+        }}
+        scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={s.body}
+        contentContainerStyle={[
+          s.body,
+          { paddingHorizontal: gutter, paddingBottom: 30 },
+        ]}
       >
-        <Text style={s.title}>Template</Text>
-        <Button
-          icon="layers-outline"
-          label="Template Saya"
-          onPress={() => router.push("/my-templates")}
-        />
+        <View
+          style={[s.row, { justifyContent: "space-between", flexWrap: "wrap" }]}
+        >
+          <Text accessibilityRole="header" style={s.title}>
+            Template
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Template Saya"
+            accessibilityHint="Buat dan kelola template pribadi"
+            onPress={() => {
+              Keyboard.dismiss();
+              router.push("/my-templates");
+            }}
+            style={({ pressed }) => [
+              s.row,
+              {
+                backgroundColor: colors.card,
+                minHeight: 48,
+                paddingHorizontal: 12,
+                borderRadius: 16,
+                gap: 7,
+                opacity: pressed ? 0.7 : 1,
+                maxWidth: "100%",
+              },
+            ]}
+          >
+            <Ionicons name="layers-outline" color={colors.accent} size={20} />
+            <Text
+              style={[
+                s.label,
+                { color: colors.accent, fontSize: 14, flexShrink: 1 },
+              ]}
+            >
+              Template Saya
+            </Text>
+            <Ionicons name="chevron-forward" color={colors.accent} size={16} />
+          </Pressable>
+        </View>
         <View
           style={[
-            s.input,
             s.row,
-            { backgroundColor: colors.card, paddingVertical: 0 },
+            {
+              backgroundColor: colors.card,
+              borderRadius: 15,
+              paddingLeft: 14,
+              paddingRight: 4,
+            },
           ]}
         >
           <Ionicons name="search-outline" size={20} color={colors.muted} />
           <TextInput
             autoCorrect={false}
             value={query}
-            onChangeText={setQuery}
+            onChangeText={search}
             accessibilityLabel="Cari template"
-            placeholder="Cari gaya teks atau posisi"
+            placeholder="Cari judul, teks atau posisi"
             placeholderTextColor={colors.muted}
-            style={{ flex: 1, color: colors.text, minHeight: 48 }}
+            style={{ flex: 1, color: colors.text, minHeight: 50, fontSize: 15 }}
+            returnKeyType="search"
           />
           {!!query && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Bersihkan pencarian"
-              hitSlop={10}
-              onPress={() => setQuery("")}
+              style={styles.clear}
+              onPress={() => search("")}
             >
-              <Ionicons name="close-circle" size={20} color={colors.muted} />
+              <Ionicons name="close-circle" size={21} color={colors.muted} />
             </Pressable>
           )}
         </View>
-        <View style={[s.row, { flexWrap: "wrap" }]}>
-          <Button
-            label="Semua"
-            active={section === "all"}
-            onPress={() => setSection("all")}
-          />
-          <Button
-            icon="heart"
-            label={"Favorit (" + ids.length + ")"}
-            active={section === "saved"}
-            onPress={() => setSection("saved")}
-          />
-          <Button
-            label="Unduhan"
-            active={section === "downloads"}
-            onPress={() => setSection("downloads")}
-          />
+        <View
+          accessibilityRole="tablist"
+          style={[
+            s.row,
+            {
+              backgroundColor: colors.card,
+              borderRadius: 17,
+              padding: 4,
+              gap: 4,
+              flexWrap: "wrap",
+            },
+          ]}
+        >
+          {collections.map(([id, title]) => {
+            const active = section === id;
+            const label =
+              id === "favorites" && loaded && !error
+                ? title + " (" + groups.favorites.length + ")"
+                : title;
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="tab"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: active }}
+                onPress={() => switchCollection(id)}
+                style={({ pressed }) => [
+                  styles.tab,
+                  {
+                    minWidth: Math.min(86 * fontScale, width - gutter * 2 - 8),
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                {active && (
+                  <LinearGradient
+                    colors={brand.button}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                )}
+                <Text
+                  style={[
+                    s.label,
+                    {
+                      textAlign: "center",
+                      color: active ? "#fff" : colors.muted,
+                      fontSize: 14,
+                    },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-        {items.length ? (
+        {failed && (
+          <View style={s.card}>
+            <Text accessibilityRole="alert" style={s.error}>
+              {error}
+            </Text>
+            <Button label="Coba lagi" onPress={refresh} />
+          </View>
+        )}
+        {waiting ? (
+          <ActivityIndicator
+            color={colors.accent}
+            accessibilityLabel="Memuat favorit"
+          />
+        ) : items.length ? (
           <>
+            <Text style={s.hint} accessibilityLiveRegion="polite">
+              {items.length}{" "}
+              {searching
+                ? "hasil pencarian"
+                : section === "favorites"
+                  ? "template favorit"
+                  : section === "downloads"
+                    ? "template dari Komunitas"
+                    : "template bawaan dan unduhan"}
+            </Text>
             <Templates items={items.slice(0, limit)} />
             {items.length > limit && (
               <Button
                 label="Muat lagi"
-                onPress={() => setLimit((n) => n + 18)}
+                onPress={() => setLimit((n) => n + pageSize)}
               />
             )}
           </>
         ) : (
-          <View style={{ gap: 12, alignItems: "center", paddingVertical: 36 }}>
-            <Ionicons
-              name={query.trim() ? "search-outline" : "heart-outline"}
-              color={colors.muted}
-              size={40}
-            />
-            <Text style={s.label}>
-              {query.trim()
-                ? "Template tidak ditemukan"
-                : section === "downloads"
-                  ? "Belum ada unduhan"
-                  : "Belum ada favorit"}
-            </Text>
-            <Text style={s.hint}>
-              {query.trim()
-                ? "Coba judul atau posisi teks lain."
-                : section === "downloads"
-                  ? "Unduh gaya teks melalui tab Komunitas."
-                  : "Ketuk ikon hati untuk menyimpan template."}
-            </Text>
-            <Button
-              label="Lihat semua"
-              onPress={() => {
-                setSection("all");
-                setQuery("");
-              }}
-            />
-          </View>
+          !failed && (
+            <View
+              style={[s.card, { alignItems: "center", paddingVertical: 30 }]}
+            >
+              <View
+                style={[styles.emptyIcon, { backgroundColor: colors.button }]}
+              >
+                <Ionicons
+                  name={
+                    searching
+                      ? "search-outline"
+                      : section === "downloads"
+                        ? "download-outline"
+                        : "heart-outline"
+                  }
+                  color={colors.accent}
+                  size={30}
+                />
+              </View>
+              <Text style={[s.section, { textAlign: "center" }]}>
+                {searching
+                  ? "Template tidak ditemukan"
+                  : section === "downloads"
+                    ? "Belum ada unduhan"
+                    : "Belum ada favorit"}
+              </Text>
+              <Text style={[s.hint, { textAlign: "center" }]}>
+                {searching
+                  ? "Coba judul, teks atau posisi lain di koleksi ini."
+                  : section === "downloads"
+                    ? "Pilih Unduh di Komunitas untuk menambahkan gaya ke katalog."
+                    : "Ketuk ikon hati pada template untuk menyimpannya di sini."}
+              </Text>
+              <Button
+                active
+                label={
+                  searching
+                    ? "Hapus pencarian"
+                    : section === "downloads"
+                      ? "Buka Komunitas"
+                      : "Lihat katalog"
+                }
+                onPress={() => {
+                  Keyboard.dismiss();
+                  if (searching) search("");
+                  else if (section === "downloads")
+                    router.navigate("/community");
+                  else switchCollection("catalog");
+                }}
+              />
+            </View>
+          )
         )}
       </ScrollView>
     </SafeAreaView>
@@ -393,20 +440,35 @@ export default function TemplatePage() {
 }
 
 const styles = StyleSheet.create({
-  cover: {
-    aspectRatio: 0.78,
-    width: "100%",
-    borderRadius: 16,
-    overflow: "hidden",
-    justifyContent: "center",
-    alignItems: "center",
-  },
   favorite: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#160F27BD",
+  },
+  clear: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tab: {
+    flexGrow: 1,
+    flexBasis: 0,
+    minHeight: 48,
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    overflow: "hidden",
   },
 });

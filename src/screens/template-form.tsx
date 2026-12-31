@@ -123,8 +123,8 @@ export function TemplateForm({
         <SafeAreaView style={s.page}>
           <View style={[s.row, { padding: 12 }]}>
             <Button label="Batal" disabled={busy} onPress={dismiss} />
-            <Text style={[s.label, { flexGrow: 1, textAlign: "center" }]}>
-              {original ? "Edit template" : "Template baru"}
+            <Text style={[s.label, { flex: 1, textAlign: "center" }]}>
+              {original ? "Ubah template" : "Template baru"}
             </Text>
             <Button
               active

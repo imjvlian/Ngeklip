@@ -28,13 +28,15 @@ Buka **Profil** atau tab **Template → Template Saya → Buat template**. Isi n
 
 Kombinasi menyimpan contoh teks terpilih, pengaturan bingkai, warna, animasi, transisi, efek video, efek suara sumber dan gaya subtitle. Teks manual lain memakai contoh pengganti kecuali kamu memilih menyertakan isinya. Media, tautan sumber dan transkrip tidak ikut disimpan. Waktu teks dan efek menyesuaikan durasi video tujuan. Efek yang disertakan menggantikan trek efek tujuan. Gaya klip tambahan, PiP dan gambar diterapkan ke lapisan yang tersedia menurut urutan. Gunakan urungkan untuk membatalkan penerapan sekaligus.
 
-Pilih **Gunakan** untuk membuka pratinjau dan memilih video baru atau proyek yang sudah ada. Teks proyek yang sudah terisi dipertahankan. Mengedit atau menghapus template pribadi tidak mengubah proyek sebelumnya. Koleksi pribadi hanya tersedia di perangkat ini.
+Ketuk kartu untuk melihat pratinjau atau menerapkan gaya ke proyek yang sudah ada. **Gunakan** langsung membuka pemilih sumber video baru. **Ubah** membuka formulir penyuntingan template pribadi. Teks proyek yang sudah terisi dipertahankan. Mengedit atau menghapus template pribadi tidak mengubah proyek sebelumnya. Koleksi pribadi hanya tersedia di perangkat ini.
 
 ## Template
 
-Cari berdasarkan judul, contoh tulisan atau posisi teks. Ketuk hati untuk menandai favorit di perangkat. Ketuk kartu di Beranda atau Template untuk melihat pratinjau 9:16 dengan poster Senja.
+**Katalog** memuat gaya bawaan dan unduhan komunitas. **Favorit** menggabungkan gaya bawaan, komunitas dan template pribadi yang ditandai. **Unduhan** hanya memuat pilihan dari komunitas. Pencarian dan posisi gulir dipertahankan saat kembali dari detail.
 
-- **Gunakan di video baru** membuka pilihan galeri, tautan MP4 atau demo Senja.
+Cari berdasarkan judul, contoh tulisan atau posisi teks. Ketuk hati untuk menandai favorit di perangkat. Ketuk kartu di Beranda atau Template untuk melihat pratinjau 9:16 dengan latar yang sama seperti pada kartu.
+
+- **Gunakan di video baru** membuka pilihan sumber video dan demo Senja.
 - **Terapkan ke proyek** mempertahankan caption yang sudah ada, rentang klip dan bingkai. Jika caption kosong, teks contoh bisa diganti di editor. Tekan **Simpan proyek** untuk memperbarui proyek yang dipilih.
 - **Coba dengan video Senja** membuka video demo di editor. Motif pada kartu hanya ilustrasi. Template mengatur posisi, warna dan ukuran teks.
 

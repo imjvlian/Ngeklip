@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · UI-06 sudah terpasang di OPPO CPH2387.** Pengembangan tampilan berikutnya masuk UI-07, Template dan Template Saya. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · UI-07 sudah terpasang di OPPO CPH2387.** Tahap tampilan berikutnya adalah UI-08, Profil dan Komunitas. Template proyek lengkap dijadwalkan di 24I. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -10,7 +10,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 | --- | --- | --- |
 | UI-01–03 | Beranda, Proyek, panduan dan akun | Uji layar kecil, teks besar, proyek bermasalah dan mode tanpa login |
 | UI-04–06 | Pemilih sumber, impor bertahap dan halaman Pengaturan terpisah | Uji alur impor dan pengaturan di HP dalam kedua tema |
-| UI-07–08 | Katalog template, profil dan komunitas demo | Rapikan Template dan Template Saya, lalu Profil dan Komunitas |
+| UI-07–08 | Katalog template, profil dan komunitas demo | Rapikan Profil dan Komunitas |
 | AI dan akun | Kunci akun terenkripsi dan modul YouTube berfungsi di HP kedua | Uji Auto Free hingga hasil di Android 16, transfer dua HP dan akurasi kata Whisper Large lokal |
 | Pustaka dan beta | Fondasi katalog dan 192 kandidat efek suara | Kurasi dan periksa lisensi, terbitkan paket beta, uji editor di HP kelas menengah, lalu buka tes tertutup |
 | Monetisasi | Tautan Trakteer, halaman informasi Nova dan preferensi promo | Implementasikan iklan setelah ekspor, Nova bebas iklan dan pengiriman promo dengan persetujuan |
@@ -61,11 +61,12 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 ### Prioritas 3 · Koleksi dan identitas
 
-- [ ] **UI-07A · Koleksi.** Bedakan katalog, favorit dan Template Saya. Sediakan tindakan yang sesuai saat koleksi kosong.
-- [ ] **UI-07B · Kartu dan detail.** Samakan pratinjau, judul dan penanda favorit pada daftar dan halaman detail di kedua tema.
-- [ ] **UI-07C · Tindakan.** Tampilkan Buat template di Template Saya. Bedakan Gunakan untuk memulai proyek dari Ubah untuk menyunting template milik sendiri.
-- [ ] **UI-07D · Navigasi.** Pertahankan koleksi aktif, pencarian dan posisi gulir saat kembali dari halaman detail.
-- [ ] **UI-07E · Uji perangkat.** Dengan data demo, cek koleksi kosong dan berisi, favorit, pembuatan dan penggunaan template pada tema terang dan gelap.
+- [x] **UI-07A · Koleksi.** Bedakan katalog, favorit dan Template Saya. Sediakan tindakan yang sesuai saat koleksi kosong.
+- [x] **UI-07B · Kartu dan detail.** Samakan pratinjau, judul dan penanda favorit pada daftar dan halaman detail di kedua tema.
+- [x] **UI-07C · Tindakan.** Tampilkan Buat template di Template Saya. Bedakan Gunakan untuk memulai proyek dari Ubah untuk menyunting template milik sendiri.
+- [x] **UI-07D · Navigasi.** Pertahankan koleksi aktif, pencarian dan posisi gulir saat kembali dari halaman detail.
+- [x] **UI-07E · OPPO CPH2387.** APK tanpa Metro, 311 tes JavaScript dan 131 tes Kotlin lulus. Uji kontrol UI di tema gelap dan terang. Cek katalog, unduhan kosong, favorit, pencarian, posisi gulir, buat, ubah dan hapus template demo. Gunakan membuka pemilih sumber. Tema serta favorit dipulihkan.
+- [ ] **UI-07E · Uji lanjutan.** Terapkan ke video demo sampai editor, bandingkan hasil dengan pratinjau dan cek saat kembali. Uji ini belum dilakukan di HP.
 - [ ] **UI-08 · Profil dan Komunitas.** Pisahkan identitas lokal, level kreator, akun dan status langganan. Ringkas statistik sekunder. Bedakan profil sendiri dari halaman kreator lain. Tandai konten demo dan interaksi lokal agar pengguna tahu apa yang dipublikasikan.
 
 ### Pemeriksaan setiap tahap
@@ -567,6 +568,16 @@ Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree
 - [x] 24H · Simpan dan terapkan template kombinasi multilapis lokal versi 2. Pertahankan kompatibilitas gaya versi 1.
 - [x] Verifikasi gabungan 24A–24H. TypeScript, 279 tes JavaScript dan 122 tes Kotlin lulus. APK uji arm64 bertanda tangan dengan bundle lokal.
 - [ ] Uji di HP dengan dua pembicara, GIF, suara lokal, belah blok dan template pada proyek berbeda durasi. Bandingkan pratinjau, buka ulang, ekspor MP4 dan kinerja.
+
+### 24I · Template proyek lengkap
+
+Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digunakan lagi dengan media lain. Pertahankan pilihan Gaya teks dan Kombinasi edit. Versi 2 sudah menyalin sejumlah gaya, tetapi membutuhkan lapisan tujuan yang sesuai.
+
+- [ ] Tambahkan **Simpan proyek sebagai template** dari proyek editan. Tampilkan jenis template, durasi, jumlah klip dan lapisan, serta pratinjau hasil bergerak.
+- [ ] Simpan struktur timeline, urutan dan durasi potongan, kecepatan dan kurva, transisi, transformasi, crop, warna, efek, keyframe, masker, blend, posisi dan waktu setiap lapisan termasuk PiP, gambar dan aset.
+- [ ] Pertahankan gaya teks, animasi, subtitle, serta pengaturan audio per trek termasuk volume, fade, efek dan ducking. Audit setiap alat editor agar gaya yang belum didukung terlihat jelas.
+- [ ] Saat dipakai, minta media pengganti untuk tiap sumber, susun kembali lapisan secara otomatis dan tangani durasi berbeda. Pertahankan proyek asal. Hindari menyalin media pribadi, tautan, transkrip dan kredensial ke template.
+- [ ] Uji simpan → terapkan → ekspor pada proyek demo multilapis dan gaming dua lapisan. Bandingkan posisi, waktu dan suara. Jaga kompatibilitas versi 1 dan 2.
 
 ## Tahap 25 · Ngeklip Library dan persiapan beta
 

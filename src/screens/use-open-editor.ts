@@ -18,6 +18,7 @@ const native = requireOptionalNativeModule<{ probeRange?: NativeProbe }>(
 export function useOpenEditor(
   preset?: CaptionStyle,
   editTemplate?: Session["editTemplate"],
+  startWithSource = false,
 ) {
   const navigation = useNavigation();
 
@@ -39,7 +40,7 @@ export function useOpenEditor(
     router.push("/editor");
   }
   const [sheet, setSheet] = useState<"create" | "link" | "youtube" | null>(
-    null,
+    startWithSource ? "create" : null,
   );
 
   const [url, setUrl] = useState("");

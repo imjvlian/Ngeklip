@@ -14,10 +14,9 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   BackHandler,
-  Image,
   Pressable,
   ScrollView,
-  StyleSheet,
+  useWindowDimensions,
   Text,
   TextInput,
   View,
@@ -26,13 +25,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { presets, type Preset } from "../presets";
 import { Button, useAppearance } from "../screens/ui";
 import { FavoriteButton } from "../screens/templates";
+import { TemplateForm } from "../screens/template-form";
+import { TemplateBackdrop } from "../screens/template-card";
 import { ClipCanvas } from "../screens/clip-canvas";
 import { useProjects } from "../screens/use-projects";
 import { useOpenEditor } from "../screens/use-open-editor";
 import SourceSheet from "../screens/source-sheet";
 
 export default function TemplateRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, action } = useLocalSearchParams<{
+    id: string;
+    action?: string;
+  }>();
   const { items, loaded, error, refresh } = useMyTemplates(id ?? "");
   const { s } = useAppearance();
   if (id && personalKey(id) && (!loaded || error))
@@ -56,13 +60,33 @@ export default function TemplateRoute() {
     );
   const item = [...presets, ...community, ...items].find((p) => p.id === id);
   return item ? (
-    <Detail key={item.id} item={item} />
+    <Detail
+      key={item.id}
+      item={item}
+      startWithSource={action === "use"}
+      refresh={refresh}
+    />
   ) : (
     <Redirect href="/templates" />
   );
 }
 
-function Detail({ item }: { item: Preset }) {
+function Detail({
+  item,
+  startWithSource,
+  refresh,
+}: {
+  item: Preset;
+  startWithSource: boolean;
+  refresh: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const owned = personalKey(item.id) !== null;
+  const { width, height } = useWindowDimensions();
+  const previewHeight = Math.max(
+    1,
+    Math.min(height * 0.39, 400, ((width - 80) * 16) / 9),
+  );
   const { s, colors } = useAppearance();
   const shared = community.find((t) => t.id === item.id);
   const [pick, setPick] = useState(false);
@@ -88,7 +112,7 @@ function Detail({ item }: { item: Preset }) {
     closeSheet,
     url,
     setUrl,
-  } = useOpenEditor(item.style, item.edit);
+  } = useOpenEditor(item.style, item.edit, startWithSource);
   useFocusEffect(
     useCallback(() => {
       if (!pick) return;
@@ -115,7 +139,7 @@ function Detail({ item }: { item: Preset }) {
           accessibilityLabel="Kembali"
           accessibilityRole="button"
           onPress={back}
-          style={{ padding: 10 }}
+          style={{ padding: 12 }}
         >
           <Ionicons name="chevron-back" color={colors.text} size={24} />
         </Pressable>
@@ -130,20 +154,6 @@ function Detail({ item }: { item: Preset }) {
         contentContainerStyle={[s.body, { paddingTop: 8 }]}
       >
         {busy && !sheet && <ActivityIndicator color={colors.accent} />}
-        {item.edit && (
-          <View style={s.card}>
-            <Text style={s.label}>
-              Kombinasi · {item.edit.texts.length} teks ·{" "}
-              {item.edit.effects.length} efek
-            </Text>
-            <Text style={s.hint}>
-              Gaya diterapkan sesuai urutan lapisan. Waktu teks dan efek
-              mengikuti durasi proyek. Efek tersimpan mengganti trek efek
-              tujuan. Isi teks lama tetap dipakai. PiP dan gambar memerlukan
-              lapisan tujuan. Urungkan satu kali untuk membatalkan.
-            </Text>
-          </View>
-        )}
         {!sheet && !!error && (
           <Text accessibilityRole="alert" style={s.error}>
             {error}
@@ -230,24 +240,35 @@ function Detail({ item }: { item: Preset }) {
           </>
         ) : (
           <>
-            <ClipCanvas doc={item.style}>
-              <Image
-                style={[
-                  StyleSheet.absoluteFill,
-                  { width: "100%", height: "100%" },
-                ]}
-                resizeMode="cover"
-                source={require("../../assets/senja.jpg")}
-              />
-            </ClipCanvas>
-            <Text style={[s.hint, { textAlign: "center" }]}>
-              9:16 · Teks di {item.style.position.toLowerCase()} · Ukuran{" "}
-              {item.style.size}
-            </Text>
-            {personalKey(item.id) !== null && (
-              <Text style={s.hint}>Template pribadi · Di perangkat ini</Text>
-            )}
-            {shared && <CommunityActions item={shared} />}
+            <View
+              style={[
+                s.card,
+                { alignItems: "center", backgroundColor: colors.card, gap: 12 },
+              ]}
+            >
+              <ClipCanvas doc={item.style} canvasHeight={previewHeight}>
+                <TemplateBackdrop item={item} />
+              </ClipCanvas>
+              <View
+                style={[s.row, { flexWrap: "wrap", justifyContent: "center" }]}
+              >
+                <Text style={s.hint}>
+                  9:16 · Teks di {item.style.position.toLowerCase()} · Ukuran{" "}
+                  {item.style.size}
+                </Text>
+              </View>
+            </View>
+            <View style={{ gap: 4 }}>
+              <Text style={s.hint}>
+                {owned
+                  ? "Template Saya"
+                  : shared
+                    ? "Komunitas · Demo"
+                    : "Katalog Ngeklip"}{" "}
+                · {item.edit ? "Kombinasi" : "Gaya teks"}
+              </Text>
+              <Text style={s.section}>{item.title}</Text>
+            </View>
             <Button
               label="Gunakan di video baru"
               icon="add"
@@ -261,19 +282,54 @@ function Detail({ item }: { item: Preset }) {
               disabled={!!busy}
               onPress={() => setPick(true)}
             />
+            {owned && (
+              <Button
+                label="Ubah template"
+                icon="create-outline"
+                disabled={!!busy}
+                onPress={() => setEditing(true)}
+              />
+            )}
             <Button
               label="Coba dengan video Senja"
               icon="play"
               disabled={!!busy}
               onPress={playDemo}
             />
-            <Text style={s.hint}>
-              Template ini mengatur posisi, warna dan ukuran teks. Kamu bisa
-              mengubah semuanya di editor.
-            </Text>
+            {shared && <CommunityActions item={shared} />}
+            {!item.edit && (
+              <Text style={s.hint}>
+                Template ini mengatur posisi, warna dan ukuran teks. Kamu bisa
+                mengubah semuanya di editor.
+              </Text>
+            )}
           </>
         )}
+        {item.edit && (
+          <View style={s.card}>
+            <Text style={s.label}>
+              Kombinasi · {item.edit.texts.length} teks ·{" "}
+              {item.edit.effects.length} efek
+            </Text>
+            <Text style={s.hint}>
+              Pratinjau menampilkan contoh teks. Gaya mengikuti urutan lapisan
+              dan durasi proyek. Efek tersimpan mengganti trek efek tujuan. Isi
+              teks lama tetap dipakai. PiP dan gambar memerlukan lapisan tujuan.
+              Urungkan satu kali untuk membatalkan.
+            </Text>
+          </View>
+        )}
       </ScrollView>
+      {editing && owned && (
+        <TemplateForm
+          original={item}
+          close={() => setEditing(false)}
+          saved={() => {
+            setEditing(false);
+            refresh();
+          }}
+        />
+      )}
       {sheet && (
         <SourceSheet
           youtube={() => showSheet("youtube")}
