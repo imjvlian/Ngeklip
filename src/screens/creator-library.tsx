@@ -548,7 +548,9 @@ function CatalogPanel({
       </Text>
       {!loading && data && !items.length && (
         <Text style={s.hint}>
-          Tidak ada hasil. Coba jenis lain atau hapus filter.
+          {data.items.length === 0
+            ? "Belum ada audio yang diterbitkan. Efek bawaan tetap tersedia."
+            : "Tidak ada hasil. Coba jenis lain atau hapus filter."}
         </Text>
       )}
       {items.slice(0, limit).map((item) => {

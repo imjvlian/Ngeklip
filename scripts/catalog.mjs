@@ -57,16 +57,22 @@ const review = assetInfo.extend({
   noCreditRequired: z.literal(true),
   claimsCleared: z.literal(true),
 });
-export function pack(root) {
+export function reviewedCatalog(root) {
   const raw = JSON.parse(readFileSync(join(root, "approved.json"), "utf8"));
   const { revision, items } = z
     .strictObject({
       revision: z.int().positive(),
-      items: z.array(review).min(1).max(500),
+      items: z.array(review).max(500),
+      withdrawAll: z.literal(true).optional(),
     })
+    .refine((v) =>
+      v.items.length === 0
+        ? v.withdrawAll === true
+        : v.withdrawAll === undefined,
+    )
     .parse(raw);
   const dir = join(root, "release-" + revision);
-  if (existsSync(dir)) throw Error("Revision already built");
+
   const files = new Map();
   const catalog = {
     version: 1,
@@ -97,6 +103,11 @@ export function pack(root) {
   const json = JSON.stringify(catalog);
   parseCatalog(json);
   if (Buffer.byteLength(json) > 262144) throw Error("Manifest too large");
+  return { dir, files, catalog, json };
+}
+export function pack(root) {
+  const { dir, files, catalog, json } = reviewedCatalog(root);
+  if (existsSync(dir)) throw Error("Revision already built");
   const tmp = dir + "-building";
   mkdirSync(tmp);
   mkdirSync(join(tmp, "audio"));

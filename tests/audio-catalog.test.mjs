@@ -1,3 +1,6 @@
+import { beta, selection, tracks } from "../scripts/catalog-beta.mjs";
+import { validateUpdate } from "../scripts/catalog-publish.mjs";
+import { nextCatalog } from "../src/audio-catalog.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -125,4 +128,87 @@ test("Release rejects missing approval, bad evidence and changed bytes; strips i
     catalog,
   });
   assert.equal(track.catalog.sha256, item.sha256);
+});
+
+test("beta selects six effects per category and never promotes a candidate", (t) => {
+  const dir = mkdtempSync(join(process.cwd(), ".catalog-test-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const candidates = [];
+  const ids = Object.values(selection).flat();
+  for (const { bytes, id, category, name } of drafts()) {
+    if (!ids.includes(id)) continue;
+    writeFileSync(join(dir, id + ".wav"), bytes);
+    candidates.push({
+      id,
+      name,
+      category,
+      type: "sound",
+      sha256: hash(bytes),
+      hosting: true,
+      claimsCleared: true,
+    });
+  }
+  writeFileSync(
+    join(dir, "candidates.json"),
+    JSON.stringify({ items: candidates }),
+  );
+  assert.equal(beta(dir).length, 24);
+  for (const [i, [id]] of tracks.entries()) {
+    const sound = Buffer.from(bytes);
+    sound.writeInt16LE(i + 1, 44);
+    writeFileSync(join(dir, id + ".wav"), sound);
+  }
+  const list = beta(dir);
+  assert.equal(list.length, 30);
+  for (const category of Object.keys(selection))
+    assert.equal(list.filter((v) => v.category === category).length, 6);
+  assert.equal(list.filter((v) => v.type === "music").length, 6);
+  assert.ok(list.every((v) => !v.hosting && !v.claimsCleared && !v.evidence));
+  assert.ok(
+    readFileSync(join(dir, "beta.html"), "utf8").includes("langkah-iseng"),
+  );
+  writeFileSync(join(dir, ids[0] + ".wav"), bytes);
+  assert.throws(() => beta(dir), /Invalid candidate/);
+});
+test("catalog refresh rejects altered or older revisions and handles withdrawals", () => {
+  const before = { version: 1, revision: 3, items: [item] };
+  const next = { ...before, revision: 4, items: [] };
+  assert.deepEqual(nextCatalog(JSON.stringify(before), before), before);
+  assert.throws(() =>
+    nextCatalog(JSON.stringify({ ...before, items: [] }), before),
+  );
+  assert.throws(() => nextCatalog(JSON.stringify(before), next));
+  assert.equal(
+    stillListed(item, nextCatalog(JSON.stringify(next), before)),
+    false,
+  );
+  assert.throws(() => validateUpdate(before, before));
+  assert.throws(() =>
+    validateUpdate(before, {
+      ...next,
+      items: [{ ...item, sha256: "f".repeat(64) }],
+    }),
+  );
+  assert.doesNotThrow(() =>
+    validateUpdate(before, {
+      ...next,
+      items: [{ ...item, version: 2, sha256: "f".repeat(64) }],
+    }),
+  );
+  assert.doesNotThrow(() => validateUpdate(before, next));
+});
+test("publishing an empty manifest requires explicit withdrawal", (t) => {
+  const dir = mkdtempSync(join(process.cwd(), ".catalog-test-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const path = join(dir, "approved.json");
+  writeFileSync(path, JSON.stringify({ revision: 3, items: [] }));
+  assert.throws(() => pack(dir));
+  writeFileSync(
+    path,
+    JSON.stringify({ revision: 3, items: [], withdrawAll: true }),
+  );
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(pack(dir), "catalog.json"), "utf8")),
+    { version: 1, revision: 3, items: [] },
+  );
 });

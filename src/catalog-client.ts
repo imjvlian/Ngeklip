@@ -4,6 +4,8 @@ import { File } from "expo-file-system";
 import { requireOptionalNativeModule } from "expo";
 import {
   parseCatalog,
+  stillListed,
+  nextCatalog,
   catalogRoot,
   assetInfo,
   type CatalogItem,
@@ -26,7 +28,7 @@ export function cachedCatalog() {
 }
 export async function refreshCatalog(signal: AbortSignal) {
   if (!root) throw Error("Katalog belum dihubungkan.");
-  const response = await fetch(root + "catalog.json", {
+  const response = await fetch(root + "catalog.json?check=" + Date.now(), {
     signal,
     redirect: "error",
     headers: { "Cache-Control": "no-cache" },
@@ -54,12 +56,14 @@ export async function refreshCatalog(signal: AbortSignal) {
     await reader.cancel().catch(() => {});
   }
   const raw = new TextDecoder().decode(bytes.subarray(0, size));
-  const result = parseCatalog(raw, cachedCatalog()?.revision);
+  const result = nextCatalog(raw, cachedCatalog());
   if (signal.aborted) throw Error("Dibatalkan");
   Storage.setItemSync(key, raw);
   return result;
 }
 export async function previewAudio(item: CatalogItem) {
+  if (!stillListed(item, cachedCatalog()))
+    throw Error("Audio sudah ditarik dari katalog.");
   if (!root || !native?.catalogAudio) throw Error("Katalog tidak tersedia.");
   return native.catalogAudio(root, item.sha256, item.bytes);
 }
@@ -76,7 +80,11 @@ export async function insertAudio(
   if (target.exists) throw Error("Nama berkas sama.");
   try {
     await file.copy(target);
-    if (signal.aborted || target.size !== item.bytes)
+    if (
+      signal.aborted ||
+      target.size !== item.bytes ||
+      !stillListed(item, cachedCatalog())
+    )
       throw Error("Unduhan belum lengkap.");
     return {
       ...defaults,

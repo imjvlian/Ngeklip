@@ -19,10 +19,11 @@ small{color:#cfc4e1}audio{max-width:100%}input[type=checkbox]{accent-color:#ff83
 <header>
 <h1><strong>Ngeklip</strong> / Kurasi efek suara</h1>
 <nav><input type="search" id="query" placeholder="Cari suara" aria-label="Cari suara">
+<select id="type" aria-label="Jenis audio"><option value="">Semua audio</option><option value="sound">Efek suara</option><option value="music">Musik</option></select>
 <select id="category" aria-label="Kategori"><option value="">Semua kategori</option></select>
 <label><input type="checkbox" id="only"> Pilihan saya</label>
 <span id="count"></span></nav>
-<section><audio controls id="player"></audio><strong id="playing" aria-live="polite"></strong></section>
+<section><audio controls id="player"></audio><label><input type="checkbox" id="loop"> Ulangi</label><strong id="playing" aria-live="polite"></strong></section>
 </header>
 <p>Dengarkan efek dan tandai kandidat. Pilihan hanya berlaku selama halaman ini terbuka. Unduh daftar untuk melanjutkan pemeriksaan hak penggunaan. Memilih suara tidak menyetujui publikasi.</p>
 <button id="save" disabled>Unduh daftar pilihan</button>
@@ -31,6 +32,8 @@ small{color:#cfc4e1}audio{max-width:100%}input[type=checkbox]{accent-color:#ff83
 const items=/*CANDIDATES*/[];
 const el=id=>document.getElementById(id), chosen=new Set();
 const player=el("player"),category=el("category"),query=el("query"),only=el("only");
+const kind=el("type"); el("loop").onchange=()=>player.loop=el("loop").checked;
+kind.onchange=()=>{category.value="";draw()};
 for(const name of new Set(items.map(a=>a.category)))category.add(new Option(name,name));
 function summary(){
  el("count").textContent=chosen.size+" / "+items.length+" dipilih";
@@ -40,12 +43,12 @@ function draw(){
  const grid=el("grid");
  grid.replaceChildren();
  for(const a of items){
-  if((category.value&&a.category!==category.value)||!a.name.toLowerCase().includes(query.value.trim().toLowerCase())||(only.checked&&!chosen.has(a.id)))continue;
+  if((kind.value&&kind.value!==a.type)||(category.value&&a.category!==category.value)||!a.name.toLowerCase().includes(query.value.trim().toLowerCase())||(only.checked&&!chosen.has(a.id)))continue;
   const card=document.createElement("article");
   const title=document.createElement("b"), sub=document.createElement("small");
-  title.textContent=a.name;sub.textContent=a.category+" · "+a.id;
+  title.textContent=a.name;sub.textContent=(a.type==="music"?"Musik":"SFX")+" · "+a.category;
   const play=document.createElement("button"),pick=document.createElement("button");
-  play.textContent="▶ Putar";
+  play.textContent="▶ Putar";play.setAttribute("aria-label","Putar "+a.name);pick.setAttribute("aria-label","Pilih "+a.name);
   play.onclick=()=>{player.src=a.id+".wav";el("playing").textContent=a.name;player.play().catch(()=>el("playing").textContent="Berkas gagal dibuka")};
   const update=()=>{pick.textContent=chosen.has(a.id)?"✓ Dipilih":"Pilih";pick.setAttribute("aria-pressed",String(chosen.has(a.id)))};
   pick.onclick=()=>{chosen.has(a.id)?chosen.delete(a.id):chosen.add(a.id);update();summary();if(only.checked)draw()};
@@ -56,7 +59,7 @@ function draw(){
 }
 el("save").onclick=()=>{
  const a=document.createElement("a");
- a.href=URL.createObjectURL(new Blob([JSON.stringify({revision:1,items:items.filter(i=>chosen.has(i.id))},null,2)],{type:"application/json"}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({revision:/*REVISION*/1,items:items.filter(i=>chosen.has(i.id))},null,2)],{type:"application/json"}));
  a.download="shortlist.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 query.oninput=category.onchange=only.onchange=draw;draw();

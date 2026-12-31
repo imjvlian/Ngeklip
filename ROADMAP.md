@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · 24J sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · 24J sudah terpasang di OPPO CPH2387. Katalog 25D terhubung di konfigurasi lokal.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -12,7 +12,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 | UI-04–06 | Pemilih sumber, impor bertahap dan halaman Pengaturan terpisah | Uji alur impor dan pengaturan di HP dalam kedua tema |
 | UI-07–08 | Katalog template, profil lokal dan komunitas demo | Periksa layar kecil, skala teks besar dan kedua tema |
 | AI dan akun | Kunci akun terenkripsi dan modul YouTube berfungsi di HP kedua | Uji Auto Free hingga hasil di Android 16, transfer dua HP dan akurasi kata Whisper Large lokal |
-| Pustaka dan beta | Fondasi katalog dan 192 kandidat efek suara | Kurasi dan periksa lisensi, terbitkan paket beta, uji editor di HP kelas menengah, lalu buka tes tertutup |
+| Pustaka dan beta | 30 kandidat beta dan uji publik Supabase | Periksa hak distribusi, terbitkan paket beta, uji editor di HP kelas menengah, lalu buka tes tertutup |
 | Monetisasi | Tautan Trakteer, halaman informasi Nova dan preferensi promo | Implementasikan iklan setelah ekspor, Nova bebas iklan dan pengiriman promo dengan persetujuan |
 
 ## Agenda perbaikan UI aplikasi
@@ -603,8 +603,10 @@ Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digun
 - [x] Uji Supabase dua sesi memakai kunci sintetis, isolasi antar-akun dan penghapusan. Uji Kotlin untuk paket terenkripsi rusak, penyedia kustom dan kata sandi berbeda.
 - [x] OPPO CPH2387 · Verifikasi sesi lama setelah pembaruan. Panel kunci akun menampilkan Verifikasi kata sandi tanpa logout atau unggahan kunci lokal.
 - [ ] Akun uji · Verifikasi pendaftaran lewat email dan transfer kunci dummy pada dua HP Android. Periksa kode salah, buka ulang dan hapus salinan lokal.
-- [ ] 25C · Kurasi audio dan hak distribusi. Pilih paket beta pertama berisi 24 SFX dan 6 musik. Target bertahap 200 SFX termasuk efek bawaan dan 30 musik latar. Hitung hanya aset yang lolos.
-- [ ] 25D · Hubungkan URL HTTPS penyimpanan publik, terbitkan paket yang disetujui dan uji pembaruan serta penarikan aset. Simpan bukti lisensi internal terpisah.
+- [x] 25C · Pilih 24 SFX dari 192 kandidat dan siapkan enam musik instrumental Sound. Periksa format dan level, dengarkan kandidat dan siapkan halaman kurasi privat.
+- [ ] 25C · Tinjau bukti hak distribusi, klaim, loop dan campuran narasi sebelum menyetujui setiap aset. Target bertahap 200 SFX termasuk efek bawaan dan 30 musik latar. Hitung hanya aset yang lolos.
+- [x] 25D · Hubungkan Supabase Storage lewat HTTPS. Uji satu WAV sintetis, verifikasi hash, perbarui dan tarik entri uji. Hapus berkas uji. Katalog utama revisi 1 masih kosong.
+- [ ] 25D · Terbitkan paket yang disetujui, lalu verifikasi pratinjau, penyimpanan offline dan ekspor di HP. Simpan bukti lisensi internal terpisah.
 - [ ] 25E · Uji editor 23–25 di HP kelas menengah, termasuk Auto Reframe, facecam, GIF, audio offline, proyek lama dan ekspor. Perbaiki masalah yang menghambat beta.
 - [ ] 25F · Siapkan pengujian tertutup dengan pengguna awal dan kumpulkan umpan balik sebelum monetisasi.
 

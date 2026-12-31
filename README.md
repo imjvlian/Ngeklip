@@ -327,7 +327,7 @@ Di **Visual → Bingkai → Tata letak cerdas**, pilih video utama dan PiP, lalu
 
 ### Pustaka kreator
 
-Katalog daring opsional memakai JSON dan audio WAV dari penyimpanan HTTPS. Tanpa konfigurasi, pustaka pribadi dan efek bawaan tetap berfungsi. Lihat [panduan kurasi dan penerbitan](docs/KATALOG-AUDIO.md) untuk menyiapkan katalog.
+Katalog daring memakai JSON dan audio WAV dari penyimpanan HTTPS. Bucket Supabase Ngeklip sudah diuji dengan bunyi sintetis. Paket beta berisi 24 efek dan 6 musik instrumental masih dalam tahap pemeriksaan privat. Buka `dist/catalog-review/beta.html` untuk meninjau pilihan lokal. Tanpa konfigurasi, pustaka pribadi dan efek bawaan tetap berfungsi. Lihat [panduan kurasi dan penerbitan](docs/KATALOG-AUDIO.md) untuk menyiapkan katalog.
 
 - **Audio → Tambah → Pustaka suara** memuat musik milik pengguna dan efek suara. Pratinjau, cari, tandai favorit atau pakai suara pada posisi putar. Ngeklip Library menyediakan delapan efek suara sintetis.
 - Tab **Myinstants** membuka situs sumber dan menerima impor manual dengan konfirmasi izin. Pencarian hanya mencakup file lokal dari tab itu. Belum ada pencarian atau pengunduhan otomatis lewat API.

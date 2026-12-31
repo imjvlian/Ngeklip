@@ -53,6 +53,19 @@ export function parseCatalog(raw: string, minimum = 0) {
   return data;
 }
 
+export function nextCatalog(
+  raw: string,
+  previous?: ReturnType<typeof parseCatalog>,
+) {
+  const next = parseCatalog(raw, previous?.revision);
+  if (
+    previous &&
+    next.revision === previous.revision &&
+    JSON.stringify(next) !== JSON.stringify(catalogSchema.parse(previous))
+  )
+    throw Error("Isi revisi katalog berubah.");
+  return next;
+}
 export function stillListed(
   asset: Pick<CatalogItem, "id" | "version" | "sha256">,
   manifest?: z.infer<typeof catalogSchema>,

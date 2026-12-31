@@ -5,6 +5,9 @@
   "main": "expo-router/entry",
   "scripts": {
     "catalog:drafts": "node scripts/catalog-drafts.mjs",
+    "catalog:beta": "node scripts/catalog-beta.mjs",
+    "catalog:probe": "node scripts/catalog-publish.mjs probe",
+    "catalog:publish": "node scripts/catalog-publish.mjs publish",
     "catalog:pack": "node scripts/catalog.mjs",
     "start": "expo start --go",
     "android": "expo run:android",
