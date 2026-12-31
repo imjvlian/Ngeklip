@@ -70,7 +70,10 @@ export function TextOverlays({
   change,
   editing,
 }: Props & { editing: boolean }) {
-  const sourceTime = Math.min(doc.duration - 1, usePosition(player));
+  const sourceTime = Math.min(
+    doc.duration - 1,
+    usePosition(player, extra === null && (!!layers.length || !!doc.subtitles)),
+  );
   const outputTime = Math.min(
     outputDuration(doc) - 1,
     extra ?? primaryToOutput(doc, sourceTime),
@@ -148,7 +151,13 @@ export function LayerControls({
 }) {
   const { s } = useAppearance();
   const total = outputDuration(doc);
-  const sourceTime = usePosition(player);
+  const sourceTime = usePosition(player, details && !!active && extra === null);
+  function currentTime() {
+    return Math.min(
+      total - 1,
+      extra ?? primaryToOutput(doc, Math.round(player.currentTime * 1000)),
+    );
+  }
   const now = Math.min(total - 1, extra ?? primaryToOutput(doc, sourceTime));
   const range = active ? captionRange(doc, active) : { start: 0, end: total };
   const start = Math.min(total - 1, range.start);
@@ -166,13 +175,14 @@ export function LayerControls({
   function choose(layer: TextLayer) {
     select(layer.id);
     const range = captionRange(doc, layer);
+    const now = currentTime();
     if (now < range.start || now >= range.end) seek(range.start);
   }
   function add(copy?: TextLayer) {
     const next = freshLayer(doc, copy);
     if (!copy) {
       next.timing = "output";
-      next.start = now;
+      next.start = currentTime();
       next.end = total;
     }
     change(layerPatch([...layers, next]));

@@ -275,14 +275,8 @@ export function AuxiliaryVideo({
     if (ms >= clip.end) finish();
     else if (ms >= clip.start) onTime(map.toOutput(ms - clip.start));
   });
-  if (!source || status === "error")
-    return (
-      <View style={styles.failure}>
-        <Text style={styles.warning}>Video tidak tersedia</Text>
-      </View>
-    );
-  return (
-    <>
+  const surface = useMemo(
+    () => (
       <ColorVideo
         grade={clip.grade}
         cutout={"offset" in clip ? clip.cutout : undefined}
@@ -303,6 +297,18 @@ export function AuxiliaryVideo({
           />
         </FacecamWindow>
       </ColorVideo>
+    ),
+    [clip, player],
+  );
+  if (!source || status === "error")
+    return (
+      <View style={styles.failure}>
+        <Text style={styles.warning}>Video tidak tersedia</Text>
+      </View>
+    );
+  return (
+    <>
+      {surface}
       {status === "loading" && (
         <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
       )}

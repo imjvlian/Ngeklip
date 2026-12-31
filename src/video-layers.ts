@@ -76,19 +76,34 @@ export function needsPreviewClock(doc: ProjectDocument) {
     doc.audio?.source.fadeOut,
   );
 }
+// Edits replace speed curves. Keep compiled steps private and release them with the clip.
+const maps = new WeakMap<
+  VideoStyle,
+  { length: number; speed?: Speed; map: ReturnType<typeof speedMap> }
+>();
+function playbackMap(clip: VideoStyle, length: number) {
+  const cached = maps.get(clip);
+  if (cached && cached.length === length && cached.speed === clip.speed)
+    return cached.map;
+  const map = speedMap(length, clip.speed);
+  maps.set(clip, { length, speed: clip.speed, map });
+  return map;
+}
 export function primaryDuration(doc: Montage) {
-  return speedMap(clipDuration(doc), doc.speed).duration;
+  return playbackMap(doc, clipDuration(doc)).duration;
 }
 export function clipLength(c: ExtraClip) {
-  return speedMap(c.end - c.start, c.speed).duration;
+  return playbackMap(c, c.end - c.start).duration;
 }
 export function outputDuration(doc: Montage) {
+  if (!doc.clips?.length) return primaryDuration(doc);
   return (
-    primaryDuration(doc) +
-    (doc.clips ?? []).reduce((sum, c) => sum + clipLength(c), 0)
+    primaryDuration(doc) + doc.clips.reduce((sum, c) => sum + clipLength(c), 0)
   );
 }
 export function primaryElapsed(doc: Montage, sourceMs: number) {
+  if (!doc.segments?.length)
+    return Math.max(0, Math.min(sourceMs, doc.end) - doc.start);
   let total = 0;
   for (const part of sections(doc)) {
     total += Math.max(0, Math.min(sourceMs, part.end) - part.start);
@@ -97,12 +112,13 @@ export function primaryElapsed(doc: Montage, sourceMs: number) {
   return total;
 }
 export function primaryToOutput(doc: Montage, sourceMs: number) {
-  return speedMap(clipDuration(doc), doc.speed).toOutput(
+  return playbackMap(doc, clipDuration(doc)).toOutput(
     primaryElapsed(doc, sourceMs),
   );
 }
 export function outputToPrimary(doc: Montage, time: number) {
-  let remaining = speedMap(clipDuration(doc), doc.speed).toSource(time);
+  let remaining = playbackMap(doc, clipDuration(doc)).toSource(time);
+  if (!doc.segments?.length) return doc.start + remaining;
   const parts = sections(doc);
   for (const part of parts) {
     if (remaining < part.end - part.start) return part.start + remaining;
@@ -120,7 +136,7 @@ export function appendedAt(doc: Montage, time: number) {
   let offset = primaryDuration(doc);
   if (time < offset) return;
   for (const [index, clip] of (doc.clips ?? []).entries()) {
-    const map = speedMap(clip.end - clip.start, clip.speed);
+    const map = playbackMap(clip, clip.end - clip.start);
     const end = offset + map.duration;
     const last = index === (doc.clips?.length ?? 0) - 1;
     if (time < end || (last && time === end)) {

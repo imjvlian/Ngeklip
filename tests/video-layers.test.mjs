@@ -142,3 +142,24 @@ test("montage round trip counts appended clips once and retains shared media", (
     false,
   );
 });
+
+test("playback maps follow trims, curve replacement and undo", () => {
+  const clip = { start: 0, end: 2000, speed: [2, 2, 2] };
+  const project = { start: 0, end: 2000, clips: [clip] };
+  assert.equal(outputDuration(project), 3000);
+  clip.end = 1000;
+  assert.equal(outputDuration(project), 2500);
+  const before = clip.speed;
+  clip.speed = {
+    steps: [
+      [0, 1],
+      [500, 2],
+    ],
+  };
+  assert.equal(appendedAt(project, 2600).sourceMs, 700);
+  clip.speed = before;
+  assert.equal(outputDuration(project), 2500);
+  project.speed = 2;
+  assert.equal(outputToPrimary(project, 500), 1000);
+  assert.equal(primaryToOutput(project, 1000), 500);
+});

@@ -70,6 +70,7 @@ export function motionBeats(doc: ProjectDocument) {
   return [];
 }
 
+const stillFrame = Object.freeze({ scale: 1, rotation: 0, dy: 0, alpha: 1 });
 export function layerFrame(
   m: LayerMotion,
   now: number,
@@ -119,6 +120,8 @@ export function layerFrame(
         scale *= 1 + 0.24 * k * (1 - (now - hit) / duration) ** 2;
     }
   }
+  if (scale === 1 && rotation === 0 && dy === 0 && alpha === 1)
+    return stillFrame;
   return { scale, rotation, dy, alpha };
 }
 export type LayerFrame = ReturnType<typeof layerFrame>;

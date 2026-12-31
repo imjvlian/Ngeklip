@@ -88,7 +88,9 @@ export function MotionControls({ source, pause, apply }: Props) {
         );
     } catch {
       if (epoch.current === token)
-        setMessage("Wajah tidak terbaca. Coba video lokal lain.");
+        setMessage(
+          "Auto Reframe gagal memindai video. Coba lagi atau gunakan Lacak titik.",
+        );
     } finally {
       if (epoch.current === token) {
         scanning.current = "";

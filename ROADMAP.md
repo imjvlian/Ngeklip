@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · 24J sudah terpasang di OPPO CPH2387. Katalog 25D terhubung di konfigurasi lokal.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · 25E terpasang di OPPO CPH2387. Katalog 25D terhubung di konfigurasi lokal.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -607,7 +607,27 @@ Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digun
 - [ ] 25C · Tinjau bukti hak distribusi, klaim, loop dan campuran narasi sebelum menyetujui setiap aset. Target bertahap 200 SFX termasuk efek bawaan dan 30 musik latar. Hitung hanya aset yang lolos.
 - [x] 25D · Hubungkan Supabase Storage lewat HTTPS. Uji satu WAV sintetis, verifikasi hash, perbarui dan tarik entri uji. Hapus berkas uji. Katalog utama revisi 1 masih kosong.
 - [ ] 25D · Terbitkan paket yang disetujui, lalu verifikasi pratinjau, penyimpanan offline dan ekspor di HP. Simpan bukti lisensi internal terpisah.
-- [ ] 25E · Uji editor 23–25 di HP kelas menengah, termasuk Auto Reframe, facecam, GIF, audio offline, proyek lama dan ekspor. Perbaiki masalah yang menghambat beta.
+- [x] 25E · OPPO CPH2387, Android 14, RAM 4 GB. Buka ulang proyek Gaming Facecam dari 24J, putar dua lapisan Senja, tambahkan GIF sintetis dan Desir bawaan tanpa unduh. Ekspor 1080 × 1920 H.264 + AAC selama 4 detik. Seluruh 96 frame sesuai 24 fps sumber pada batas 30 fps. Impor ulang MP4 berhasil.
+- [x] 25E · Perbaiki Auto Reframe yang gagal pada APK rilis. R8 kini mempertahankan konstruktor empat komponen ML Kit. Sesudah `:app:assembleRelease`, jalankan `node scripts/check-mlkit-release.mjs`. Uji ulang pada MP4 Senja tanpa wajah di OPPO selesai dengan pesan “Wajah kurang jelas” dan tidak mengubah bingkai.
+- [ ] 25E · Uji deteksi facecam otomatis di rekaman gim serta perpindahan pembicara Auto Reframe dengan wajah nyata yang diizinkan. Uji unit memakai koordinat sintetis.
+- [ ] 25E · Ulangi pengukuran pembukaan dan frame lambat pada sesi lebih panjang sebelum beta.
+
+#### Hasil awal 25E
+
+Tiga putaran Senja per versi di OPPO yang sama. Pengukuran 25E dan ekspor dilakukan sebelum perbaikan ML Kit. Pemindaian diuji ulang di APK akhir. Statistik Android `gfxinfo` mengukur antarmuka, bukan frame MP4. Satu sesi per versi belum cukup untuk menyimpulkan perubahan performa secara umum.
+
+| Pengukuran | 24J | 25E |
+| --- | ---: | ---: |
+| Frame UI tersendat | 103/716 (14,39%) | 58/778 (7,46%) |
+| Waktu frame p50 / p95 / p99 | 19 / 27 / 42 ms | 19 / 25 / 73 ms |
+| Vsync terlewat | 2 | 7 |
+| PSS pada tiga sampel (KiB) | 211790 / 225313 / 229337 | 211847 / 217431 / 223125 |
+| Buka detail template dari proses mati | 1520 ms | 2875 ms setelah pemasangan |
+
+Seek ke 00:02.598 tepat di kedua versi. Tangkapan layar selesai setelah 1,70 dan 1,82 detik termasuk ADB dan pengambilan gambar. Latensi dekoder belum terukur.
+
+Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median tujuh putaran 20.000 iterasi di komputer turun dari 4,53 menjadi 1,18 ms untuk proyek sederhana dan dari 284,98 menjadi 16,47 ms untuk 32 segmen dengan 12 klip tambahan. Checksum tetap 399980000 dan 3615791622.
+
 - [ ] 25F · Siapkan pengujian tertutup dengan pengguna awal dan kumpulkan umpan balik sebelum monetisasi.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18

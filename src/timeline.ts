@@ -51,7 +51,8 @@ export function sections(range: EditedRange): Segment[] {
 }
 
 export function clipDuration(range: EditedRange) {
-  return sections(range).reduce(
+  if (!range.segments?.length) return range.end - range.start;
+  return range.segments.reduce(
     (total, part) => total + part.end - part.start,
     0,
   );

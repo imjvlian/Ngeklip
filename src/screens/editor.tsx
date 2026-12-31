@@ -1324,6 +1324,44 @@ function PreviewVideo({
     () => renderEffects(doc.effects, outputDuration(doc)),
     [doc],
   );
+  const sourceMs = activeCamera(doc) ? now : 0;
+  const motionTime =
+    doc.layerMotion ||
+    doc.transform?.end ||
+    doc.transform?.points?.length ||
+    doc.transition === "fade"
+      ? time
+      : 0;
+  const primary = useMemo(
+    () => (
+      <PrimaryTransform
+        camera={activeCamera(doc)}
+        frame={
+          doc.layerMotion &&
+          layerFrame(
+            doc.layerMotion,
+            motionTime,
+            0,
+            primaryDuration(doc),
+            beats,
+          )
+        }
+        sourceMs={sourceMs}
+        transform={doc.transform}
+        transition={doc.transition}
+        time={motionTime}
+        duration={primaryDuration(doc)}
+      >
+        <ColorVideo grade={doc.grade}>
+          <SourceVideo
+            player={player}
+            fit={activeCamera(doc)?.mode === "speaker" ? "contain" : doc.fit}
+          />
+        </ColorVideo>
+      </PrimaryTransform>
+    ),
+    [doc, player, sourceMs, motionTime, beats],
+  );
   const frame = joins.find((p) => Math.abs(time - p.cut) < p.half);
   return (
     <>
@@ -1334,25 +1372,7 @@ function PreviewVideo({
           frame ? [frame.effect, (time - frame.cut) / frame.half] : undefined
         }
       >
-        <PrimaryTransform
-          camera={activeCamera(doc)}
-          frame={
-            doc.layerMotion &&
-            layerFrame(doc.layerMotion, time, 0, primaryDuration(doc), beats)
-          }
-          sourceMs={now}
-          transform={doc.transform}
-          transition={doc.transition}
-          time={time}
-          duration={primaryDuration(doc)}
-        >
-          <ColorVideo grade={doc.grade}>
-            <SourceVideo
-              player={player}
-              fit={activeCamera(doc)?.mode === "speaker" ? "contain" : doc.fit}
-            />
-          </ColorVideo>
-        </PrimaryTransform>
+        {primary}
         {extra !== null && (
           <AppendedPreview
             beats={beats}
