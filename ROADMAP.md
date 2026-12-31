@@ -423,6 +423,13 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] 23E · Katalog pratinjau efek, favorit, urutan dan penyalinan atribut.
 - [ ] 23F · Efek audio, pengurangan bising dan animasi mengikuti ketukan.
 
+### 23G · Atur video langsung di kanvas
+
+- [ ] Geser video yang dipilih dengan satu jari untuk mengatur posisinya di pratinjau.
+- [ ] Cubit atau rentangkan dua jari untuk memperkecil atau memperbesar video dengan pusat skala di antara kedua jari.
+- [ ] Tambahkan alat Crop visual agar pengguna bisa menarik sisi atau sudut area potong secara bebas. Pertahankan kontrol crop simetris di Bingkai.
+- [ ] Uji di HP bahwa posisi, skala dan area potong tetap sesuai setelah urungkan, ulangi, buka ulang proyek dan ekspor.
+
 ## Pemeriksaan sebelum rilis · §15 dan §18
 
 Catat model HP, RAM, versi Android, build, sumber video dan hasil setiap pengujian. Prioritaskan HP kelas menengah. Optimasi pratinjau harus mempertahankan fitur dan pilihan kualitas ekspor.
