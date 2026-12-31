@@ -1,6 +1,7 @@
 import "react-native-url-polyfill/auto";
 import { createClient, processLock } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
+import { selectAccount } from "./account-keys";
 import { AppState } from "react-native";
 import { create } from "zustand";
 import type { TransferPort } from "./key-transfer";
@@ -34,6 +35,7 @@ export const useAccount = create<{
 if (account) {
   account.auth.onAuthStateChange((_, session) => {
     const u = session?.user;
+    selectAccount(account, u?.email ? u.id : "");
     useAccount.setState({
       user: u?.email ? { id: u.id, email: u.email } : null,
       ready: true,

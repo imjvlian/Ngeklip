@@ -11,7 +11,7 @@ internal object KeyTransfer {
   private val random = SecureRandom()
   fun newCode() = ByteArray(16).also { random.nextBytes(it) }
   fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
-  private fun parse(hex: String): ByteArray {
+  fun parse(hex: String): ByteArray {
     require(hex.length % 2 == 0 && hex.all { it in "0123456789abcdefABCDEF" })
     return ByteArray(hex.length/2) { i -> hex.substring(i*2,i*2+2).toInt(16).toByte() }
   }

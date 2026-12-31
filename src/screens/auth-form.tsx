@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { restoreKeys } from "../account-keys";
 import { account } from "../account";
 import {
   authOutcome,
@@ -62,7 +63,10 @@ export function AuthForm({ onSuccess }: { onSuccess: () => void }) {
       const result = authOutcome(mode, reply);
       if (result.state === "error") setError(result.message);
       else if (result.state === "confirm") setConfirm(true);
-      else onSuccess();
+      else if (reply.data.session) {
+        void restoreKeys(reply.data.session.user.id, password);
+        onSuccess();
+      }
     } catch {
       setError(connectionError);
     } finally {

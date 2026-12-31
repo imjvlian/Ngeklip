@@ -91,8 +91,8 @@ export default function AccountScreen() {
                   size={18}
                 />
                 <Text style={[s.hint, { flex: 1 }]}>
-                  Akun bisa dipakai untuk menyalin kunci AI antar-HP. Proyek,
-                  profil dan media tetap di perangkat ini.
+                  Kunci AI akun dipulihkan saat masuk. Proyek, profil dan media
+                  tetap di perangkat ini.
                 </Text>
               </View>
               <Pressable

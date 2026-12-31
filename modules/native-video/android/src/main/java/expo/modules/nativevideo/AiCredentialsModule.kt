@@ -28,6 +28,22 @@ class AiCredentialsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AiCredentials")
+    AsyncFunction("selectKeyAccount") Coroutine { uid: String ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) { AccountKeys.select(context,uid) }
+    }
+    AsyncFunction("restoreAccountKeys") Coroutine { uid: String, password: String, rows: List<Map<String,String>> ->
+      withContext(Dispatchers.IO) { AccountKeys.restore(uid,password,rows) }
+    }
+    AsyncFunction("sealLocalKey") Coroutine { uid: String, id: String ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        AiVault(context,requireNotNull(AiProvider.find(id))).sealLocal(uid)
+      }
+    }
+    AsyncFunction("promptAccountKey") { uid: String, id: String, dark: Boolean, promise: Promise ->
+      showPrompt(AiProvider.find(id),dark,promise,account=uid)
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("sealTransfer") { id: String, account: String, promise: Promise ->
       forgetCode()
       val context = requireNotNull(appContext.reactContext).applicationContext
@@ -204,7 +220,7 @@ class AiCredentialsModule : Module() {
     }
   }
 
-  private fun showPrompt(provider: AiProvider?, dark: Boolean, promise: Promise, receiving: Boolean = false) {
+  private fun showPrompt(provider: AiProvider?, dark: Boolean, promise: Promise, receiving: Boolean = false, account: String? = null) {
     val activity = appContext.currentActivity
     if (provider == null || activity == null || activity.isFinishing || dialog != null) {
       promise.resolve("failed")
@@ -229,6 +245,7 @@ class AiCredentialsModule : Module() {
     var submitted = false
     val prompt = builder.setTitle(provider.label)
       .setMessage(if(receiving) "Masukkan 32 karakter kode dari HP asal. Kunci akan disimpan lokal untuk ${provider.checkUrl} dan tetap tersedia setelah keluar akun. Hanya lanjutkan pada HP pribadi."
+        else if (account != null) "Simpan kunci untuk " + provider.checkUrl + " dalam akun Ngeklip. Kunci dienkripsi di HP dan dipulihkan saat masuk di HP lain."
         else if (provider.id.startsWith("custom:"))
         "Tujuan uji koneksi\n" + provider.checkUrl +
           "\n\nGunakan hanya kunci khusus layanan ini. Periksa alamat sebelum menyimpan."
@@ -267,8 +284,11 @@ class AiCredentialsModule : Module() {
         prompt.dismiss()
         worker.execute {
           val result = try {
-            AiVault(activity.applicationContext, provider).save(bytes)
-            "saved"
+            if(account != null) AccountKeys.seal(account,provider,bytes)
+            else {
+              AiVault(activity.applicationContext, provider).save(bytes)
+              "saved"
+            }
           } catch (_: Exception) { "failed" }
           finally { bytes.fill(0) }
           promise.resolve(result)

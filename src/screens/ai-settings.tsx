@@ -1,3 +1,4 @@
+import { editAccountKeys, useAccountKeys } from "../account-keys";
 import { account, useAccount, transferPort } from "../account";
 import { transfer, type TransferNative } from "../key-transfer";
 import { router } from "expo-router";
@@ -101,6 +102,8 @@ const native = requireOptionalNativeModule<
 
 export function AiSettings() {
   const user = useAccount((state) => state.user);
+  const keys = useAccountKeys();
+  const cloudReady = !!user && keys.uid === user.id && keys.phase === "ready";
   const { s, scheme, colors } = useAppearance();
   const [choices, setChoices] = useState<ModelPreferences>({});
   const [custom, setCustom] = useState<CustomProvider[]>([]);
@@ -157,8 +160,10 @@ export function AiSettings() {
     setChoices(readModels(Storage.getItemSync(modelPreferenceKey)));
   }
   useEffect(() => {
+    setChecks({});
+    if (keys.phase === "loading") return;
     void run("Memeriksa perangkat…", refresh);
-  }, []);
+  }, [keys.ids, keys.phase]);
   if (!native)
     return (
       <Text style={s.hint}>
@@ -266,7 +271,24 @@ export function AiSettings() {
   }
   function change(id: Id, remove = false) {
     void run(remove ? "Menghapus…" : "Menunggu penyimpanan…", async () => {
-      if (remove) {
+      if (user && (!remove || keys.ids.includes(id))) {
+        if (!cloudReady) return;
+        try {
+          const changed = await editAccountKeys(
+            user.id,
+            remove ? "remove" : "save",
+            id,
+            scheme === "dark",
+          );
+          if (!changed) return;
+          if (remove) clearSelections(id);
+        } catch {
+          setError(
+            "Kunci akun belum diperbarui. Periksa koneksi, lalu muat ulang kunci dari Profil → Kelola akun.",
+          );
+          return;
+        }
+      } else if (remove) {
         await service.remove(id);
         clearSelections(id);
       } else {
@@ -289,10 +311,24 @@ export function AiSettings() {
   return (
     <>
       <Text style={s.hint}>
-        Kunci disimpan terenkripsi di HP. Hanya saat kamu memilih Kirim, salinan
-        terenkripsi disimpan sementara di server. Editor tetap berfungsi tanpa
-        AI.
+        {user
+          ? "Kunci baru disimpan terenkripsi ke akun dan dipulihkan ketika masuk. Salin kunci lokal lama sekaligus lewat Kelola akun. Transfer manual hanya untuk salinan lokal."
+          : "Kunci disimpan terenkripsi di HP. Masuk untuk menyimpan kunci di akun dan memulihkannya di HP lain."}
       </Text>
+      {user && (
+        <Button
+          label={
+            cloudReady
+              ? "Kelola kunci akun"
+              : keys.phase === "loading"
+                ? "Memulihkan kunci…"
+                : "Buka penyimpanan kunci akun"
+          }
+          disabled={!!busy || keys.saving || keys.phase === "loading"}
+          onPress={() => router.push("/account")}
+        />
+      )}
+
       {service.models ? (
         <ModelSettings
           providers={Object.entries(providers)
@@ -396,6 +432,7 @@ export function AiSettings() {
                 <Text style={s.hint}>
                   {isCustom ? "Kustom · " : ""}
                   {status}
+                  {saved && (keys.ids.includes(id) ? " · Akun" : " · Lokal")}
                 </Text>
               </View>
               <Ionicons
@@ -500,21 +537,40 @@ export function AiSettings() {
                 <View style={[s.row, { flexWrap: "wrap" }]}>
                   {!locked && (
                     <Button
-                      label={saved ? "Ganti kunci" : "Tambah kunci"}
+                      label={
+                        saved
+                          ? cloudReady && !keys.ids.includes(id)
+                            ? "Tambah kunci akun"
+                            : "Ganti kunci"
+                          : "Tambah kunci"
+                      }
                       icon="key-outline"
-                      disabled={!!busy || !state}
+                      disabled={
+                        !!busy ||
+                        !state ||
+                        keys.saving ||
+                        (!!user && !cloudReady)
+                      }
                       onPress={() => change(id)}
                     />
                   )}
                   {(saved || locked) && (
                     <Button
-                      label={isCustom ? "Hapus kunci" : "Hapus"}
+                      label={
+                        keys.ids.includes(id)
+                          ? "Hapus dari akun"
+                          : "Hapus kunci lokal"
+                      }
                       icon="trash-outline"
-                      disabled={!!busy}
+                      disabled={
+                        !!busy || keys.saving || (!!user && !cloudReady)
+                      }
                       onPress={() =>
                         Alert.alert(
                           "Hapus kunci " + name + "?",
-                          "Kunci dan pilihan model penyedia ini di perangkat akan dihapus. Untuk mencabut kunci di akun penyedia, buka dasbor penyedia.",
+                          keys.ids.includes(id)
+                            ? "Kunci akan dihapus dari akun Ngeklip. HP lain memperbarui data ketika login atau memuat ulang. Salinan lokal yang ada akan kembali digunakan."
+                            : "Kunci dan pilihan model penyedia ini di perangkat akan dihapus. Untuk mencabut kunci di akun penyedia, buka dasbor penyedia.",
                           [
                             { text: "Batal", style: "cancel" },
                             {
@@ -528,7 +584,7 @@ export function AiSettings() {
                     />
                   )}
                 </View>
-                {isCustom && (
+                {isCustom && !keys.ids.includes(id) && (
                   <Button
                     icon="trash-outline"
                     label="Hapus penyedia"

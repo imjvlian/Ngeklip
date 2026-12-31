@@ -297,7 +297,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] Tandai rekomendasi sesuai tugas dan tampilkan alasannya. Verifikasi kedua tag di OPPO CPH2387 dengan mode Ikuti sistem · Gelap setelah sinkronisasi konfigurasi Expo ke Android.
 - [x] Masukkan kunci melalui dialog Android yang dilindungi dari tangkapan layar. Sediakan penggantian dan penghapusan tanpa fitur membaca kembali kunci di UI atau JavaScript.
 - [x] Enkripsi kunci API dengan AES-256-GCM. Gunakan kunci enkripsi non-ekspor per penyedia dari Android Keystore. Simpan hasil enkripsi di direktori privat di luar cadangan.
-- [x] Uji koneksi melalui HTTPS langsung ke endpoint tetap penyedia terpilih. Blokir pengalihan dan kembalikan hanya status ke UI. Jangan teruskan kredensial ke server Ngeklip, Supabase, analitik, log, laporan crash, proyek atau templat.
+- [x] Uji koneksi melalui HTTPS langsung ke endpoint tetap penyedia terpilih. Blokir pengalihan dan kembalikan hanya status ke UI. Jangan teruskan kunci API mentah ke server Ngeklip, Supabase, analitik, log, laporan crash, proyek atau templat.
 - [x] Uji di OPPO CPH2387 dengan kunci dummy OpenRouter. Periksa penyimpanan, buka ulang aplikasi, penggantian, penolakan kunci dan penghapusan. Nilai dummy tidak ditemukan sebagai teks biasa di berkas terenkripsi.
 - [x] Uji penolakan kunci dummy di Groq, Google Gemini dan OpenAI. Setelah dihapus, keempat penyedia kembali ke status Belum diatur dan berkas kredensial uji tidak tersisa.
 - [ ] Uji autentikasi berhasil dengan akun uji yang diizinkan dan izin terbatas. Uji pemulihan saat kunci Keystore tidak tersedia dan audit lalu lintas serta penyimpanan build rilis.
@@ -545,6 +545,9 @@ Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree
 - [x] 25A · Fondasi katalog JSON berversi, pencarian, favorit, pratinjau sesuai permintaan, salinan offline dan verifikasi ukuran serta SHA-256.
 - [x] 25B · Siapkan 192 kandidat SFX lokal, halaman kurasi dan pembuat paket rilis dengan pemeriksaan data hak penggunaan. Delapan efek bawaan tetap tersedia.
 - [x] Akun uji · Supabase Auth email dan kata sandi, sesi SecureStore, transfer manual terenkripsi antar-HP, RLS, kedaluwarsa 10 menit dan pembatalan. Uji dua sesi dengan data sintetis.
+- [x] Kunci API akun · Simpan kunci baru terenkripsi, pulihkan otomatis saat login dan sediakan migrasi semua kunci lokal sekali dengan persetujuan. Pisahkan salinan lokal dari kunci akun dan tolak penulisan versi lama.
+- [x] Uji Supabase dua sesi memakai kunci sintetis, isolasi antar-akun dan penghapusan. Uji Kotlin untuk paket terenkripsi rusak, penyedia kustom dan kata sandi berbeda.
+- [x] OPPO CPH2387 · Verifikasi sesi lama setelah pembaruan. Panel kunci akun menampilkan Verifikasi kata sandi tanpa logout atau unggahan kunci lokal.
 - [ ] Akun uji · Verifikasi pendaftaran lewat email dan transfer kunci dummy pada dua HP Android. Periksa kode salah, buka ulang dan hapus salinan lokal.
 - [ ] 25C · Kurasi audio dan hak distribusi. Pilih paket beta pertama berisi 24 SFX dan 6 musik. Target bertahap 200 SFX termasuk efek bawaan dan 30 musik latar. Hitung hanya aset yang lolos.
 - [ ] 25D · Hubungkan URL HTTPS penyimpanan publik, terbitkan paket yang disetujui dan uji pembaruan serta penarikan aset. Simpan bukti lisensi internal terpisah.

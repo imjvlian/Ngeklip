@@ -12,9 +12,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 // The file is private, excluded from backup, and authenticated for exactly one provider.
-internal class AiVault(context: Context, private val provider: AiProvider) {
+internal class KeyFile(context: Context, private val alias: String) {
   private val store get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-  private val alias = provider.alias
   private val file = AtomicFile(File(context.noBackupFilesDir, alias))
   private val key get() = store.getKey(alias, null) as? SecretKey
 
@@ -46,7 +45,9 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     check(file.readFully().contentEquals(encrypted))
   }
 
-  private fun decrypt(): ByteArray {
+  fun exists() = file.baseFile.exists()
+
+  fun decrypt(): ByteArray = synchronized(lock) {
     val data = file.readFully()
     require(data.size in 36..1052)
     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -55,12 +56,31 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     return cipher.doFinal(data, 12, data.size - 12)
   }
 
+  fun remove() = synchronized(lock) {
+    val ks = store
+    if (ks.containsAlias(alias)) ks.deleteEntry(alias)
+    file.delete()
+    check(!file.baseFile.exists() && !ks.containsAlias(alias))
+  }
+
+  private companion object { val lock = Any() }
+}
+
+internal class AiVault(context: Context, private val provider: AiProvider) {
+  private val local = KeyFile(context,provider.alias)
+  private val owner = AccountKeys.current()
+  private fun decrypt() = AccountKeys.token(owner,provider) ?: local.decrypt()
+  fun save(token: ByteArray) = local.save(token)
+  fun sealLocal(uid: String): Map<String,String>? {
+    val bytes = try { local.decrypt() } catch (_: java.io.FileNotFoundException) { return null }
+    return try { AccountKeys.seal(uid,provider,bytes) } finally { bytes.fill(0) }
+  }
   fun status() = synchronized(lock) {
     try {
       decrypt().fill(0)
       "saved"
     } catch (_: java.io.FileNotFoundException) {
-      if (file.baseFile.exists()) "locked" else "empty"
+      if (local.exists()) "locked" else "empty"
     } catch (_: Exception) { "locked" }
   }
 
@@ -75,12 +95,7 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     try { save(token) } finally { token.fill(0) }
   }
 
-  fun remove() = synchronized(lock) {
-    val ks = store
-    if (ks.containsAlias(alias)) ks.deleteEntry(alias)
-    file.delete()
-    check(!file.baseFile.exists() && !ks.containsAlias(alias))
-  }
+  fun remove() = local.remove()
 
   fun test(): String {
     val token = try { synchronized(lock) { decrypt() } } catch (_: Exception) { return "locked" }

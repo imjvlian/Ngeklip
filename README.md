@@ -50,18 +50,28 @@ Ketuk avatar di Beranda atau kartu profil di Pengaturan. Edit nama dan bio lokal
 
 Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perintis 3, Kreator 10, Editor 25, dan Maestro 50. Duplikat ikut dihitung. Menghapus proyek dapat menurunkan level. Level ini tidak menentukan hak akses Supporter.
 
-### Akun dan transfer kunci antar-HP
+### Akun dan pemulihan kunci otomatis
 
 Panduan awal dan tombol **Masuk untuk transfer kunci** juga membuka formulir akun secara langsung. Pilih **Lanjut tanpa akun** untuk kembali ke layar asal. Nama dan bio profil perangkat tetap bisa diedit tanpa akun.
 
-1. Pilih **Profil → Masuk atau daftar → Daftar**. Isi email dan kata sandi minimal delapan karakter, ketuk **Buat akun**, lalu ikuti tautan konfirmasi email dan masuk di kedua HP pribadi. Jika halaman tujuan setelah konfirmasi tidak terbuka, kembali ke aplikasi dan coba masuk.
-2. Di HP asal, buka **Pengaturan → Penyedia AI**, buka penyedia dengan kunci tersimpan dan ketuk **Kirim ke HP lain**. Biarkan dialog kode terbuka. Untuk tes pertama gunakan kunci dummy minimal 8 karakter tanpa spasi.
-3. Di HP tujuan, pilih penyedia yang sama tanpa kunci tersimpan. Untuk penyedia kustom, masukkan Base URL yang sama. Ketuk **Terima dari HP lain** lalu masukkan kode 32 karakter. Jangan bagikan kode ini. Tidak ada uji koneksi otomatis.
-4. Untuk membatalkan transfer aktif, buka **Profil → Kelola akun → Batalkan transfer**. Transfer baru menggantikan yang lama. Keluar akun, mengganti kunci atau menghapusnya di satu HP tidak mencabut salinan di HP lain. Hapus kunci lokal secara terpisah sebelum berganti pengguna.
+Pilih **Profil → Masuk atau daftar → Daftar**. Isi email dan kata sandi minimal delapan karakter, ketuk **Buat akun**, lalu ikuti tautan konfirmasi email dan masuk di kedua HP pribadi. Jika halaman tujuan setelah konfirmasi tidak terbuka, kembali ke aplikasi dan coba masuk.
+
+1. Di HP asal, buka **Profil → Kelola akun**. Untuk sesi lama, masukkan kata sandi akun sekali dan ketuk **Verifikasi kata sandi**. Setelah pembaruan, gunakan **Simpan semua kunci lama** dan konfirmasi. Kunci lokal hanya disalin atas permintaan. Penyedia yang sudah punya kunci di akun dilewati.
+2. Setelah masuk dan penyimpanan kunci terbuka, **Pengaturan → Penyedia AI** otomatis menyimpan kunci baru dan penggantinya ke akun. Label **Akun** dan **Lokal** menunjukkan salinan yang digunakan. Tanpa login, penyimpanan tetap lokal.
+3. Di HP baru, cukup masuk dengan email dan kata sandi yang sama. Kunci akun dipulihkan otomatis saat online, termasuk penyedia kustom dengan nama berdasarkan host. Tidak ada uji koneksi otomatis. **Muat ulang kunci** mengambil perubahan dari HP lain tanpa login ulang.
+4. **Hapus dari akun** menghapus salinan di server. HP lain menerapkan penghapusan pada pemuatan ulang atau login berikutnya. Saat keluar, kunci akun tidak lagi tersedia. Jika ada kunci lokal sebelumnya, kunci itu kembali digunakan. Cabut kunci di dasbor penyedia untuk menghentikan akses di semua HP.
+
+Android mengenkripsi setiap kunci dan ID penyedia dengan AES-256-GCM sebelum dikirim. Kunci pembuka diturunkan dari kata sandi dan ID akun melalui PBKDF2-HMAC-SHA256 dengan 600.000 iterasi. Android Keystore melindungi salinan kunci pembuka untuk sesi aktif. Supabase Auth menerima kata sandi saat autentikasi. Tabel akun menyimpan paket terenkripsi, penanda penyedia tersamar dan versi per akun. Gunakan kata sandi unik yang kuat. **Reset kata sandi tanpa kata sandi lama bisa membuat kunci yang tersimpan tidak dapat dibuka.** Simpan akses ke dasbor penyedia untuk membuat penggantinya.
+
+#### Transfer manual ke penyimpanan lokal
+
+1. Di HP asal, buka **Pengaturan → Penyedia AI**, buka penyedia dengan kunci tersimpan dan ketuk **Kirim ke HP lain**. Biarkan dialog kode terbuka. Untuk tes pertama gunakan kunci dummy minimal 8 karakter tanpa spasi.
+2. Di HP tujuan, pilih penyedia yang sama tanpa kunci tersimpan. Untuk penyedia kustom, masukkan Base URL yang sama. Ketuk **Terima dari HP lain** lalu masukkan kode 32 karakter. Jangan bagikan kode ini. Tidak ada uji koneksi otomatis.
+3. Untuk membatalkan transfer aktif, buka **Profil → Kelola akun → Batalkan transfer**. Transfer baru menggantikan yang lama. Keluar akun, mengganti kunci atau menghapusnya di satu HP tidak mencabut salinan di HP lain. Hapus kunci lokal secara terpisah sebelum berganti pengguna.
 
 Android membuat kode acak 128 bit per transfer dan mengenkripsi kunci dengan AES-GCM yang terikat ke akun dan penyedia. Supabase menyimpan paket terenkripsi hingga dihapus setelah penerimaan atau dibatalkan. RLS membatasi pembacaan ke pemilik selama 10 menit. Tugas terjadwal membersihkan paket kedaluwarsa setiap menit. Kode tetap di dialog Android dan sesi akun disimpan melalui SecureStore. Profil, media, proyek dan pengaturan model tetap lokal.
 
-Untuk build sendiri, salin `.env.example` ke `.env.local`, isi URL proyek HTTPS dan publishable key Supabase. Jangan masukkan kredensial admin ke variabel publik. Terapkan migrasi di `supabase/migrations` pada proyek yang dituju dan jalankan uji transaksi di `supabase/tests/key_transfers.sql`. Tanpa konfigurasi, editor tetap bisa dipakai secara lokal.
+Untuk build sendiri, salin `.env.example` ke `.env.local`, isi URL proyek HTTPS dan publishable key Supabase. Jangan masukkan kredensial admin ke variabel publik. Terapkan migrasi di `supabase/migrations` pada proyek yang dituju dan jalankan uji transaksi di `supabase/tests/key_transfers.sql` dan `supabase/tests/account_keys.sql`. Tanpa konfigurasi, editor tetap bisa dipakai secara lokal.
 
 ## Pengaturan
 
@@ -73,9 +83,9 @@ Tag **Direkomendasikan** menandai Groq dan OpenCode untuk transkripsi bertiming 
 
 Di **Pengaturan → Penyedia AI**, pilih OpenRouter, OpenCode, NVIDIA NIM, Groq, Google Gemini atau OpenAI. Pilih **Tambah kunci** untuk memasukkan kunci pribadi di dialog Android. Gunakan kunci khusus dengan izin dan batas pengeluaran seperlunya. Gunakan kunci dummy pada build pengembangan.
 
-- **Tersimpan** berarti Android dapat membuka salinan lokal yang dienkripsi dengan AES-256-GCM. Kunci enkripsi per penyedia disimpan di Android Keystore. Berkas terenkripsi berada di direktori privat yang dikecualikan dari pencadangan Android.
+- **Tersimpan · Lokal** berarti Android dapat membuka salinan lokal yang dienkripsi dengan AES-256-GCM. Kunci enkripsi per penyedia disimpan di Android Keystore. Berkas terenkripsi berada di direktori privat yang dikecualikan dari pencadangan Android.
 - **Uji koneksi** mengirim kunci melalui HTTPS langsung ke penyedia untuk membaca informasi kunci OpenRouter atau daftar model penyedia lain. Pengalihan diblokir. Tidak ada audio, video atau transkrip yang dikirim. **Terverifikasi** hanya berlaku untuk pemeriksaan tersebut selama panel terbuka. Hak akses model dan kuota dapat berbeda.
-- **Ganti kunci** mengganti salinan lokal. **Hapus** menghapus salinan dan kunci enkripsi di perangkat. Cabut kunci di dasbor penyedia jika sudah tidak digunakan atau jika perangkat hilang.
+- Saat tidak masuk, **Ganti kunci** mengganti salinan lokal. **Hapus kunci lokal** menghapus salinan dan kunci enkripsi di perangkat. Cabut kunci di dasbor penyedia jika sudah tidak digunakan atau jika perangkat hilang.
 
 Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat yang telah disusupi, papan klip dan keyboard pihak ketiga tetap dapat menimbulkan risiko. Editor lokal tidak memerlukan kunci.
 

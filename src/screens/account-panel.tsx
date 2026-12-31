@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { account, transferPort, useAccount } from "../account";
+import { AccountKeyPanel } from "./account-key-panel";
 import { Button, useAppearance } from "./ui";
 
 export function AccountPanel({ id, email }: { id: string; email: string }) {
@@ -48,8 +49,9 @@ export function AccountPanel({ id, email }: { id: string; email: string }) {
           Profil, proyek dan media tersimpan di perangkat ini.
         </Text>
       </View>
+      <AccountKeyPanel id={id} email={email} />
       <View style={s.card}>
-        <Text style={s.section}>Transfer kunci AI</Text>
+        <Text style={s.section}>Transfer manual</Text>
         <Text style={s.hint}>
           Masuk dengan akun yang sama di kedua HP pribadi. Di Pengaturan, buka
           Penyedia AI dan pilih penyedia yang sama. Kode transfer berlaku 10
@@ -74,8 +76,8 @@ export function AccountPanel({ id, email }: { id: string; email: string }) {
         )}
       </View>
       <Text style={s.hint}>
-        Kunci lokal tetap bisa dipakai setelah keluar. Hapus kunci di Pengaturan
-        sebelum meminjamkan HP.
+        Kunci akun hanya aktif selama kamu masuk. Salinan lokal tetap bisa
+        dipakai. Hapus kunci di Pengaturan sebelum meminjamkan HP.
       </Text>
       <Button
         icon="log-out-outline"
@@ -84,7 +86,7 @@ export function AccountPanel({ id, email }: { id: string; email: string }) {
         onPress={() =>
           Alert.alert(
             "Keluar dari akun?",
-            "Kunci AI dan proyek tetap tersimpan di HP ini. Sesi di perangkat lain tetap aktif.",
+            "Kunci akun akan dikunci. Kunci lokal dan proyek tetap tersimpan di HP ini. Sesi di perangkat lain tetap aktif.",
             [
               { text: "Batal", style: "cancel" },
               {
