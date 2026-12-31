@@ -1,3 +1,4 @@
+import { useAccountKeys } from "../account-keys";
 import { MomentList } from "./moment-list";
 import { detectFacecam } from "../facecam-import";
 import { LinkModelSwitch } from "./link-model-switch";
@@ -34,6 +35,7 @@ import {
   importMoments,
   FlowError,
   LimitError,
+  CatalogError,
   type LinkResult,
 } from "../youtube-ai";
 import { clipErrors, type Result } from "../youtube-clips";
@@ -68,7 +70,9 @@ function preferences() {
     return {};
   }
 }
-function problem(e: unknown) {
+function problem(e: unknown, stage: number) {
+  if (e instanceof CatalogError)
+    return "Periksa model · Auto Free\n" + e.description;
   if (e instanceof LimitError) return e.description;
   if (e instanceof FlowError) {
     const code = e.message;
@@ -94,7 +98,18 @@ function problem(e: unknown) {
   }
   if (e instanceof Error && Object.values(clipErrors).includes(e.message))
     return e.message;
-  return "Pemrosesan gagal. Periksa koneksi, model dan ruang penyimpanan.";
+  switch (stage) {
+    case 1:
+      return "Pemeriksaan model gagal. Coba pilih satu model gratis untuk memeriksa penyedia secara terpisah.";
+    case 2:
+      return "Sumber YouTube tidak dapat dibaca. Periksa ketersediaan caption dan koneksi.";
+    case 3:
+      return "Transkrip tidak dapat disiapkan. Periksa bahasa dan rentang video.";
+    case 4:
+      return "Analisis momen gagal. Coba lanjutkan dari bagian terakhir atau ganti model.";
+    default:
+      return "Pemrosesan gagal. Periksa koneksi dan ruang penyimpanan.";
+  }
 }
 export function YoutubeAiPanel({
   video,
@@ -107,6 +122,7 @@ export function YoutubeAiPanel({
 }) {
   const { s, colors } = useAppearance();
   const db = useSQLiteContext();
+  const restoring = useAccountKeys((state) => state.phase === "loading");
   const [{ transcription, analysis }, setModels] = useState(preferences);
   const [language, setLanguage] = useState<CaptionLanguage>("auto");
   const [audioFallback, setFallback] = useState(false);
@@ -188,6 +204,7 @@ export function YoutubeAiPanel({
     if (
       current.current ||
       progress ||
+      restoring ||
       !approved ||
       retryAt > Date.now() ||
       invalid ||
@@ -204,6 +221,7 @@ export function YoutubeAiPanel({
     const active = () => current.current === id;
     report("");
     setStep(0);
+    let lastStage = 0;
     try {
       if (!result) {
         setResuming(!!resume.current);
@@ -240,6 +258,7 @@ export function YoutubeAiPanel({
               if (active()) resume.current = point;
             },
             progress: (message, stage) => {
+              lastStage = stage;
               show(message);
               setStep(stage);
             },
@@ -334,8 +353,13 @@ export function YoutubeAiPanel({
               analysis?.model +
               " ditolak (402). Periksa kuota atau pilih model Gratis.",
           );
-        else report(problem(active() ? e : new FlowError("cancelled")));
-        if (active() && e instanceof LimitError && e.retrySeconds > 0)
+        else
+          report(problem(active() ? e : new FlowError("cancelled"), lastStage));
+        if (
+          active() &&
+          (e instanceof LimitError || e instanceof CatalogError) &&
+          e.retrySeconds > 0
+        )
           setRetryAt(Date.now() + 1000 * e.retrySeconds);
         if (!result) approve(false);
       }
@@ -887,18 +911,24 @@ export function YoutubeAiPanel({
           <Button
             active
             label={
-              remaining > 0
-                ? "Coba lagi dalam " + remaining + " dtk"
-                : resume.current
-                  ? "Setuju dan lanjutkan"
-                  : "Setuju dan analisis"
+              restoring
+                ? "Memulihkan kunci akun…"
+                : remaining > 0
+                  ? "Coba lagi dalam " + remaining + " dtk"
+                  : resume.current
+                    ? "Setuju dan lanjutkan"
+                    : "Setuju dan analisis"
             }
-            disabled={!approved || invalid || remaining > 0}
+            disabled={restoring || !approved || invalid || remaining > 0}
             onPress={() => void run()}
           />
         </>
       )}
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
+        </Text>
+      )}
       <Button label={result ? "Tutup tanpa impor" : "Kembali"} onPress={back} />
     </>
   );

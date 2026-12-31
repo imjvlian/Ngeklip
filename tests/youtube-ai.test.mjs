@@ -916,3 +916,91 @@ test("Auto Free skips a rate-limited provider and retains the working provider",
   await invoke();
   assert.deepEqual(calls, ["openrouter", openCodeId, openCodeId]);
 });
+
+test("Auto Free isolates malformed catalog entries and uses a valid approved provider", async () => {
+  const { openCodeId } = await import("../src/ai-models.ts");
+  const { job, client } = setup();
+  client.customStatus = async () => "saved";
+  const good = {
+    id: "big-pickle",
+    prompt: 0,
+    completion: 0,
+    input: ["text"],
+    output: ["text"],
+  };
+  client.models = async (p) => ({
+    status: "ok",
+    models:
+      p !== openCodeId
+        ? [null, { id: 4 }]
+        : [{ ...good, methods: [null] }, good],
+  });
+  let signals = 0;
+  job.signals = async () => {
+    signals++;
+    return { status: "ok", cues: [] };
+  };
+  await assert.rejects(
+    analyzeLink(
+      { ...plan, autoFree: ["openrouter", openCodeId], audioFallback: false },
+      true,
+      client,
+      job,
+    ),
+    /captions/,
+  );
+  assert.equal(signals, 1);
+});
+test("Auto Free separates locked keys and rate-limited catalogs before reading captions", async () => {
+  const { openCodeId } = await import("../src/ai-models.ts");
+  const { job, client } = setup();
+  client.customStatus = async () => "locked";
+  client.models = async () => ({
+    status: "limited",
+    limitKind: "daily",
+    retrySeconds: 60,
+    models: [],
+  });
+  let signals = 0;
+  job.signals = async () => {
+    signals++;
+    return { status: "failed" };
+  };
+  await assert.rejects(
+    analyzeLink(
+      { ...plan, autoFree: ["openrouter", openCodeId] },
+      true,
+      client,
+      job,
+    ),
+    (err) => {
+      assert.match(err.description, /OpenRouter.*429/);
+      assert.match(err.description, /OpenCode.*Kunci/);
+      return true;
+    },
+  );
+  assert.equal(signals, 0);
+});
+test("Auto Free never exposes rejected catalog requests or unknown provider statuses", async () => {
+  const { openCodeId } = await import("../src/ai-models.ts");
+  const { client, job } = setup();
+  client.customStatus = async () => "saved";
+  client.models = async (p) => {
+    if (p === "openrouter") throw Error("private-body");
+    return { status: "private-token", models: [] };
+  };
+  await assert.rejects(
+    analyzeLink(
+      { ...plan, autoFree: ["openrouter", openCodeId] },
+      true,
+      client,
+      job,
+    ),
+    (err) => {
+      assert.match(err.description, /OpenRouter/);
+      assert.match(err.description, /OpenCode/);
+      assert.doesNotMatch(err.description, /private/);
+      return true;
+    },
+  );
+});

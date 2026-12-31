@@ -1,6 +1,10 @@
 import { autoRunner, freeRoutes } from "./auto-free.ts";
 import { highlightWindows, shortlistBatches } from "./highlight-windows.ts";
-import { analysisRunner, type FallbackMode } from "./analysis-routing.ts";
+import {
+  analysisRunner,
+  providerLabel,
+  type FallbackMode,
+} from "./analysis-routing.ts";
 import { limitMessage, type LimitInfo } from "./ai-limit.ts";
 import {
   estimateCost,
@@ -74,6 +78,91 @@ export class LimitError extends FlowError {
     this.description = limitMessage(reply, stage);
     this.retrySeconds = reply.retrySeconds ?? 0;
   }
+}
+// Project only fixed messages into the UI. Never include a provider response or token.
+export class CatalogError extends FlowError {
+  readonly description: string;
+  readonly retrySeconds: number;
+  constructor(description: string, retrySeconds: number) {
+    super("catalog");
+    this.description = description;
+    this.retrySeconds = retrySeconds;
+  }
+}
+const catalogIssues: Record<string, string> = {
+  empty:
+    "Kunci belum tersedia di HP ini. Muat ulang kunci di Profil → Kelola akun.",
+  locked:
+    "Kunci tidak bisa dibuka. Periksa verifikasi di Profil → Kelola akun.",
+  invalid:
+    "Kunci atau permintaan katalog ditolak. Gunakan Uji koneksi di Pengaturan.",
+  denied: "Izin membaca katalog ditolak.",
+  network: "Koneksi ke katalog terputus.",
+  timeout: "Waktu tunggu katalog habis.",
+  unavailable: "Katalog sedang tidak tersedia.",
+  update: "Perbarui APK untuk membaca katalog.",
+  credit: "Penyedia meminta kredit (402).",
+  noFree: "Belum ada model gratis yang siap dipakai.",
+  response: "Format katalog tidak dapat dibaca.",
+  failed: "Katalog gagal dimuat. Coba Uji koneksi di Pengaturan.",
+};
+async function checkFreeCatalogs(
+  providers: string[],
+  client: Client,
+  active: () => boolean,
+) {
+  const results = await Promise.all(
+    [...new Set(providers)]
+      .filter((p) => p === "openrouter" || p === openCodeId)
+      .map(async (provider) => {
+        let issue: LimitInfo = { status: "failed" };
+        let models: Model[] = [];
+        try {
+          const saved =
+            provider === "openrouter"
+              ? (await client.statuses())[provider]
+              : await client.customStatus(provider);
+          if (saved !== "saved")
+            issue = { status: saved === "empty" ? "empty" : "locked" };
+          else if (active()) {
+            const reply = await client.models(provider, "analysis");
+            if (reply.status !== "ok") issue = reply;
+            else if (!Array.isArray(reply.models))
+              issue = { status: "response" };
+            else {
+              models = reply.models;
+              issue = { status: "noFree" };
+            }
+          }
+        } catch {
+          issue = { status: "failed" };
+        }
+        return { provider, models, issue };
+      }),
+  );
+  if (!active()) throw new FlowError("cancelled");
+  const routes = freeRoutes(results, (provider) => {
+    const r = results.find((entry) => entry.provider === provider);
+    if (r) r.issue = { status: "response" };
+  });
+  if (routes.length) return routes;
+  if (!results.length || results.every((r) => r.issue.status === "noFree"))
+    throw new FlowError("noFree");
+  const details = results.map(({ provider, issue }) => {
+    const label = providerLabel(provider);
+    if (issue.status === "limited") return limitMessage(issue, label);
+    return (
+      label +
+      " · " +
+      (Object.hasOwn(catalogIssues, issue.status)
+        ? catalogIssues[issue.status]
+        : catalogIssues.failed)
+    );
+  });
+  const waits = results.map(({ issue }) =>
+    issue.status === "limited" ? (issue.retrySeconds ?? 0) : 0,
+  );
+  throw new CatalogError(details.join("\n"), Math.min(...waits));
 }
 export type Estimate = { speech: number | null; analysis: number | null };
 export function sampleEstimate(
@@ -200,30 +289,9 @@ export async function analyzeLink(
       ? previous
       : undefined;
   const routes = plan.autoFree?.length
-    ? freeRoutes(
-        await Promise.all(
-          [...new Set(plan.autoFree)]
-            .filter((p) => p === "openrouter" || p === openCodeId)
-            .map(async (provider) => {
-              try {
-                const saved =
-                  provider === "openrouter"
-                    ? (await client.statuses())[provider]
-                    : await client.customStatus(provider);
-                if (saved === "saved" && job.active()) {
-                  const r = await client.models(provider, "analysis");
-                  if (r.status === "ok") return { provider, models: r.models };
-                }
-              } catch {
-                /* An unavailable catalog cannot authorize a request. */
-              }
-              return { provider, models: [] };
-            }),
-        ),
-      )
+    ? await checkFreeCatalogs(plan.autoFree, client, job.active)
     : [];
   check();
-  if (plan.autoFree?.length && !routes.length) throw new FlowError("noFree");
   const model = routes[0]?.model ?? (await verify("analysis"));
   let heat: Replay[] = reuse?.heat ?? [];
   async function obtainTranscript() {

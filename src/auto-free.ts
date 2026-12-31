@@ -34,35 +34,46 @@ function available({ choice: c, model: m }: FreeRoute) {
     )
   );
 }
-export function freeRoutes(catalogs: { provider: string; models: Model[] }[]) {
+export function freeRoutes(
+  catalogs: { provider: string; models: Model[] }[],
+  onInvalid?: (provider: string) => void,
+) {
   const routes: FreeRoute[] = [];
   for (const { provider, models } of catalogs) {
     if (provider !== "openrouter" && provider !== openCodeId) continue;
     for (const model of models) {
-      if (
-        model.route ||
-        model.source ||
-        model.paidText ||
-        model.unverified ||
-        /nvidia|nemotron/i.test(model.id) ||
-        model.id.startsWith("openrouter/") ||
-        model.id.startsWith("~")
-      )
-        continue;
-      const choice: ModelChoice = {
-        provider,
-        model: model.id,
-        protocol: model.protocol,
-        freeOnly: true,
-      };
-      const info = describeModel(provider, model, "analysis");
-      if (
-        info.supported &&
-        info.price === "Gratis" &&
-        momentDestination(choice) &&
-        available({ choice, model })
-      )
-        routes.push({ choice, model });
+      try {
+        if (!model || typeof model.id !== "string" || !model.id) {
+          onInvalid?.(provider);
+          continue;
+        }
+        if (
+          model.route ||
+          model.source ||
+          model.paidText ||
+          model.unverified ||
+          /nvidia|nemotron/i.test(model.id) ||
+          model.id.startsWith("openrouter/") ||
+          model.id.startsWith("~")
+        )
+          continue;
+        const choice: ModelChoice = {
+          provider,
+          model: model.id,
+          protocol: model.protocol,
+          freeOnly: true,
+        };
+        const info = describeModel(provider, model, "analysis");
+        if (
+          info.supported &&
+          info.price === "Gratis" &&
+          momentDestination(choice) &&
+          available({ choice, model })
+        )
+          routes.push({ choice, model });
+      } catch {
+        onInvalid?.(provider);
+      }
     }
   }
   return routes.sort((a, b) => score(b) - score(a));
