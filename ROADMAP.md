@@ -26,6 +26,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
   - [ ] **Notifikasi.** Sediakan sakelar **Promo dan penawaran** yang awalnya nonaktif. Minta izin sistem jika diperlukan saat pengguna memilih untuk mengaktifkannya. Jika izin ditolak, tampilkan status dan tautan ke pengaturan Android. Mematikan promo tetap mempertahankan notifikasi progres ekspor.
   - [ ] **AI.** Pisahkan Penyedia AI, Model AI dan Transfer API key. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas. Uji perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
   - [ ] **Lainnya.** Privasi dan penggunaan, Bantuan, Tentang Ngeklip.
+  - [x] Tambahkan tombol **Dukung lewat Trakteer** di Pengaturan menuju [@devbyjvlian](https://trakteer.id/devbyjvlian). Pertahankan sebagai tautan langsung di kelompok Lainnya saat desain baru diterapkan. Dukungan bersifat sukarela dan terpisah dari Nova.
 
 ### Prioritas 3 · Koleksi dan identitas
 

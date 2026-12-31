@@ -5,7 +5,15 @@ import { router, useScrollToTop } from "expo-router";
 import Constants from "expo-constants";
 import { useRef, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Alert,
+  Keyboard,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppearance, Button } from "../../screens/ui";
 import { StorageSettings } from "../../screens/storage-settings";
@@ -250,6 +258,29 @@ export default function Settings() {
             integrasi pembayaran selesai.
           </Text>
         </Section>
+        <View style={s.card}>
+          <View style={s.row}>
+            <Ionicons name="heart" color={colors.accent} size={21} />
+            <Text style={s.label}>Dukung pengembang</Text>
+          </View>
+          <Text style={s.hint}>
+            Traktir @devbyjvlian untuk mendukung pengembangan Ngeklip. Dukungan
+            ini sukarela dan tidak membuka fitur premium.
+          </Text>
+          <Button
+            label="Dukung lewat Trakteer"
+            icon="open-outline"
+            onPress={() => {
+              void Linking.openURL("https://trakteer.id/devbyjvlian").catch(
+                () =>
+                  Alert.alert(
+                    "Trakteer tidak bisa dibuka",
+                    "Buka trakteer.id/devbyjvlian di browser untuk memberi dukungan.",
+                  ),
+              );
+            }}
+          />
+        </View>
         <Section
           icon="shield-checkmark-outline"
           title="Privasi dan penggunaan"
