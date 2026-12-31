@@ -34,6 +34,14 @@ Untuk stok foto dan B-roll, [Pexels](https://help.pexels.com/hc/en-us/articles/9
 
 Untuk uji kelayakan Epidemic, [aturan kredit dan pelaporan](https://developers.epidemicsound.com/docs/report-usage/) menghitung 1.000 kredit untuk satu panggilan unduh musik yang sukses dan 100 untuk efek suara. Contoh 100 proyek yang masing-masing memerlukan satu unduhan musik dan dua SFX menghasilkan 120.000 kredit unduhan, sebelum pengulangan dan biaya lain. Ini satuan penyedia, terpisah dari kredit Nova AI. Periksa kewajiban pelaporan ekspor lokal sesuai paket. Bandingkan penawaran kedua vendor dengan harga paket karya pesanan untuk volume yang sama.
 
+## Myinstants · Bagian tersendiri di Efek Suara
+
+Keputusan desain untuk **Audio → Efek Suara**. Sediakan tiga pilihan sumber yang terpisah, yaitu **Ngeklip Library**, **Myinstants** dan **Impor perangkat**. Integrasi Myinstants masih direncanakan.
+
+- Batasi pencarian dan pratinjau di tab Myinstants pada hasil [API resmi](https://www.myinstants.com/api/v1/). Jangan salin hasilnya ke indeks Ngeklip Library atau gabungkan dengan pencarian sumber lain.
+- Tampilkan logo, tulisan “Powered by Myinstants” dan atribusi pengguna atau sumber jika tersedia. Pertahankan penanda asal Myinstants ketika suara dipakai dalam proyek. Ikuti [ketentuan API](https://www.myinstants.com/en/api_terms_of_service.html).
+- Saat beta tertutup, ajukan akses API dan konfirmasi izin untuk aplikasi beriklan, penyimpanan lokal, penyuntingan dan ekspor komersial. Periksa hak tiap suara sebelum mengaktifkan penggunaan di timeline dan ekspor. Akses API saja belum membuktikan hak penggunaan rekaman.
+
 ## Alur produk dan teknis
 
 - **Audio → Musik / Efek suara** menampilkan kategori, pencarian, tempo, durasi, suasana, favorit dan pratinjau di atas video. Saat dipilih, masukkan item ke trek audio yang sudah mendukung trim, mixer, ducking dan Beat Sync. Tetap sediakan impor pribadi.

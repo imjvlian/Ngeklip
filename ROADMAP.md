@@ -336,6 +336,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Fase 5 · Komunitas dan templat
 
 - [ ] Kurasi [pustaka kreator](docs/PUSTAKA-KREATOR.md) untuk musik, SFX, grafis, font dan templat. Periksa hak distribusi di aplikasi dan hak publikasi video pengguna per aset.
+- [ ] Sediakan tab Myinstants tersendiri di Audio → Efek Suara dengan pencarian dan atribusi terpisah dari Ngeklip Library. Ajukan akses API saat beta tertutup dan verifikasi izin penggunaan audio sebelum integrasi.
 - [ ] Uji pratinjau, pengunduhan sesuai kebutuhan, penggunaan offline, penyimpanan bukti lisensi dan pemulihan proyek jika aset ditarik.
 
 - [ ] Siapkan Supabase Auth, profil, PostgreSQL, Storage, Edge Functions dan RLS sesuai §9–11.
