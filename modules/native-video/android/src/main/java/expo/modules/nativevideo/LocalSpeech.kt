@@ -18,6 +18,24 @@ internal object LocalSpeech {
   @Volatile var progress = 0
     private set
 
+  // Only private, atomically installed models can reuse a check in this process.
+  private data class Stamp(val inode: Long, val size: Long, val modified: Long, val changed: Long)
+  private val verified = mutableMapOf<String, Stamp>()
+  private fun stamp(file: File): Stamp? = runCatching {
+    val stat = android.system.Os.stat(file.path)
+    Stamp(stat.st_ino, stat.st_size, file.lastModified(), stat.st_ctime)
+  }.getOrNull()
+
+  private fun installed(file: File, model: Model, cancelled: AtomicBoolean): Boolean {
+    check(!cancelled.get())
+    val before = stamp(file)
+    if (before != null && before.size == model.size && verified[model.id] == before) return true
+    verified.remove(model.id)
+    if (!valid(file, model, cancelled)) return false
+    if (before != null && before == stamp(file)) verified[model.id] = before
+    return true
+  }
+
   private fun valid(file: File, model: Model, cancelled: AtomicBoolean): Boolean {
     if (file.length() != model.size) return false
     val hash = MessageDigest.getInstance("SHA-256")
@@ -43,7 +61,7 @@ internal object LocalSpeech {
     val model = models.getValue(id)
     val target = File(context.noBackupFilesDir, "whisper-${id.replace('_','-')}.bin")
     progress = 0
-    if (valid(target, model, cancelled)) return target.absolutePath
+    if (installed(target, model, cancelled)) return target.absolutePath
     if (!download) return ""
     val tmp = File(context.noBackupFilesDir, "whisper-$id.download")
     if (tmp.length() > model.size) check(tmp.delete())
@@ -80,7 +98,9 @@ internal object LocalSpeech {
       tmp.delete()
       error("Invalid model")
     }
+    check(!cancelled.get())
     check(tmp.renameTo(target))
+    stamp(target)?.let { verified[model.id] = it }
     return target.absolutePath
   }
 }

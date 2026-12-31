@@ -1,4 +1,5 @@
-import { localSpeech, localModels, type LocalModel } from "../local-speech";
+import { localSpeech, deviceSpeechProfile } from "../local-speech";
+import { localModels, type LocalModel } from "../speech-profile";
 import {
   freeSpeechRoutes,
   groqWhisper,
@@ -46,6 +47,7 @@ function preference() {
   }
 }
 type Props = {
+  suspendPreview: (paused: boolean) => void;
   panel: "Transkrip" | "Subtitle" | "AI";
   go: (section: "Transkrip" | "Subtitle" | "Animasi" | "AI") => void;
   cueIndex: number;
@@ -56,6 +58,7 @@ type Props = {
   pause: () => void;
 };
 export function TranscriptPanel({
+  suspendPreview,
   panel,
   go,
   cueIndex,
@@ -74,7 +77,8 @@ export function TranscriptPanel({
     auto = mode === "Auto Free",
     groq = mode === "Groq";
   const [turbo, setTurbo] = useState(false);
-  const [localModel, setLocalModel] = useState<LocalModel>(localModels[0]);
+  const [profile] = useState(deviceSpeechProfile);
+  const [localModel, setLocalModel] = useState<LocalModel>(profile.recommended);
   const [candidate, setCandidate] = useState<ProjectDocument["transcript"]>();
   const [language, setLanguage] = useState("id");
   const halt = useRef<(() => Promise<void>) | undefined>(undefined);
@@ -97,6 +101,11 @@ export function TranscriptPanel({
   const [stage, setStage] = useState<
     "idle" | "checking" | "consent" | "sending"
   >("idle");
+  useEffect(() => {
+    if (!local || stage !== "sending") return;
+    suspendPreview(true);
+    return () => suspendPreview(false);
+  }, [local, stage, suspendPreview]);
   const [approved, approve] = useState(false);
   const [model, setModel] = useState<Model>();
   const [error, setError] = useState("");
@@ -104,7 +113,7 @@ export function TranscriptPanel({
   const current = useRef("");
   const plan = useMemo(() => {
     try {
-      return speechPlan(doc, local || auto || choice?.audioChat);
+      return speechPlan(doc, local ? "local" : auto || choice?.audioChat);
     } catch {
       return null;
     }
@@ -217,9 +226,11 @@ export function TranscriptPanel({
       const code = e instanceof Error ? e.message : "";
       if (active())
         setError(
-          code === "download"
-            ? "Model belum berhasil diunduh atau diverifikasi. Periksa koneksi dan ruang penyimpanan."
-            : (errors[code] ??
+          code === "localBusy"
+            ? "Transkripsi sebelumnya masih ditutup. Tunggu sebentar lalu coba lagi."
+            : code === "download"
+              ? "Model belum berhasil diunduh atau diverifikasi. Periksa koneksi dan ruang penyimpanan."
+              : (errors[code] ??
                 "Transkripsi lokal gagal. Periksa audio atau perbarui aplikasi."),
         );
     } finally {
@@ -511,6 +522,9 @@ export function TranscriptPanel({
         </Text>
       ) : local ? (
         <>
+          <Text style={s.label}>
+            Disarankan untuk HP ini · {profile.recommended.name}
+          </Text>
           <View style={s.row}>
             {localModels.map((m) => (
               <Button
@@ -523,9 +537,11 @@ export function TranscriptPanel({
           </View>
           <Text style={s.hint}>
             Unduhan awal {localModel.size} · Audio tetap di HP.
-            {localModel.id === localModels[0].id
-              ? " Large V3 membutuhkan banyak RAM. Jika HP lambat atau aplikasi tertutup, coba Small."
-              : ""}
+            {localModel.name === "Tiny"
+              ? " Paling ringan. Jika ada kata yang kurang tepat, coba Small."
+              : localModel.name === "Small"
+                ? " Lebih ringan daripada Large V3. Jika HP terasa lambat, coba Tiny."
+                : " Membutuhkan banyak memori. Jika HP terasa lambat, coba Small atau Tiny."}
           </Text>
           <View style={s.row}>
             <Button
@@ -747,7 +763,7 @@ export function TranscriptPanel({
           <View
             style={{
               flex: 1,
-              backgroundColor: "#0009",
+              backgroundColor: local ? colors.page : "#0009",
               justifyContent: "center",
               padding: 18,
             }}

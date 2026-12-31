@@ -256,6 +256,7 @@ export default function Editor({
       ),
     );
   }
+  const [speechBusy, setSpeechBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [makingTemplate, setMakingTemplate] = useState(false);
   const [info, setInfo] = useState("");
@@ -607,7 +608,8 @@ export default function Editor({
               pause={pause}
             >
               {(previewDoc) =>
-                !exporting && (
+                !exporting &&
+                !speechBusy && (
                   <PreviewVideo
                     player={player}
                     doc={previewDoc}
@@ -772,6 +774,7 @@ export default function Editor({
                         tab === "AI" ||
                         tab === "Subtitle") && (
                         <TranscriptPanel
+                          suspendPreview={setSpeechBusy}
                           panel={tab}
                           cueIndex={cueIndex}
                           selectCue={setCueIndex}

@@ -106,6 +106,15 @@ class AiCredentialsModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
     Constant("workspaceCatalog") { true }
+    Function("speechMemory") {
+      val context = requireNotNull(appContext.reactContext)
+      val manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+      val memory = android.app.ActivityManager.MemoryInfo()
+      manager.getMemoryInfo(memory)
+      mapOf("totalMiB" to (memory.totalMem / 1048576).toInt(),
+        "availableMiB" to (memory.availMem / 1048576).toInt(),
+        "low" to (memory.lowMemory || manager.isLowRamDevice))
+    }
     Function("modelProgress") { LocalSpeech.progress }
     Function("stopModel") { modelJob.get()?.set(true) }
     AsyncFunction("prepareSpeechModel") Coroutine { id: String, download: Boolean ->
@@ -118,17 +127,23 @@ class AiCredentialsModule : Module() {
     }
     AsyncFunction("localWav") Coroutine { source: String, start: Long, end: Long ->
       val context = requireNotNull(appContext.reactContext)
-      withContext(Dispatchers.IO) {
-        val bytes = speechAudio(context,source,start,end) {}
-        if (bytes == null) "" else {
-          val temp = java.io.File.createTempFile("ngeklip-speech-", ".wav", context.cacheDir)
+      val cancelled = java.util.concurrent.atomic.AtomicBoolean()
+      modelJob.getAndSet(cancelled)?.set(true)
+      try {
+        withContext(Dispatchers.IO) {
+          val bytes = speechAudio(context,source,start,end) { check(!cancelled.get()) }
+            ?: return@withContext ""
           try {
-            temp.writeBytes(bytes)
-            temp.absolutePath
-          } catch (e: Exception) { temp.delete(); throw e }
-          finally { bytes.fill(0) }
+            check(!cancelled.get())
+            val temp = java.io.File.createTempFile("ngeklip-speech-", ".wav", context.cacheDir)
+            try {
+              temp.writeBytes(bytes)
+              check(!cancelled.get())
+              temp.absolutePath
+            } catch (e: Exception) { temp.delete(); throw e }
+          } finally { bytes.fill(0) }
         }
-      }
+      } finally { modelJob.compareAndSet(cancelled, null) }
     }
     AsyncFunction("statuses") Coroutine { ->
       val context = requireNotNull(appContext.reactContext)

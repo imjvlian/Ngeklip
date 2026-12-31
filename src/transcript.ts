@@ -48,7 +48,11 @@ export type SpeechPart = {
   speed: ProjectDocument["speed"];
 };
 
-export function speechPlan(doc: ProjectDocument, audioChat = false) {
+export function speechPlan(
+  doc: ProjectDocument,
+  audioChat: boolean | "local" = false,
+) {
+  const windowMs = audioChat === "local" ? 28000 : audioChat ? 20000 : 60000;
   const parts: SpeechPart[] = [];
   let offset = 0,
     ms = 0;
@@ -69,7 +73,7 @@ export function speechPlan(doc: ProjectDocument, audioChat = false) {
   for (const source of sources) {
     let sourceOffset = 0;
     for (const { start, end } of source.ranges) {
-      const count = Math.ceil((end - start) / (audioChat ? 20000 : 60000));
+      const count = Math.ceil((end - start) / windowMs);
       if (count + parts.length > 4096) throw new RangeError();
       for (let i = 0; i < count; i++) {
         const from = start + Math.floor(((end - start) * i) / count);

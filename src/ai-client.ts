@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from "expo";
 import { openCodeId, type Model } from "./ai-models";
 export const api = requireOptionalNativeModule<{
   workspaceCatalog?: boolean;
+  speechMemory?: () => import("./speech-profile").SpeechMemory;
   prepareSpeechModel?: (id: string, download: boolean) => Promise<string>;
   modelProgress?: () => number;
   stopModel?: () => void;

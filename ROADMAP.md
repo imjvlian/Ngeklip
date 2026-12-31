@@ -364,7 +364,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 ### Tahap 20C · Transkripsi otomatis
 
-- [x] Jadikan Whisper Large V3 Q5 pilihan lokal bawaan. Sediakan Small dan Tiny, progres unduhan yang dapat dilanjutkan, verifikasi model dan pratinjau sebelum mengganti transkrip.
+- [x] Sediakan Whisper Large V3 Q5, Small dan Tiny, progres unduhan yang dapat dilanjutkan, verifikasi model dan pratinjau sebelum mengganti transkrip.
 - [ ] Tinjau akurasi kata Whisper Large lokal. Pengguna melaporkan beberapa kata hasil transkripsi masih berbeda dari ucapan asli. Bandingkan hasil dengan transkrip acuan dari klip yang sama.
 - [ ] Bandingkan ketepatan kata bahasa Indonesia dengan acuan manual dan ukur penggunaan RAM Large V3 pada HP kelas menengah.
 
@@ -637,6 +637,14 @@ Seek ke 00:02.598 tepat di kedua versi. Tangkapan layar selesai setelah 1,70 dan
 Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median tujuh putaran 20.000 iterasi di komputer turun dari 4,53 menjadi 1,18 ms untuk proyek sederhana dan dari 284,98 menjadi 16,47 ms untuk 32 segmen dengan 12 klip tambahan. Checksum tetap 399980000 dan 3615791622.
 
 - [ ] 25F · Siapkan pengujian tertutup dengan pengguna awal dan kumpulkan umpan balik sebelum monetisasi.
+
+## Optimasi Whisper lokal · prioritas HP 4 GB
+
+- [x] Pilih model awal sesuai RAM fisik dan memori tersedia. Tiny untuk 4 GB, Small untuk 6 GB dan Large V3 bila memori cukup. Semua pilihan manual tetap tersedia. Tidak ada pengiriman otomatis ke layanan lain.
+- [x] Batasi pemrosesan pada HP 4 GB ke dua utas, satu bagian dan satu kandidat saat percobaan ulang. Potong maksimal 28 detik per bagian lokal. Uji lima menit menghasilkan 11 bagian, sebelumnya 15. Waktu dan rentang klip tetap mengikuti proyek.
+- [x] Lepas pratinjau saat transkripsi lokal, hentikan ekstraksi saat dibatalkan dan tunggu model lama dilepas sebelum memulai tugas berikutnya. Gunakan kembali hasil verifikasi dalam proses yang sama selama identitas, ukuran dan waktu perubahan berkas privat tetap sama.
+- [x] Uji OPPO CPH2387 RAM 4 GB, Android 14, APK arm64 tanpa Metro. Tiny dipilih otomatis. Klip 480 × 480 berdurasi 10,064 detik dengan suara sintetis bahasa Inggris dan deteksi bahasa otomatis menghasilkan transkrip. Pada pengulangan dengan model tersimpan, dialog selesai sekitar 21,7 detik sejak ketukan, termasuk pemuatan dan ekstraksi. Sampel PSS aplikasi 157 MiB sebelum, tertinggi 324 MiB. Setelah membatalkan percobaan berikutnya pemutar berjalan lagi, transkrip lama tetap tersimpan dan sampel PSS 181 MiB. Proyek serta video uji di HP dibersihkan. TypeScript, 337 tes JavaScript dan 134 tes Kotlin lulus.
+- [ ] Ulangi pengukuran pada 4 GB dan 6 GB dengan video panjang serta proyek berlapis. Bandingkan ketepatan kata Tiny, Small dan Large V3 untuk ucapan bahasa Indonesia.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

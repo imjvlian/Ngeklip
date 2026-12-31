@@ -7,14 +7,24 @@ import {
   type Cue,
 } from "./transcript";
 
-export const localModels = [
-  { id: "large-v3-q5_0", name: "Large V3", size: "1,08 GB" },
-  { id: "small-q5_1", name: "Small", size: "190 MB" },
-  { id: "tiny-q5_1", name: "Tiny", size: "32 MB" },
-] as const;
-export type LocalModel = (typeof localModels)[number];
+import {
+  speechProfile,
+  withSpeechSlot,
+  type LocalModel,
+} from "./speech-profile";
+export function deviceSpeechProfile() {
+  try {
+    return speechProfile(api?.speechMemory?.());
+  } catch {
+    return speechProfile();
+  }
+}
 
-export async function localSpeech(
+export function localSpeech(...args: Parameters<typeof runLocalSpeech>) {
+  return withSpeechSlot(() => runLocalSpeech(...args));
+}
+
+async function runLocalSpeech(
   model: LocalModel,
   plan: ReturnType<typeof speechPlan>,
   language: string,
@@ -49,6 +59,7 @@ export async function localSpeech(
     }
   }
   if (!active()) return;
+  const profile = deviceSpeechProfile();
   update("Memuat " + name + "…");
   // Use the package declarations, not its React Native source, for type checking.
   const {
@@ -61,7 +72,7 @@ export async function localSpeech(
     for (const [i, part] of plan.parts.entries()) {
       if (!active()) return;
       const label = "Transkripsi lokal · " + (i + 1) + "/" + plan.parts.length;
-      update(label);
+      update(label, stop);
       const temp = await wav(part.uri, part.start, part.end);
       if (!temp) continue;
       const file = new File("file://" + temp);
@@ -69,7 +80,7 @@ export async function localSpeech(
         if (!active()) return;
         const task = context.transcribe(temp, {
           language,
-          maxThreads: 3,
+          ...profile.options,
           maxLen: 48,
           tokenTimestamps: true,
           translate: false,
