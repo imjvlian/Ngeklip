@@ -167,6 +167,15 @@ export function updateActivity(current: Activity, action: Action): Activity {
 }
 
 export const filters = ["Populer", "Terbaru", "Disukai"] as const;
+export function creatorCollection(id: string, liked: readonly string[]) {
+  const items = community.filter((item) => item.creator === id);
+  const likes = items.reduce(
+    (total, item) => total + item.likes + Number(liked.includes(item.id)),
+    0,
+  );
+  return { items, likes };
+}
+
 export function explore(
   query: string,
   filter: (typeof filters)[number],
@@ -178,9 +187,13 @@ export function explore(
       const creator = creators.find((c) => c.id === item.creator)!;
       return (
         (filter !== "Disukai" || liked.includes(item.id)) &&
-        [item.title, item.category, creator.name, creator.id].some((s) =>
-          s.toLowerCase().includes(term),
-        )
+        [
+          item.title,
+          item.category,
+          creator.name,
+          creator.id,
+          "@" + creator.id,
+        ].some((s) => s.toLowerCase().includes(term))
       );
     })
     .sort((a, b) =>

@@ -42,15 +42,15 @@ Cari berdasarkan judul, contoh tulisan atau posisi teks. Ketuk hati untuk menand
 
 ## Komunitas
 
-Tab ini menggunakan data contoh, termasuk profil kreator dan jumlah suka. Cari judul, kategori atau kreator. Pilih **Populer**, **Terbaru** atau **Disukai**. Ketuk nama kreator untuk membuka profil, atau ketuk kartu untuk melihat detail dan memakai gaya di editor.
+Tab ini menggunakan data contoh, termasuk profil kreator dan jumlah suka. Cari judul, kategori, nama kreator atau nama pengguna seperti **@nara**. Avatar kanan atas membuka Profil saya. Kartu kreator membuka profil demo beserta koleksi dan jumlah suka contoh. Pilih **Populer**, **Terbaru** atau **Disukai**. Ketuk nama kreator untuk membuka profil, atau ketuk kartu untuk melihat detail dan memakai gaya di editor.
 
 **Unduh** memasukkan referensi gaya bawaan ke **Template → Unduhan** tanpa mengambil berkas dari internet. **Suka** di Komunitas terpisah dari **Favorit** di Template. Laporan demo tersimpan hanya pada perangkat dan belum dikirim ke moderator.
 
 ## Profil saya
 
-Ketuk avatar di Beranda atau kartu profil di Pengaturan. Edit nama dan bio lokal. Avatar memakai inisial nama. Halaman ini menampilkan statistik proyek, durasi klip, waktu edit terakhir, favorit, unduhan, suka demo dan status sinkronisasi.
+Ketuk avatar di Beranda atau Komunitas, atau kartu profil di Pengaturan. Nama dan bio hanya berlaku di perangkat ini. Avatar memakai inisial nama. Di bawah ringkasan proyek, favorit dan unduhan, ada pintasan Template Saya dan Komunitas. Buka **Akun dan paket** untuk mengelola akun, mentransfer kunci API atau melihat informasi Nova. Durasi klip, waktu edit terakhir dan jumlah suka demo ada di Aktivitas di perangkat.
 
-Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perintis 3, Kreator 10, Editor 25, dan Maestro 50. Duplikat ikut dihitung. Menghapus proyek dapat menurunkan level. Level ini tidak menentukan hak akses Supporter.
+Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perintis 3, Kreator 10, Editor 25, dan Maestro 50. Duplikat ikut dihitung. Menghapus proyek dapat menurunkan level. Level kreator tidak mengubah paket akun. Langganan Nova belum tersedia.
 
 ### Akun dan pemulihan kunci otomatis
 

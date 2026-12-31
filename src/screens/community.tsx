@@ -1,10 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Keyboard, Pressable, Text, View } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { creators, reportReasons, type CommunityItem } from "../community";
 import { useCommunity } from "../community-store";
-import { Cover } from "./templates";
+import { FavoriteButton } from "./templates";
+import { TemplateCard } from "./template-card";
 import { Button, useAppearance } from "./ui";
 
 type Creator = (typeof creators)[number];
@@ -27,6 +34,7 @@ export function Avatar({
       }}
     >
       <Text
+        allowFontScaling={false}
         style={{ color: "white", fontSize: size * 0.38, fontWeight: "900" }}
       >
         {creator.name
@@ -49,9 +57,13 @@ function Like({ item }: { item: CommunityItem }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={(liked ? "Batal suka " : "Suka ") + item.title}
+      accessibilityHint="Suka demo hanya disimpan di HP ini"
       accessibilityState={{ selected: liked }}
       onPress={() => act({ kind: "liked", id: item.id })}
-      style={[s.row, { gap: 5, minHeight: 44, paddingHorizontal: 5 }]}
+      style={[
+        s.row,
+        { gap: 5, minHeight: 48, minWidth: 48, paddingHorizontal: 5 },
+      ]}
     >
       <Ionicons
         name={liked ? "thumbs-up" : "thumbs-up-outline"}
@@ -64,8 +76,16 @@ function Like({ item }: { item: CommunityItem }) {
     </Pressable>
   );
 }
-export function CommunityGrid({ items }: { items: CommunityItem[] }) {
+export function CommunityGrid({
+  items,
+  creatorPage = false,
+}: {
+  items: CommunityItem[];
+  creatorPage?: boolean;
+}) {
   const { s, colors } = useAppearance();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = (width - 40) / fontScale < 275;
   return (
     <View
       style={{
@@ -75,42 +95,61 @@ export function CommunityGrid({ items }: { items: CommunityItem[] }) {
         rowGap: 16,
       }}
     >
-      {items.map((item) => (
-        <View key={item.id} style={{ width: "48%" }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={"Buka " + item.title + " oleh " + item.creator}
-            onPress={() => {
-              Keyboard.dismiss();
-              router.push({ pathname: "/template", params: { id: item.id } });
-            }}
-            style={{ gap: 7 }}
-          >
-            <Cover item={item} />
-            <Text style={s.label} numberOfLines={1}>
-              {item.title}
-            </Text>
-            <Text style={s.hint}>{item.category} · 9:16</Text>
-          </Pressable>
-          <View style={[s.row, { justifyContent: "space-between", gap: 2 }]}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                creatorProfile(creators.find((c) => c.id === item.creator)!)
-              }
-              style={{ flex: 1, justifyContent: "center", minHeight: 44 }}
+      {items.map((item) => {
+        const creator = creators.find((c) => c.id === item.creator)!;
+        return (
+          <View key={item.id} style={{ width: compact ? "100%" : "48%" }}>
+            <TemplateCard
+              item={item}
+              compact={compact}
+              favorite={<FavoriteButton preset={item} />}
+              onPress={() => {
+                Keyboard.dismiss();
+                router.push({ pathname: "/template", params: { id: item.id } });
+              }}
             >
-              <Text
-                numberOfLines={1}
-                style={{ fontWeight: "600", color: colors.accent }}
+              <View
+                style={[
+                  s.row,
+                  {
+                    borderTopWidth: 0.5,
+                    borderTopColor: colors.border,
+                    marginHorizontal: compact ? 0 : 9,
+                    gap: 2,
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                  },
+                ]}
               >
-                @{item.creator}
-              </Text>
-            </Pressable>
-            <Like item={item} />
+                {creatorPage ? (
+                  <Text style={[s.hint, { flexShrink: 1 }]}>
+                    {item.category}
+                  </Text>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={"Profil demo " + creator.name}
+                    onPress={() => creatorProfile(creator)}
+                    style={{
+                      flexGrow: 1,
+                      minHeight: 48,
+                      minWidth: 48,
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Text
+                      style={[s.label, { fontSize: 13, color: colors.accent }]}
+                    >
+                      @{item.creator}
+                    </Text>
+                  </Pressable>
+                )}
+                <Like item={item} />
+              </View>
+            </TemplateCard>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -129,7 +168,7 @@ export function CommunityActions({ item }: { item: CommunityItem }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => creatorProfile(creator)}
-          style={[s.row, { flex: 1 }]}
+          style={[s.row, { flex: 1, minHeight: 48 }]}
         >
           <Avatar creator={creator} />
           <View style={{ flex: 1 }}>
@@ -155,7 +194,7 @@ export function CommunityActions({ item }: { item: CommunityItem }) {
         {stored
           ? "Tersedia di Template → Unduhan."
           : "Unduh untuk menambahkan gaya demo ke koleksi lokal."}{" "}
-        Suka dan laporan hanya tersimpan di perangkat.
+        Suka dan laporan tetap di HP ini. Laporan tidak dikirim ke moderator.
       </Text>
       {reporting &&
         (report ? (

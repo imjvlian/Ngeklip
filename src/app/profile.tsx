@@ -175,8 +175,8 @@ function LevelCard({ count }: { count: number }) {
       {expanded && (
         <>
           <Text style={s.hint}>
-            Level mengikuti jumlah proyek yang tersimpan. Duplikasi menambah
-            hitungan dan penghapusan bisa menurunkan level.
+            Level mengikuti jumlah proyek lokal dan tidak menentukan paket akun.
+            Duplikasi menambah hitungan dan penghapusan bisa menurunkan level.
           </Text>
           {levels.map((entry, i) => (
             <View key={entry.title} style={s.row}>
@@ -235,7 +235,10 @@ function AccountSummary() {
         user ? "Buka pengaturan akun dan transfer kunci" : detail
       }
       onPress={() => router.push("/account")}
-      style={({ pressed }) => [s.card, s.row, { opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [
+        s.row,
+        { paddingVertical: 13, opacity: pressed ? 0.7 : 1 },
+      ]}
     >
       <View
         style={{
@@ -305,73 +308,38 @@ export default function Profile() {
         <Pressable
           accessibilityRole="button"
           onPress={() => setEditing(true)}
-          style={[s.row, { padding: 12, gap: 5 }]}
+          style={[s.row, { minHeight: 48, padding: 12, gap: 5 }]}
         >
           <Ionicons name="pencil-outline" size={17} color={colors.accent} />
           <Text style={[s.label, { color: colors.accent }]}>Edit profil</Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={[s.body, { paddingTop: 8 }]}>
-        <View
-          style={[
-            s.card,
-            {
-              padding: 0,
-              overflow: "hidden",
-              alignItems: "center",
-              gap: 8,
-              paddingBottom: 18,
-            },
-          ]}
+        <LinearGradient
+          colors={[colors.accent + "18", colors.card, colors.card]}
+          style={[s.card, { gap: 16 }]}
         >
-          <LinearGradient
-            colors={brand.button}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{ height: 94, width: "100%", overflow: "hidden" }}
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <View
-                key={i}
-                style={{
-                  width: 190,
-                  height: 190,
-                  borderRadius: 100,
-                  borderWidth: 14,
-                  borderColor: "#FFFFFF20",
-                  position: "absolute",
-                  right: i * 36 - 65,
-                  top: -45 - i * 14,
-                }}
-              />
-            ))}
-          </LinearGradient>
-          <View
-            style={{
-              padding: 4,
-              marginTop: -56,
-              borderRadius: 50,
-              backgroundColor: colors.card,
-            }}
-          >
-            <ProfileAvatar size={84} />
+          <View style={[s.row, { gap: 14 }]}>
+            <ProfileAvatar size={68} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.title}>{displayName}</Text>
+              <View style={[s.row, { gap: 5 }]}>
+                <Ionicons
+                  name="phone-portrait-outline"
+                  color={colors.muted}
+                  size={15}
+                />
+                <Text style={[s.hint, { flex: 1 }]}>
+                  Profil lokal · Hanya di HP ini
+                </Text>
+              </View>
+            </View>
           </View>
-          <Text
-            style={[s.title, { paddingHorizontal: 18, textAlign: "center" }]}
-          >
-            {displayName}
-          </Text>
-          <Text style={s.hint}>Profil perangkat · Gratis</Text>
           {!!bio && (
             <Text
               style={[
-                s.label,
-                {
-                  textAlign: "center",
-                  paddingHorizontal: 18,
-                  fontWeight: "400",
-                  lineHeight: 21,
-                },
+                s.hint,
+                { color: colors.text, fontSize: 15, lineHeight: 22 },
               ]}
             >
               {bio}
@@ -380,7 +348,12 @@ export default function Profile() {
           <View
             style={[
               s.row,
-              { width: "100%", marginTop: 9, paddingHorizontal: 12 },
+              {
+                paddingTop: 14,
+                borderTopWidth: 0.5,
+                borderColor: colors.border,
+                flexWrap: "wrap",
+              },
             ]}
           >
             {[
@@ -388,29 +361,28 @@ export default function Profile() {
               [favorites, "Favorit"],
               [downloads.length, "Unduhan"],
             ].map(([value, label]) => (
-              <View key={label} style={{ flex: 1, alignItems: "center" }}>
-                <Text style={[s.title, { fontSize: 22 }]}>{value}</Text>
+              <View
+                key={label}
+                style={{ flexGrow: 1, flexBasis: 76, alignItems: "center" }}
+              >
+                <Text style={[s.section, { fontSize: 22 }]}>{value}</Text>
                 <Text style={s.hint}>{label}</Text>
               </View>
             ))}
           </View>
+        </LinearGradient>
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          <Button
+            icon="layers-outline"
+            label="Template Saya"
+            onPress={() => router.push("/my-templates")}
+          />
+          <Button
+            icon="people-outline"
+            label="Komunitas"
+            onPress={() => router.navigate("/community")}
+          />
         </View>
-        <AccountSummary />
-        <Button
-          icon="swap-horizontal-outline"
-          label="Transfer API key"
-          onPress={() =>
-            router.push({
-              pathname: "/preference",
-              params: { section: "transfer" },
-            })
-          }
-        />
-        <Button
-          icon="layers-outline"
-          label="Template Saya"
-          onPress={() => router.push("/my-templates")}
-        />
         {stats ? (
           <LevelCard count={stats.total} />
         ) : stats === null ? (
@@ -418,6 +390,63 @@ export default function Profile() {
         ) : (
           <ActivityIndicator color={colors.accent} />
         )}
+
+        <Text accessibilityRole="header" style={s.section}>
+          Akun dan paket
+        </Text>
+        <View style={[s.card, { gap: 0, paddingVertical: 4 }]}>
+          <AccountSummary />
+          {(
+            [
+              [
+                "transfer",
+                "swap-horizontal-outline",
+                "Transfer API key",
+                "Kirim atau terima kunci lokal",
+              ],
+              [
+                "nova",
+                "diamond-outline",
+                "Paket Gratis",
+                "Langganan Nova belum tersedia",
+              ],
+            ] as const
+          ).map(([section, icon, title, detail]) => (
+            <Pressable
+              key={section}
+              accessibilityRole="button"
+              accessibilityLabel={title}
+              accessibilityHint={detail}
+              onPress={() =>
+                router.push({ pathname: "/preference", params: { section } })
+              }
+              style={({ pressed }) => [
+                s.row,
+                {
+                  borderTopWidth: 0.5,
+                  borderColor: colors.border,
+                  paddingVertical: 13,
+                  opacity: pressed ? 0.65 : 1,
+                },
+              ]}
+            >
+              <View
+                style={{
+                  padding: 10,
+                  borderRadius: 14,
+                  backgroundColor: colors.button,
+                }}
+              >
+                <Ionicons name={icon} color={colors.accent} size={22} />
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={s.label}>{title}</Text>
+                <Text style={s.hint}>{detail}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+        </View>
         <Text style={s.label}>Aktivitas di perangkat</Text>
         <View style={s.card}>
           {[
@@ -443,16 +472,6 @@ export default function Profile() {
               </Text>
             </View>
           ))}
-        </View>
-        <View style={s.card}>
-          <View style={s.row}>
-            <Ionicons name="diamond-outline" size={21} color={colors.accent} />
-            <Text style={s.label}>Supporter</Text>
-          </View>
-          <Text style={s.hint}>
-            Pembelian dan verifikasi Supporter belum tersedia. Level kreator
-            tidak mengubah akses akun.
-          </Text>
         </View>
       </ScrollView>
       {editing && <EditProfile close={() => setEditing(false)} />}

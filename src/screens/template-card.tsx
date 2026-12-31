@@ -157,8 +157,8 @@ export function TemplateCard({
       ? item.edit
         ? "Kombinasi"
         : "Pribadi"
-      : "creator" in item
-        ? "Komunitas"
+      : "creator" in item && "category" in item
+        ? "Demo · " + item.category
         : "Bawaan";
   const summary = "9:16 · " + item.style.position;
   const title = (

@@ -1,11 +1,19 @@
-import { useScrollToTop } from "expo-router";
+import { router, useScrollToTop } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { creators, explore, filters } from "../../community";
 import { useCommunity } from "../../community-store";
 import { Avatar, CommunityGrid, creatorProfile } from "../../screens/community";
+import { ProfileAvatar } from "../../screens/profile-avatar";
 import { Button, useAppearance } from "../../screens/ui";
 
 export default function Community() {
@@ -25,7 +33,9 @@ export default function Community() {
         keyboardDismissMode="on-drag"
       >
         <View style={[s.row, { flexWrap: "wrap" }]}>
-          <Text style={s.title}>Komunitas</Text>
+          <Text accessibilityRole="header" style={[s.title, { flexGrow: 1 }]}>
+            Komunitas
+          </Text>
           <Text
             style={{
               color: colors.accent,
@@ -39,10 +49,18 @@ export default function Community() {
           >
             Demo lokal
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Profil saya"
+            onPress={() => router.push("/profile")}
+            style={{ padding: 5 }}
+          >
+            <ProfileAvatar size={38} />
+          </Pressable>
         </View>
         <Text style={s.hint}>
-          Kreator dan jumlah suka adalah contoh. Aktivitasmu hanya tersimpan di
-          perangkat ini.
+          Kreator dan jumlah suka adalah contoh. Suka, favorit dan laporan hanya
+          tersimpan di HP ini.
         </Text>
         <View
           style={[
@@ -57,7 +75,7 @@ export default function Community() {
             onChangeText={setQuery}
             accessibilityLabel="Cari di komunitas"
             autoCorrect={false}
-            placeholder="Template, kreator, kategori"
+            placeholder="Template, @kreator, kategori"
             placeholderTextColor={colors.muted}
             style={{ flex: 1, color: colors.text, minHeight: 48 }}
           />
@@ -73,21 +91,25 @@ export default function Community() {
           )}
         </View>
         {!query.trim() && (
-          <View style={s.row}>
+          <View style={[s.row, { flexWrap: "wrap", gap: 8 }]}>
             {creators.map((c) => (
               <Pressable
                 key={c.id}
                 accessibilityRole="button"
+                accessibilityLabel={"Buka kreator demo " + c.name}
                 onPress={() => creatorProfile(c)}
                 style={{
-                  flex: 1,
+                  flexGrow: 1,
+                  flexBasis: 80,
+                  backgroundColor: colors.card,
+                  borderRadius: 18,
                   alignItems: "center",
                   gap: 6,
-                  paddingVertical: 6,
+                  paddingVertical: 12,
                 }}
               >
                 <Avatar creator={c} size={50} />
-                <Text style={[s.label, { fontSize: 13 }]} numberOfLines={1}>
+                <Text style={[s.label, { fontSize: 13, textAlign: "center" }]}>
                   {c.name}
                 </Text>
               </Pressable>
@@ -96,22 +118,55 @@ export default function Community() {
         )}
         <View style={[s.row, { flexWrap: "wrap" }]}>
           {filters.map((key) => (
-            <Button
+            <Pressable
               key={key}
-              label={key}
-              active={filter === key}
-              onPress={() => setFilter(key)}
-            />
+              accessibilityRole="tab"
+              accessibilityState={{ selected: filter === key }}
+              onPress={() => {
+                Keyboard.dismiss();
+                setFilter(key);
+              }}
+              style={{
+                backgroundColor: filter === key ? colors.button : colors.card,
+                flexGrow: 1,
+                paddingHorizontal: 12,
+                minHeight: 48,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: 15,
+              }}
+            >
+              <Text
+                style={[s.label, filter === key && { color: colors.accent }]}
+              >
+                {key}
+              </Text>
+            </Pressable>
           ))}
         </View>
+        <Text style={s.hint} accessibilityLiveRegion="polite">
+          {items.length} template · Ketuk hati untuk Favorit, jempol untuk
+          Disukai.
+        </Text>
         {items.length ? (
           <CommunityGrid items={items} />
         ) : (
-          <Text style={s.hint}>
-            {query.trim()
-              ? "Tidak ada hasil yang cocok."
-              : "Template yang kamu sukai akan muncul di sini."}
-          </Text>
+          <View style={s.card}>
+            <Text style={s.label}>
+              {query.trim()
+                ? "Tidak ada hasil yang cocok."
+                : "Template yang kamu sukai akan muncul di sini."}
+            </Text>
+            <Button
+              label="Lihat semua template demo"
+              onPress={() => {
+                Keyboard.dismiss();
+                setFilter("Populer");
+                setQuery("");
+                list.current?.scrollTo({ y: 0 });
+              }}
+            />
+          </View>
         )}
       </ScrollView>
     </SafeAreaView>

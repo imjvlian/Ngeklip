@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   community,
+  creatorCollection,
   creators,
   explore,
   readActivity,
@@ -67,4 +68,26 @@ test("local interactions round trip independently, reports deduplicate and clean
     updateActivity(state, { kind: "downloads", id: "unknown" }),
   );
   assert.deepEqual(readActivity("broken"), readActivity(null));
+});
+
+test("creator collections isolate demo likes, handles and unknown creators", () => {
+  for (const creator of creators) {
+    const { items, likes } = creatorCollection(creator.id, []);
+    assert.ok(items.length);
+    const handles = explore(
+      " @" + creator.id.toUpperCase() + " ",
+      "Populer",
+      [],
+    );
+    assert.deepEqual(
+      handles.map((t) => t.id).sort(),
+      items.map((t) => t.id).sort(),
+    );
+    const other = community.find((t) => t.creator !== creator.id);
+    assert.equal(
+      creatorCollection(creator.id, [items[0].id, items[0].id, other.id]).likes,
+      likes + 1,
+    );
+  }
+  assert.deepEqual(creatorCollection("unknown", []), { items: [], likes: 0 });
 });

@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · UI-07 sudah terpasang di OPPO CPH2387.** Tahap tampilan berikutnya adalah UI-08, Profil dan Komunitas. Template proyek lengkap dijadwalkan di 24I. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · UI-08 sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek lengkap dijadwalkan di 24I. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -10,7 +10,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 | --- | --- | --- |
 | UI-01–03 | Beranda, Proyek, panduan dan akun | Uji layar kecil, teks besar, proyek bermasalah dan mode tanpa login |
 | UI-04–06 | Pemilih sumber, impor bertahap dan halaman Pengaturan terpisah | Uji alur impor dan pengaturan di HP dalam kedua tema |
-| UI-07–08 | Katalog template, profil dan komunitas demo | Rapikan Profil dan Komunitas |
+| UI-07–08 | Katalog template, profil lokal dan komunitas demo | Periksa layar kecil, skala teks besar dan kedua tema |
 | AI dan akun | Kunci akun terenkripsi dan modul YouTube berfungsi di HP kedua | Uji Auto Free hingga hasil di Android 16, transfer dua HP dan akurasi kata Whisper Large lokal |
 | Pustaka dan beta | Fondasi katalog dan 192 kandidat efek suara | Kurasi dan periksa lisensi, terbitkan paket beta, uji editor di HP kelas menengah, lalu buka tes tertutup |
 | Monetisasi | Tautan Trakteer, halaman informasi Nova dan preferensi promo | Implementasikan iklan setelah ekspor, Nova bebas iklan dan pengiriman promo dengan persetujuan |
@@ -67,7 +67,9 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] **UI-07D · Navigasi.** Pertahankan koleksi aktif, pencarian dan posisi gulir saat kembali dari halaman detail.
 - [x] **UI-07E · OPPO CPH2387.** APK tanpa Metro, 311 tes JavaScript dan 131 tes Kotlin lulus. Uji kontrol UI di tema gelap dan terang. Cek katalog, unduhan kosong, favorit, pencarian, posisi gulir, buat, ubah dan hapus template demo. Gunakan membuka pemilih sumber. Tema serta favorit dipulihkan.
 - [ ] **UI-07E · Uji lanjutan.** Terapkan ke video demo sampai editor, bandingkan hasil dengan pratinjau dan cek saat kembali. Uji ini belum dilakukan di HP.
-- [ ] **UI-08 · Profil dan Komunitas.** Pisahkan identitas lokal, level kreator, akun dan status langganan. Ringkas statistik sekunder. Bedakan profil sendiri dari halaman kreator lain. Tandai konten demo dan interaksi lokal agar pengguna tahu apa yang dipublikasikan.
+- [x] **UI-08 · Profil dan Komunitas.** Pisahkan identitas lokal, level kreator, akun dan status langganan. Ringkas statistik sekunder. Bedakan profil sendiri dari halaman kreator lain. Tandai konten demo dan interaksi lokal agar pengguna tahu apa yang dipublikasikan.
+- [x] **UI-08 · OPPO CPH2387.** APK arm64 tanpa Metro. Verifikasi kontrol Profil saya, level, akun, paket dan profil demo Nara Pagi. Pencarian @nara menampilkan dua template dan tetap aktif setelah kembali dari Lampu Kota. Hasil kosong dapat diatur ulang ke enam template Populer. TypeScript, 312 tes JavaScript dan 131 tes Kotlin lulus.
+- [ ] **UI-08 · Verifikasi tambahan.** Cek nama panjang, teks 130%, kedua tema dan mode tanpa akun.
 
 ### Pemeriksaan setiap tahap
 
