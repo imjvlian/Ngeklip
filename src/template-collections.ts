@@ -1,3 +1,4 @@
+import { projectPresets } from "./project-presets.ts";
 import { community } from "./community.ts";
 import { presets, type Preset } from "./presets.ts";
 
@@ -17,10 +18,13 @@ export function templateCollections(
   const downloads = community.filter((item) => downloadedIds.includes(item.id));
   const favorites = new Set(favoriteIds);
   return {
-    catalog: [...presets, ...downloads],
-    favorites: [...presets, ...community, ...personal].filter((item) =>
-      favorites.has(item.id),
-    ),
+    catalog: [...projectPresets, ...presets, ...downloads],
+    favorites: [
+      ...presets,
+      ...projectPresets,
+      ...community,
+      ...personal,
+    ].filter((item) => favorites.has(item.id)),
     downloads,
   };
 }

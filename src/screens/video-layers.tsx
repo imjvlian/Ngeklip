@@ -188,7 +188,7 @@ type AuxiliaryProps = ClockCallbacks & {
   muted: boolean;
 };
 
-function AuxiliaryVideo({
+export function AuxiliaryVideo({
   animatedCaptions,
   clip,
   sourceMs,
@@ -410,7 +410,7 @@ export function Pips({ doc, time, playing, beats }: PreviewProps) {
   );
 }
 
-async function readDuration(uri: string) {
+export async function readDuration(uri: string) {
   const source = playerSource(uri);
   if (!source) throw new GalleryError("Salinan video tidak ditemukan.");
   const player = createVideoPlayer(source);

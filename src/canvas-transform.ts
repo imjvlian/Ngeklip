@@ -9,7 +9,7 @@ import {
   type Pose,
   type Transform,
 } from "./video-layers.ts";
-import { wrapAngle } from "./caption-transform.ts";
+import { snapAxis, snapRotation, wrapAngle } from "./caption-transform.ts";
 
 export type Target = {
   group: "primary" | "clips" | "pip" | "images";
@@ -46,7 +46,7 @@ export function handlePose(
   if (Math.hypot(sx, sy) < 4) return pose;
   return {
     ...pose,
-    rotation: wrapAngle(
+    rotation: snapRotation(
       pose.rotation +
         (180 / Math.PI) * (Math.atan2(sy, sx) - Math.atan2(dy, dx)),
     ),
@@ -138,19 +138,22 @@ export function gesturePose(
     image ? 0.05 : 0.1,
     image ? 1 : 4,
   );
-  const angle = pinch ? b.angle - a.angle : 0;
+  const rotation =
+    pinch && a.angle !== b.angle
+      ? snapRotation(pose.rotation + ((b.angle - a.angle) * 180) / Math.PI)
+      : pose.rotation;
+  // Use the displayed angle when projecting an off-center pivot.
+  const angle = ((rotation - pose.rotation) * Math.PI) / 180;
   const dx = pose.x * width - a.x,
     dy = pose.y * height - a.y;
   const c = (Math.cos(angle) * scale) / pose.scale,
     s = (Math.sin(angle) * scale) / pose.scale;
   return {
     ...pose,
-    x: clamp((b.x + dx * c - dy * s) / width),
-    y: clamp((b.y + dx * s + dy * c) / height),
+    x: snapAxis((b.x + dx * c - dy * s) / width, width, 0),
+    y: snapAxis((b.y + dx * s + dy * c) / height, height, 0),
     scale,
-    rotation: pinch
-      ? wrapAngle(pose.rotation + (angle * 180) / Math.PI)
-      : pose.rotation,
+    rotation,
   };
 }
 

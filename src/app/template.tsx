@@ -1,3 +1,6 @@
+import { projectPresets } from "../project-presets";
+import { TemplateMediaPicker } from "../screens/template-media-picker";
+import { TemplatePreview } from "../screens/template-preview";
 import { projectSlots, slotSummary } from "../edit-template";
 import { ProjectCover } from "../screens/project-cover";
 import { personalKey } from "../database/templates";
@@ -59,7 +62,9 @@ export default function TemplateRoute() {
         </View>
       </SafeAreaView>
     );
-  const item = [...presets, ...community, ...items].find((p) => p.id === id);
+  const item = [...presets, ...projectPresets, ...community, ...items].find(
+    (p) => p.id === id,
+  );
   return item ? (
     <Detail
       key={item.id}
@@ -95,7 +100,8 @@ function Detail({
   const multi =
     !!need &&
     (need.videos > 1 || need.pip > 0 || need.images > 0 || need.tracks > 0);
-  const [pick, setPick] = useState(startWithSource && multi);
+  const [pick, setPick] = useState(false);
+  const [slots, setSlots] = useState(startWithSource && !!full);
   const [limit, setLimit] = useState(10);
   const [query, setQuery] = useState("");
   const {
@@ -106,6 +112,7 @@ function Detail({
   } = useProjects(pick ? limit : 0, query);
   const {
     open,
+    openPrepared,
     playDemo,
     importVideo,
     openDownload,
@@ -118,7 +125,7 @@ function Detail({
     closeSheet,
     url,
     setUrl,
-  } = useOpenEditor(item.style, item.edit, startWithSource && !multi);
+  } = useOpenEditor(item.style, item.edit, startWithSource && !full);
   useFocusEffect(
     useCallback(() => {
       if (!pick) return;
@@ -263,17 +270,30 @@ function Detail({
                 { alignItems: "center", backgroundColor: colors.card, gap: 12 },
               ]}
             >
-              <ClipCanvas doc={item.style} canvasHeight={previewHeight}>
-                <TemplateBackdrop item={item} />
-              </ClipCanvas>
-              <View
-                style={[s.row, { flexWrap: "wrap", justifyContent: "center" }]}
-              >
-                <Text style={s.hint}>
-                  9:16 · Teks di {item.style.position.toLowerCase()} · Ukuran{" "}
-                  {item.style.size}
-                </Text>
-              </View>
+              {full ? (
+                !slots &&
+                !editing &&
+                !sheet && (
+                  <TemplatePreview edit={full} canvasHeight={previewHeight} />
+                )
+              ) : (
+                <>
+                  <ClipCanvas doc={item.style} canvasHeight={previewHeight}>
+                    <TemplateBackdrop item={item} />
+                  </ClipCanvas>
+                  <View
+                    style={[
+                      s.row,
+                      { flexWrap: "wrap", justifyContent: "center" },
+                    ]}
+                  >
+                    <Text style={s.hint}>
+                      9:16 · Teks di {item.style.position.toLowerCase()} ·
+                      Ukuran {item.style.size}
+                    </Text>
+                  </View>
+                </>
+              )}
             </View>
             <View style={{ gap: 4 }}>
               <Text style={s.hint}>
@@ -291,17 +311,25 @@ function Detail({
               </Text>
               <Text style={s.section}>{item.title}</Text>
             </View>
+            {full && (
+              <Button
+                active
+                label="Pilih media per slot"
+                icon="layers-outline"
+                disabled={!!busy}
+                onPress={() => setSlots(true)}
+              />
+            )}
             {!multi && (
               <Button
                 label="Gunakan di video baru"
                 icon="add"
-                active
+                active={!full}
                 disabled={!!busy}
                 onPress={() => showSheet("create")}
               />
             )}
             <Button
-              active={multi}
               label={full ? "Pakai media dari proyek" : "Terapkan ke proyek"}
               icon="folder-open-outline"
               disabled={!!busy}
@@ -347,8 +375,8 @@ function Detail({
                   klip · {full.visual.pip.length} PiP ·{" "}
                   {full.visual.images.length} gambar{"\n"}Media yang dibutuhkan
                   · {slotSummary(full)}
-                  {"\n"}Pratinjau hanya menampilkan contoh teks. Hasilnya
-                  menjadi proyek baru.
+                  {"\n"}Ganti media untuk melihat susunan lapisan sebelum
+                  membuat proyek baru.
                 </>
               ) : (
                 <>
@@ -362,6 +390,17 @@ function Detail({
           </View>
         )}
       </ScrollView>
+      {slots && full && (
+        <TemplateMediaPicker
+          edit={full}
+          close={() => setSlots(false)}
+          ready={(doc) => {
+            if (!openPrepared(doc)) return false;
+            setSlots(false);
+            return true;
+          }}
+        />
+      )}
       {editing && owned && (
         <TemplateForm
           original={item}

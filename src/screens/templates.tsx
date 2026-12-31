@@ -1,3 +1,4 @@
+import { projectPresets } from "../project-presets";
 import { homeLayout } from "../home-layout";
 import { personalKey } from "../database/templates";
 import { useMyTemplates } from "./use-my-templates";
@@ -38,7 +39,9 @@ function readFavorites(): string[] {
       Storage.getItemSync("favorite-templates") ?? "[]",
     );
     if (!Array.isArray(saved)) return [];
-    const known = new Set([...presets, ...community].map((p) => p.id));
+    const known = new Set(
+      [...presets, ...projectPresets, ...community].map((p) => p.id),
+    );
     return [
       ...new Set(
         saved.filter(

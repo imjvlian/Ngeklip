@@ -143,6 +143,13 @@ export function useOpenEditor(
   }
   return {
     open,
+    openPrepared: (downloaded: ProjectDocument) => {
+      if (!navigation.isFocused() || editorSession.getState().current)
+        return false;
+      editorSession.setState({ current: { uri: downloaded.uri, downloaded } });
+      router.push("/editor");
+      return true;
+    },
     playDemo,
     importVideo: () => importVideo(),
     importAI: () => importVideo(true),

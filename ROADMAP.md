@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · UI-08 sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek 24I-A hingga E sudah diterapkan. Berikutnya pemilih media per sumber di 24I-F. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · 24I-F sampai H sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -580,9 +580,11 @@ Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digun
 - [x] 24I-C · Simpan transformasi, crop, warna, keyframe, lintasan kamera, PiP, facecam, masker, blend dan gambar. Lintasan lama dipakai tanpa melacak ulang subjek.
 - [x] 24I-D · Pertahankan animasi, waktu teks, efek dan gaya subtitle tanpa transkrip. Teks manual selain contoh perlu persetujuan.
 - [x] 24I-E · Simpan campuran audio, trim, volume, fade, efek per trek dan ducking. Terapkan template sebagai proyek baru dari satu video atau dari media proyek lain secara berurutan.
-- [ ] 24I-F · Pilih dan ganti media per sumber, periksa kecocokan durasi dan tampilkan lapisan yang perlu disesuaikan sebelum membuat proyek.
-- [ ] 24I-G · Tampilkan pratinjau bergerak multilapis dan audit gaya tiap alat editor.
-- [ ] 24I-H · Uji simpan → terapkan → ekspor pada proyek demo multilapis dan gaming dua lapisan di HP. Bandingkan posisi, waktu dan suara.
+- [x] 24I-F · Pilih dan ganti media per sumber, periksa kecocokan durasi dan tampilkan lapisan yang perlu disesuaikan sebelum membuat proyek.
+- [x] 24I-G · Pratinjau bergerak tanpa suara dengan Senja dan logo contoh atau media pilihan. Gunakan komponen editor untuk warna, gerak kamera, efek, transisi, PiP, gambar dan teks. Subtitle memerlukan transkrip baru.
+- [x] 24I-H · OPPO CPH2387, APK arm64 tanpa Metro. Simpan dan terapkan ulang Senja Bergerak, cek Gaming Facecam dengan PiP tertaut, ekspor dua MP4 berdurasi 4 detik, verifikasi 1080 × 1920 dan posisi lapisan. Senja tanpa audio, kedua trek AAC hening. TypeScript, 327 tes JavaScript dan 131 tes Kotlin lulus.
+- [x] Panduan gestur · Garis tengah, sudut dan skala saat manipulasi saja, rotasi ke kelipatan 45°. Di OPPO, cek saat menggeser teks dan memutar PiP serta setelah dilepas.
+- [ ] Verifikasi tambahan · Audit setiap gaya dengan media pengganti nyata, campuran bersuara dan video dengan kecepatan variabel. Periksa penjadwalan frame karena sumber Senja 24 fps menghasilkan rata-rata 23,25 fps pada pilihan 30 fps.
 
 ## Tahap 25 · Ngeklip Library dan persiapan beta
 

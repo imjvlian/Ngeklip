@@ -13,14 +13,22 @@ import { Button, useAppearance } from "./ui";
 
 const PictureView = memo(function PictureView({
   p,
+  sample,
   cell,
   frame,
 }: {
   p: Picture;
+  sample?: boolean;
   cell: number;
   frame?: LayerFrame;
 }) {
-  const source = useMemo(() => ({ uri: imageFile(p.uri).uri }), [p.uri]);
+  const source = useMemo(
+    () =>
+      sample
+        ? require("../../assets/icons/ic_launcher_foreground.png")
+        : { uri: imageFile(p.uri).uri },
+    [p.uri, sample],
+  );
   const cols = p.sprite?.cols ?? 1;
   const rows = Math.ceil((p.sprite?.count ?? 1) / cols);
   return (
@@ -58,6 +66,7 @@ const PictureView = memo(function PictureView({
 });
 
 export function Pictures({
+  sample,
   beats,
   doc,
   time,
@@ -65,12 +74,14 @@ export function Pictures({
   doc: ProjectDocument;
   time: number;
   beats: number[];
+  sample?: boolean;
 }) {
   return (
     <>
       {doc.images?.map((p, i) =>
         time >= p.start && time < p.end ? (
           <PictureView
+            sample={sample}
             key={p.uri + i}
             p={p}
             cell={p.sprite ? frameIndex(p.sprite, time - p.start) : 0}

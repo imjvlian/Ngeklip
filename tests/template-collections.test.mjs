@@ -1,3 +1,4 @@
+import { projectPresets, previewProject } from "../src/project-presets.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { community } from "../src/community.ts";
@@ -12,7 +13,7 @@ test("catalog contains built-ins and downloaded items, favorites include persona
     [favorite.id, mine.id, mine.id, "mine-9", presets[0].id],
     [mine],
   );
-  assert.deepEqual(result.catalog, [...presets, downloaded]);
+  assert.deepEqual(result.catalog, [...projectPresets, ...presets, downloaded]);
   assert.deepEqual(result.downloads, [downloaded]);
   assert.deepEqual(result.favorites, [presets[0], favorite, mine]);
   assert.deepEqual(
@@ -30,7 +31,17 @@ test("removing a favorite or download updates counts without modifying the selec
   const removed = templateCollections([], [], []);
   assert.deepEqual(removed.downloads, []);
   assert.deepEqual(removed.favorites, []);
-  assert.deepEqual(removed.catalog, presets);
+  assert.deepEqual(removed.catalog, [...projectPresets, ...presets]);
   assert.deepEqual(first.favorites, [community[0]]);
   assert.deepEqual(first.downloads, [community[0]]);
+});
+
+test("sample templates replay the saved motion and linked gaming camera", () => {
+  const [motion, gaming] = projectPresets.map((p) =>
+    previewProject(JSON.parse(JSON.stringify(p.edit))),
+  );
+  assert.equal(motion.layers.length, 2);
+  assert.equal(motion.transform.end.scale, 1.22);
+  assert.equal(gaming.pip[0].uri, gaming.uri);
+  assert.ok(gaming.pip[0].facecam);
 });

@@ -208,6 +208,42 @@ export function CanvasTools({
                   onResponderTerminate={cancel}
                 />
               )}
+              {!crop && drag?.id === id && (
+                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  {pose.x === 0.5 && (
+                    <View
+                      style={[
+                        styles.axis,
+                        { left: "50%", height: "100%", width: 1 },
+                      ]}
+                    />
+                  )}
+                  {pose.y === 0.5 && (
+                    <View
+                      style={[
+                        styles.axis,
+                        { top: "50%", width: "100%", height: 1 },
+                      ]}
+                    />
+                  )}
+                  <View
+                    style={[
+                      styles.axis,
+                      {
+                        left: pose.x * width - 46,
+                        top: pose.y * height,
+                        width: 92,
+                        height: 1,
+                        transform: [{ rotate: pose.rotation + "deg" }],
+                      },
+                    ]}
+                  />
+                  <Text style={styles.readout}>
+                    {Math.round(pose.rotation)}° ·{" "}
+                    {Math.round(pose.scale * 100)}%
+                  </Text>
+                </View>
+              )}
               <View style={styles.actions}>
                 {crop && (
                   <Pressable
@@ -241,6 +277,18 @@ export function CanvasTools({
   );
 }
 const styles = StyleSheet.create({
+  axis: { position: "absolute", backgroundColor: "#FF76B5" },
+  readout: {
+    alignSelf: "center",
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: "#130D20DE",
+    color: "#fff",
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
   handle: {
     position: "absolute",
     width: 24,

@@ -1,3 +1,4 @@
+import { snapRotation } from "../src/caption-transform.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { snapAxis, fitScale, wrapAngle } from "../src/caption-transform.ts";
@@ -16,4 +17,14 @@ test("two-finger transforms stay in the supported scale and rotation ranges", ()
   assert.equal(wrapAngle(181), -179);
   assert.equal(wrapAngle(-181), 179);
   assert.equal(wrapAngle(719), 0);
+});
+
+test("rotation guides snap within two degrees and leave intermediate angles editable", () => {
+  for (const angle of [-135, -90, -45, 0, 45, 90, 135]) {
+    assert.equal(snapRotation(angle - 2), angle);
+    assert.equal(snapRotation(angle + 2), angle);
+    assert.equal(snapRotation(angle + 3), angle + 3);
+  }
+  assert.equal(snapRotation(179), -180);
+  assert.equal(snapRotation(-181), -180);
 });

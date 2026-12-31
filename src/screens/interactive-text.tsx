@@ -4,10 +4,11 @@ import { CropHandles } from "./crop-handles";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
+  useAnimatedReaction,
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { fitScale, snapAxis, wrapAngle } from "../caption-transform";
+import { fitScale, snapAxis, snapRotation } from "../caption-transform";
 import type { CaptionProps } from "./clip-canvas";
 import { CropWindow } from "./crop-window";
 export function InteractiveText({
@@ -45,7 +46,24 @@ export function InteractiveText({
       preview(undefined);
     }
   }, [selected]);
-  const dragging = useSharedValue(false);
+  const [readout, setReadout] = useState("");
+  useAnimatedReaction(
+    () =>
+      active.value > 0
+        ? Math.round(angle.value) + "° · " + Math.round(scale.value * 100) + "%"
+        : "",
+    (next, prev) => {
+      if (next !== prev) scheduleOnRN(setReadout, next);
+    },
+  );
+  const axis = useAnimatedStyle(() => ({
+    opacity: active.value > 0 ? 1 : 0,
+    transform: [
+      { translateX: (x.value - 0.5) * width },
+      { translateY: (y.value - 0.5) * height },
+      { rotate: angle.value + "deg" },
+    ],
+  }));
   useEffect(() => {
     x.value = initialX;
     y.value = initialY;
@@ -101,7 +119,7 @@ export function InteractiveText({
     .onStart(() => {
       "worklet";
       start();
-      dragging.value = true;
+
       panOrigin.value = { x: x.value, y: y.value };
     })
     .onUpdate((event) => {
@@ -114,7 +132,7 @@ export function InteractiveText({
     })
     .onEnd((_, success) => {
       "worklet";
-      dragging.value = false;
+
       finish(success);
     });
   const pinch = Gesture.Pinch()
@@ -143,7 +161,7 @@ export function InteractiveText({
     })
     .onUpdate((event) => {
       "worklet";
-      angle.value = wrapAngle(
+      angle.value = snapRotation(
         rotationOrigin.value + (event.rotation * 180) / Math.PI,
       );
     })
@@ -175,10 +193,10 @@ export function InteractiveText({
     ],
   }));
   const vertical = useAnimatedStyle(() => ({
-    opacity: dragging.value && x.value === 0.5 ? 1 : 0,
+    opacity: active.value > 0 && x.value === 0.5 ? 1 : 0,
   }));
   const horizontal = useAnimatedStyle(() => ({
-    opacity: dragging.value && y.value === 0.5 ? 1 : 0,
+    opacity: active.value > 0 && y.value === 0.5 ? 1 : 0,
   }));
   const typography = {
     fontSize: doc.size * ratio,
@@ -344,6 +362,28 @@ export function InteractiveText({
     >
       {change && (
         <>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.guide, { width: 92, height: 1 }, axis]}
+          />
+          {!!readout && (
+            <Text
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 10,
+                backgroundColor: "#130D20DE",
+                color: "white",
+                fontWeight: "700",
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 12,
+                zIndex: 8,
+              }}
+            >
+              {readout}
+            </Text>
+          )}
           <Animated.View
             pointerEvents="none"
             style={[styles.guide, { height: "100%", width: 1 }, vertical]}
