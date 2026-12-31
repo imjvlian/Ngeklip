@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · 24I-F sampai H sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · 24J sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek mendukung penggantian media dan pratinjau bergerak. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -310,7 +310,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 ### Optimasi setelah fitur editor lebih lengkap
 
-- [ ] Periksa jarak antarframe pada sambungan dan akhir potongan. Pada demo 24 fps, satu frame bertahan 167 ms di sambungan. Uji juga sumber dengan frame rate variabel dan build rilis.
+- [ ] Ulangi pengukuran 24J di sambungan antarklip dan pada sumber dengan laju bingkai variabel. Akhir potongan tunggal sudah diverifikasi.
 - [ ] Ukur penggunaan RAM dan kelancaran editor pada perangkat 4 GB dengan beberapa lapisan aktif, lalu optimalkan berdasarkan hasil pengukuran.
 - [ ] Uji sinkronisasi audio asli pada video panjang setelah perubahan kecepatan dan pergantian klip.
 
@@ -584,7 +584,15 @@ Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digun
 - [x] 24I-G · Pratinjau bergerak tanpa suara dengan Senja dan logo contoh atau media pilihan. Gunakan komponen editor untuk warna, gerak kamera, efek, transisi, PiP, gambar dan teks. Subtitle memerlukan transkrip baru.
 - [x] 24I-H · OPPO CPH2387, APK arm64 tanpa Metro. Simpan dan terapkan ulang Senja Bergerak, cek Gaming Facecam dengan PiP tertaut, ekspor dua MP4 berdurasi 4 detik, verifikasi 1080 × 1920 dan posisi lapisan. Senja tanpa audio, kedua trek AAC hening. TypeScript, 327 tes JavaScript dan 131 tes Kotlin lulus.
 - [x] Panduan gestur · Garis tengah, sudut dan skala saat manipulasi saja, rotasi ke kelipatan 45°. Di OPPO, cek saat menggeser teks dan memutar PiP serta setelah dilepas.
-- [ ] Verifikasi tambahan · Audit setiap gaya dengan media pengganti nyata, campuran bersuara dan video dengan kecepatan variabel. Periksa penjadwalan frame karena sumber Senja 24 fps menghasilkan rata-rata 23,25 fps pada pilihan 30 fps.
+- [ ] Verifikasi tambahan · Audit setiap gaya dengan media pengganti nyata, campuran bersuara dan video dengan kecepatan variabel.
+
+### 24J · Ketepatan frame dan sinkronisasi audio
+
+- [x] Pertahankan B-frame sebelum batas potong dengan membaca frame acuan yang diperlukan decoder. Batasi pembacaan tambahan hingga 16 referensi dan kurang dari satu detik sesudah batas. Waktu audio tetap mengikuti potongan asli.
+- [x] OPPO CPH2387, APK rilis arm64 tanpa Metro, Senja Bergerak 1080p selama 4 detik dengan batas 30 fps. Video Senja 24 fps kini menghasilkan 96 frame, sebelumnya 93. Lama tampilan frame terakhir turun dari 166,67 ms ke 41,67 ms.
+- [x] OPPO yang sama, video sintetis 60 fps menghasilkan 120 frame pada 30 fps selama 4 detik. Selisih audio terhadap gambar sekitar +0,04 ms pada empat penanda dalam MP4. Pengukuran ini tidak mencakup latensi layar atau speaker.
+- [x] TypeScript, 327 tes JavaScript dan 134 tes Kotlin lulus. Skrip pengukuran menolak MP4 Senja lama dan menerima kedua ekspor baru.
+- [ ] Uji perangkat tambahan dengan klip panjang, beberapa sambungan, laju bingkai variabel dan perubahan kecepatan.
 
 ## Tahap 25 · Ngeklip Library dan persiapan beta
 

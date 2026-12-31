@@ -307,7 +307,7 @@ Pengambilan manual dan analisis AI aktif di kedua varian Android. Pengguna mengo
 
 Jalankan `npm run android` untuk memasang build pengembangan yang memuat Kotlin Media3. Untuk menyambungkan ulang build yang sudah terpasang, gunakan `npx expo start --dev-client`. Expo Go dapat dipakai untuk mengedit, tetapi tidak menyertakan modul ekspor Ngeklip.
 
-Buka **Editor → Ekspor**, pilih 720p atau 1080p, batas 24/30/60 fps dan bitrate otomatis atau 4/8/12 Mbps. Ketuk **Simpan ke galeri** untuk mulai. Ekspor bisa berjalan di latar belakang. Izinkan notifikasi untuk memantau progres atau membatalkan ekspor. Perangkat menentukan konfigurasi encoder yang tersedia. FPS sumber yang lebih rendah tidak dinaikkan secara sintetis. Mulai dengan 720p pada HP kelas menengah. Di Android 10 atau lebih baru, hasil disimpan di **Movies/Ngeklip**. Ekspor tautan langsung dapat memakai data hingga sebesar video sumber.
+Buka **Editor → Ekspor**, pilih 720p atau 1080p, batas 24/30/60 fps dan bitrate otomatis atau 4/8/12 Mbps. Ketuk **Simpan ke galeri** untuk mulai. Ekspor bisa berjalan di latar belakang. Izinkan notifikasi untuk memantau progres atau membatalkan ekspor. Perangkat menentukan konfigurasi encoder yang tersedia. FPS sumber yang lebih rendah tidak dinaikkan secara sintetis. Misalnya, potongan 4 detik dari Senja 24 fps dengan batas 30 fps menghasilkan 96 frame. Mulai dengan 720p pada HP kelas menengah. Di Android 10 atau lebih baru, hasil disimpan di **Movies/Ngeklip**. Ekspor tautan langsung dapat memakai data hingga sebesar video sumber.
 
 Selama ekspor, Ngeklip menyimpan satu permintaan render di penyimpanan privat aplikasi. Jika proses Android terhenti, buka Beranda untuk memilih **Ekspor ulang** dari awal atau **Abaikan**. Sumber asli harus masih tersedia. Permintaan dihapus setelah ekspor selesai, dibatalkan, gagal atau diabaikan.
 
@@ -421,3 +421,20 @@ Karaoke dan Sorot kata memakai waktu per kata saat teks cocok dengan transkrip. 
 - `npx expo export --platform android` memeriksa bundel JS dan aset.
 - `npm run android` membuat dan memasang build pengembangan dengan Android SDK dan JDK 17. Modul Kotlin memeriksa sumber MP4 di build ini. Expo Go menggunakan expo/fetch.
 - UI memakai poster statis, daftar proyek bertahap, dan satu pemutar untuk satu klip. Target buffer awal 16 MiB atau 12 detik untuk pratinjau perlu diuji pada HP kelas menengah. Saat video diputar, editor memakai kembali blok timeline, thumbnail dan kontrol yang belum berubah. Lapisan bergerak tetap mengikuti waktu pemutaran. Ekspor Android menetapkan waktu akhir trek video dari durasi hasil potongan. Ukur penggunaan RAM, frame yang terlewat, latensi seek dan sinkronisasi audio pada build rilis, termasuk ketika beberapa layer aktif. Kualitas ekspor ditentukan terpisah.
+
+## Uji ketepatan ekspor 24J
+
+Gunakan FFmpeg di PATH atau isi variabel lingkungan `FFMPEG` dengan lokasi programnya. Buat video sintetis berisi kilatan dan klik berkala.
+
+```sh
+node scripts/export-timing.mjs generate Ngeklip24JPulse.mp4
+```
+
+Gunakan template **Senja Bergerak** dua kali dengan **Demo Senja** dan video sintetis tadi. Ekspor masing-masing 4 detik pada 1080p dengan batas 30 fps. Salin kedua hasil ke komputer dan sesuaikan nama berkas pada perintah berikut.
+
+```sh
+node scripts/export-timing.mjs senja hasil-senja.mp4
+node scripts/export-timing.mjs pulse hasil-pulse.mp4
+```
+
+Pemeriksaan menghitung frame, memeriksa waktu tampil tiap frame dan membandingkan empat klik dengan kilatan. Batas selisih yang diterima adalah satu frame keluaran. Pengukuran dilakukan pada isi MP4.

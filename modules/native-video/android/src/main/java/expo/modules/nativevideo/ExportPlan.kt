@@ -129,7 +129,7 @@ internal class ExportPlan(json: JSONObject) {
       .setStartPositionMs(range.start)
       .setEndPositionMs(range.end)
       .build()
-    return MediaItem.Builder().setUri(uri).setClippingConfiguration(clip).build()
+    return MediaItem.Builder().setMediaId(VIDEO_CUT).setUri(uri).setClippingConfiguration(clip).build()
   }
 
   private fun framing(fit: String, motion: VideoMotion): MutableList<Effect> {
@@ -239,6 +239,7 @@ internal class ExportPlan(json: JSONObject) {
       )
     }
     return Transformer.Builder(context)
+      .setAssetLoaderFactory(clipAssets(context))
       .apply {
         if (parts.any { it.color != null } || overlays.any { it.color != null || it.style.active }) {
           setVideoFrameProcessorFactory(DefaultVideoFrameProcessor.Factory.Builder()
