@@ -1,8 +1,19 @@
 # Roadmap Ngeklip
 
-**Agenda UI sebelum beta · Aplikasi di luar editor.** Mulai dari Beranda agar pengguna baru bisa membuat proyek dan pengguna lama bisa melanjutkan pekerjaan tanpa banyak menggulir.
+**Status per 1 Januari 2027 · UI-06 sudah terpasang di OPPO CPH2387.** Pengembangan tampilan berikutnya masuk UI-07, Template dan Template Saya. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
+
+## Ringkasan menuju beta
+
+| Area | Sudah tersedia | Pekerjaan berikutnya |
+| --- | --- | --- |
+| UI-01–03 | Beranda, Proyek, panduan dan akun | Uji layar kecil, teks besar, proyek bermasalah dan mode tanpa login |
+| UI-04–06 | Pemilih sumber, impor bertahap dan halaman Pengaturan terpisah | Uji alur impor dan pengaturan di HP dalam kedua tema |
+| UI-07–08 | Katalog template, profil dan komunitas demo | Rapikan Template dan Template Saya, lalu Profil dan Komunitas |
+| AI dan akun | Kunci akun terenkripsi dan modul YouTube berfungsi di HP kedua | Uji Auto Free hingga hasil di Android 16, transfer dua HP dan akurasi kata Whisper Large lokal |
+| Pustaka dan beta | Fondasi katalog dan 192 kandidat efek suara | Kurasi dan periksa lisensi, terbitkan paket beta, uji editor di HP kelas menengah, lalu buka tes tertutup |
+| Monetisasi | Tautan Trakteer, halaman informasi Nova dan preferensi promo | Implementasikan iklan setelah ekspor, Nova bebas iklan dan pengiriman promo dengan persetujuan |
 
 ## Agenda perbaikan UI aplikasi
 
@@ -34,19 +45,27 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] **UI-04 · Pilih sumber.** Selaraskan nama dan ikon Galeri, Tautan, YouTube dan Klip AI di Beranda dan Proyek Baru. Jelaskan kapan harus memilih tautan MP4 atau YouTube. Saat tautan gagal, tampilkan penyebab di dekat isian dan pertahankan URL agar bisa diperbaiki.
 - [x] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
 - [x] **UI-05A · Impor bertahap.** Uji kegagalan jaringan, penyimpanan dan pembatalan setelah proyek pertama tersimpan. Lanjutkan hanya pilihan yang tersisa.
+- [x] **UI-04/05 · Instalasi.** APK tanpa Metro dari commit `aa72627` berhasil dipasang di OPPO CPH2387 sebelum pembaruan UI-06.
 - [ ] **UI-05B · Uji perangkat.** Periksa empat pintasan, koreksi URL, progres analisis, pratinjau dan navigasi ke Proyek pada tema gelap dan terang.
 - [x] **UI-06 · Pengaturan.** Tampilkan daftar menu berkelompok dengan ikon, judul, ringkasan nilai aktif dan chevron. Setiap menu membuka halaman tersendiri dengan tombol kembali. Hindari dropdown bertumpuk di halaman utama.
   - [x] **Akun.** Profil saya, Akun dan keamanan, Langganan Nova.
   - [x] **Preferensi.** Tampilan, Pratinjau video, Preferensi ekspor, Penyimpanan dan Notifikasi.
   - [x] **Notifikasi.** Sediakan sakelar **Promo dan penawaran** yang awalnya nonaktif. Minta izin sistem jika diperlukan saat pengguna memilih untuk mengaktifkannya. Jika izin ditolak, tampilkan status dan tautan ke pengaturan Android. Mematikan promo tetap mempertahankan notifikasi progres ekspor.
   - [x] **AI.** Pisahkan Penyedia AI, Model AI dan Transfer API key. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas.
-  - [ ] **Uji perangkat UI-06.** Periksa izin notifikasi ditolak, progres ekspor saat promo mati, navigasi kembali, perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
+  - [x] **UI-06 · Build dan instalasi.** Commit `a7f9512` lulus pemeriksaan TypeScript, 309 tes JavaScript dan 131 tes Kotlin. APK arm64 tanpa Metro terpasang sebagai pembaruan di OPPO CPH2387. APK UI-04/05 disimpan sebagai cadangan.
+  - [ ] **UI-06 · Navigasi.** Buka tiap kategori, uji tombol Kembali Android dan pastikan ringkasan berubah setelah mengganti tema atau preferensi ekspor.
+  - [ ] **UI-06 · Notifikasi.** Uji penolakan izin, tautan ke pengaturan Android dan progres ekspor saat promo mati.
+  - [ ] **UI-06 · AI.** Uji koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
   - [x] **Lainnya.** Privasi dan penggunaan, Bantuan, Tentang Ngeklip.
   - [x] Tambahkan tombol **Dukung lewat Trakteer** di Pengaturan menuju [@devbyjvlian](https://trakteer.id/devbyjvlian). Pertahankan sebagai tautan langsung di kelompok Lainnya saat desain baru diterapkan. Dukungan bersifat sukarela dan terpisah dari Nova.
 
 ### Prioritas 3 · Koleksi dan identitas
 
-- [ ] **UI-07 · Template dan Template Saya.** Bedakan katalog, favorit dan milik sendiri. Samakan kartu dan halaman detail. Pastikan Buat template mudah ditemukan, tindakan Gunakan dan Ubah tidak tertukar, serta pencarian dan posisi gulir bertahan setelah kembali.
+- [ ] **UI-07A · Koleksi.** Bedakan katalog, favorit dan Template Saya. Sediakan tindakan yang sesuai saat koleksi kosong.
+- [ ] **UI-07B · Kartu dan detail.** Samakan pratinjau, judul dan penanda favorit pada daftar dan halaman detail di kedua tema.
+- [ ] **UI-07C · Tindakan.** Tampilkan Buat template di Template Saya. Bedakan Gunakan untuk memulai proyek dari Ubah untuk menyunting template milik sendiri.
+- [ ] **UI-07D · Navigasi.** Pertahankan koleksi aktif, pencarian dan posisi gulir saat kembali dari halaman detail.
+- [ ] **UI-07E · Uji perangkat.** Dengan data demo, cek koleksi kosong dan berisi, favorit, pembuatan dan penggunaan template pada tema terang dan gelap.
 - [ ] **UI-08 · Profil dan Komunitas.** Pisahkan identitas lokal, level kreator, akun dan status langganan. Ringkas statistik sekunder. Bedakan profil sendiri dari halaman kreator lain. Tandai konten demo dan interaksi lokal agar pengguna tahu apa yang dipublikasikan.
 
 ### Pemeriksaan setiap tahap
