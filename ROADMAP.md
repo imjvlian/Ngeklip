@@ -20,7 +20,12 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 - [ ] **UI-04 · Pilih sumber.** Selaraskan nama dan ikon Galeri, Tautan, YouTube dan Klip AI di Beranda dan Proyek Baru. Jelaskan kapan harus memilih tautan MP4 atau YouTube. Saat tautan gagal, tampilkan penyebab di dekat isian dan pertahankan URL agar bisa diperbaiki.
 - [ ] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
-- [ ] **UI-06 · Pengaturan dan penyedia AI.** Ringkas delapan bagian menjadi kelompok dengan nilai aktif yang terlihat sebelum dibuka. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas. Uji perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
+- [ ] **UI-06 · Pengaturan.** Tampilkan daftar menu berkelompok dengan ikon, judul, ringkasan nilai aktif dan chevron. Setiap menu membuka halaman tersendiri dengan tombol kembali. Hindari dropdown bertumpuk di halaman utama.
+  - [ ] **Akun.** Profil saya, Akun dan keamanan, Langganan Nova.
+  - [ ] **Preferensi.** Tampilan, Pratinjau video, Preferensi ekspor, Penyimpanan dan Notifikasi.
+  - [ ] **Notifikasi.** Sediakan sakelar **Promo dan penawaran** yang awalnya nonaktif. Minta izin sistem jika diperlukan saat pengguna memilih untuk mengaktifkannya. Jika izin ditolak, tampilkan status dan tautan ke pengaturan Android. Mematikan promo tetap mempertahankan notifikasi progres ekspor.
+  - [ ] **AI.** Pisahkan Penyedia AI, Model AI dan Transfer API key. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas. Uji perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
+  - [ ] **Lainnya.** Privasi dan penggunaan, Bantuan, Tentang Ngeklip.
 
 ### Prioritas 3 · Koleksi dan identitas
 
@@ -378,6 +383,9 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [ ] Sediakan penghapusan akun dan data komunitas. Pastikan video pengguna tidak otomatis diunggah.
 
 ## Fase 6 · Monetisasi dan rilis
+
+- [ ] **Push promo · Setelah UI-06.** Siapkan kanal Android khusus promo dan pengiriman hanya ke perangkat yang menyetujui. Hentikan pengiriman saat pengguna menonaktifkan promo. Batasi frekuensi, cegah duplikasi dan arahkan ketukan ke halaman penawaran yang masih berlaku.
+- [ ] Uji dengan perangkat internal sebelum peluncuran. Periksa izin ditolak, berhenti berlangganan, promo kedaluwarsa dan progres ekspor saat promo dinonaktifkan.
 
 - [x] Catat [keputusan monetisasi, identitas Nova dan opsi harga](docs/MONETISASI.md). Harga dan fitur eksklusif masih berupa usulan.
 - [ ] Sediakan kesempatan iklan setelah ekspor Clipper berhasil sesuai batas jaringan. Pertahankan render lokal tanpa batas dan tanpa watermark. Uji kegagalan iklan, mode offline, ekspor batch dan latar belakang.
