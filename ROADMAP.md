@@ -332,6 +332,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 ### Tahap 20C · Transkripsi otomatis
 
 - [x] Jadikan Whisper Large V3 Q5 pilihan lokal bawaan. Sediakan Small dan Tiny, progres unduhan yang dapat dilanjutkan, verifikasi model dan pratinjau sebelum mengganti transkrip.
+- [ ] Tinjau akurasi kata Whisper Large lokal. Pengguna melaporkan beberapa kata hasil transkripsi masih berbeda dari ucapan asli. Bandingkan hasil dengan transkrip acuan dari klip yang sama.
 - [ ] Bandingkan ketepatan kata bahasa Indonesia dengan acuan manual dan ukur penggunaan RAM Large V3 pada HP kelas menengah.
 
 - [x] Tambahkan mode lokal Whisper Tiny dan pilihan bahasa Indonesia atau deteksi otomatis.
@@ -466,7 +467,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] Cegah analisis sebelum pemulihan kunci selesai, lewati entri katalog yang rusak dan jelaskan kegagalan tiap penyedia saat pemeriksaan Auto Free.
 - [x] Tambahkan Cek caption tanpa AI, hentikan pengambilan saat trek valid ditemukan dan bedakan kegagalan Android dari batas YouTube. Uji lokal wZ2rybeozdg dengan parser Kotlin dan analisis simulasi mencapai tahap 4 dengan 2.660 baris.
 - [x] Tambahkan pemulihan lokal pustaka Python dan FFmpeg dari APK dan kode YT01–YT07. Ekstraksi kedua arsip APK lulus uji lokal.
-- [ ] Tes manual HP kedua Android 16 dengan Cek caption tanpa AI. Periksa kode YT jika gagal.
+- [x] Pengguna mengonfirmasi modul YouTube sudah berfungsi di HP kedua dengan Android 16.
 - [ ] Tes manual HP kedua tanpa ADB dan Metro. Periksa status kunci akun dan jalankan ulang analisis YouTube lewat Auto Free. Catat tahap terakhir dan pesan jika gagal.
 - [x] Gunakan skema JSON jika didukung OpenRouter, pulihkan baris valid, bedakan batas keluaran, format jawaban dan nomor baris. Sediakan kandidat lokal saat respons gagal sesudah transkrip tersedia.
 - [x] Uji lewat UI OPPO CPH2387 dengan 2.660 caption. Particle 1 Free menyelesaikan lima bagian dalam 121,234 detik waktu permintaan AI dan menghasilkan 14 rekomendasi dengan waktu valid. Perpindahan penyedia diuji lewat simulasi.
