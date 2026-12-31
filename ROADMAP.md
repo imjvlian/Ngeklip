@@ -23,10 +23,14 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] **UI-02C · Tindakan.** Beri identitas proyek di menu, pisahkan Hapus dari Ubah nama dan Duplikasi, pertahankan konfirmasi sebelum menghapus.
 - [x] **UI-02D · OPPO CPH2387.** Uji APK tanpa Metro. Daftar → kisi → daftar, filter di atas 60 detik → semua durasi, pencarian kosong → bersihkan → daftar muncul kembali. Tidak ada proyek dibuka atau diubah.
 - [ ] **UI-02D · Verifikasi tambahan.** Periksa proyek dengan nama panjang, sumber hilang, keyboard saat mengganti nama dan posisi gulir setelah kembali dari editor menggunakan data uji.
-- [ ] **UI-03 · Onboarding dan akun.** Pertahankan panduan satu layar. Arahkan Masuk atau daftar langsung ke formulir yang terlihat saat keyboard terbuka. Bedakan status lokal, menunggu konfirmasi email dan sudah masuk. Pastikan pengguna bisa melewati login, membuka ulang panduan serta kembali ke tujuan sebelumnya.
+- [x] **UI-03A · Panduan.** Panduan satu layar dan akses lokal. Masuk atau daftar langsung membuka layar akun dari panduan awal, Profil dan menu transfer.
+- [x] **UI-03B · Formulir.** Tab Masuk dan Daftar, tombol tampilkan kata sandi, validasi lokal, langkah konfirmasi email dan pesan kesalahan tanpa respons mentah.
+- [x] **UI-03C · Profil dan akun.** Pisahkan profil perangkat dari sesi Supabase. Sediakan Kelola akun, pembatalan transfer, konfirmasi keluar lokal dan informasi penyimpanan kunci.
 
 ### Prioritas 2 · Impor, AI dan pengaturan
 
+- [x] **UI-03D · OPPO CPH2387.** APK tanpa Metro mempertahankan sesi. Kelola akun, kartu transfer, panduan dari Pengaturan dan navigasi kembali lulus.
+- [ ] **UI-03E · Mode lokal.** Cek keyboard dan formulir dari panduan pada perangkat tanpa sesi.
 - [ ] **UI-04 · Pilih sumber.** Selaraskan nama dan ikon Galeri, Tautan, YouTube dan Klip AI di Beranda dan Proyek Baru. Jelaskan kapan harus memilih tautan MP4 atau YouTube. Saat tautan gagal, tampilkan penyebab di dekat isian dan pertahankan URL agar bisa diperbaiki.
 - [ ] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
 - [ ] **UI-06 · Pengaturan.** Tampilkan daftar menu berkelompok dengan ikon, judul, ringkasan nilai aktif dan chevron. Setiap menu membuka halaman tersendiri dengan tombol kembali. Hindari dropdown bertumpuk di halaman utama.

@@ -6,7 +6,7 @@ Prototipe studio klip Android dengan Expo SDK 58, React Native, TypeScript dan K
 
 ## Navigasi utama
 
-Saat pertama membuka Beranda setelah pembaruan, pilih **Mulai Ngeklip** untuk langsung mengedit atau **Masuk atau daftar** untuk membuka Profil. Panduan tersedia kembali di **Pengaturan → Tentang Ngeklip → Lihat panduan awal**.
+Saat pertama membuka Beranda setelah pembaruan, pilih **Mulai Ngeklip** untuk langsung mengedit atau **Masuk atau daftar** untuk langsung membuka formulir akun. Panduan tersedia kembali di **Pengaturan → Tentang Ngeklip → Lihat panduan awal**.
 
 Gunakan **Proyek Baru** atau pilih pintasan **Galeri**, **Tautan**, **YouTube** atau **Klip AI**. Geser daftar proyek terbaru untuk melihat hingga tiga proyek beserta durasi dan waktu edit. Ketuk **Lanjut edit** untuk membuka kembali proyek. Jika daftar kosong, coba video demo Senja. Geser **Template pilihan** untuk melihat enam gaya bawaan dan ketuk hati untuk menyimpan favorit.
 
@@ -52,10 +52,12 @@ Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perint
 
 ### Akun dan transfer kunci antar-HP
 
-1. Buka **Profil → Buat akun**, konfirmasi email lalu masuk di kedua HP pribadi. Jika halaman tujuan setelah konfirmasi tidak terbuka, kembali ke aplikasi dan coba masuk.
+Panduan awal dan tombol **Masuk untuk transfer kunci** juga membuka formulir akun secara langsung. Pilih **Lanjut tanpa akun** untuk kembali ke layar asal. Nama dan bio profil perangkat tetap bisa diedit tanpa akun.
+
+1. Pilih **Profil → Masuk atau daftar → Daftar**. Isi email dan kata sandi minimal delapan karakter, ketuk **Buat akun**, lalu ikuti tautan konfirmasi email dan masuk di kedua HP pribadi. Jika halaman tujuan setelah konfirmasi tidak terbuka, kembali ke aplikasi dan coba masuk.
 2. Di HP asal, buka **Pengaturan → Penyedia AI**, buka penyedia dengan kunci tersimpan dan ketuk **Kirim ke HP lain**. Biarkan dialog kode terbuka. Untuk tes pertama gunakan kunci dummy minimal 8 karakter tanpa spasi.
 3. Di HP tujuan, pilih penyedia yang sama tanpa kunci tersimpan. Untuk penyedia kustom, masukkan Base URL yang sama. Ketuk **Terima dari HP lain** lalu masukkan kode 32 karakter. Jangan bagikan kode ini. Tidak ada uji koneksi otomatis.
-4. Untuk membatalkan transfer aktif, buka **Profil → Batalkan transfer**. Transfer baru menggantikan yang lama. Keluar akun, mengganti kunci atau menghapusnya di satu HP tidak mencabut salinan di HP lain. Hapus kunci lokal secara terpisah sebelum berganti pengguna.
+4. Untuk membatalkan transfer aktif, buka **Profil → Kelola akun → Batalkan transfer**. Transfer baru menggantikan yang lama. Keluar akun, mengganti kunci atau menghapusnya di satu HP tidak mencabut salinan di HP lain. Hapus kunci lokal secara terpisah sebelum berganti pengguna.
 
 Android membuat kode acak 128 bit per transfer dan mengenkripsi kunci dengan AES-GCM yang terikat ke akun dan penyedia. Supabase menyimpan paket terenkripsi hingga dihapus setelah penerimaan atau dibatalkan. RLS membatasi pembacaan ke pemilik selama 10 menit. Tugas terjadwal membersihkan paket kedaluwarsa setiap menit. Kode tetap di dialog Android dan sesi akun disimpan melalui SecureStore. Profil, media, proyek dan pengaturan model tetap lokal.
 

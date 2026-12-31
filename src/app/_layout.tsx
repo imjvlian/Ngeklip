@@ -49,6 +49,7 @@ export default function Layout() {
             <Stack.Screen name="template" />
             <Stack.Screen name="creator" />
             <Stack.Screen name="profile" />
+            <Stack.Screen name="account" />
             <Stack.Screen name="my-templates" />
             <Stack.Screen
               name="editor"

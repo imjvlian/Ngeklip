@@ -462,7 +462,7 @@ export function AiSettings() {
                     <Button
                       disabled={!!busy}
                       label="Masuk untuk transfer kunci"
-                      onPress={() => router.push("/profile")}
+                      onPress={() => router.push("/account")}
                     />
                   ))}
                 {saved && (

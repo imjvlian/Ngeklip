@@ -49,7 +49,7 @@ export async function transfer(
     const removed = await port.erase(row.transfer_id).catch(() => false);
     return removed
       ? "Kunci tersimpan di HP ini. Kamu bisa menguji koneksi."
-      : "Kunci tersimpan. Penghapusan transfer belum terkonfirmasi. Batalkan di Profil atau tunggu hingga kedaluwarsa.";
+      : "Kunci tersimpan. Penghapusan transfer belum terkonfirmasi. Batalkan di Profil → Kelola akun atau tunggu hingga kedaluwarsa.";
   } catch {
     return "Transfer gagal. Periksa jaringan dan sesi akun, lalu coba lagi.";
   } finally {

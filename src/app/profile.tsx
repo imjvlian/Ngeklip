@@ -1,4 +1,4 @@
-import { AccountPanel } from "../screens/account-panel";
+import { account, useAccount } from "../account";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
@@ -201,6 +201,70 @@ function LevelCard({ count }: { count: number }) {
   );
 }
 
+function AccountSummary() {
+  const { s, colors } = useAppearance();
+  const { user, ready } = useAccount();
+  if (!account || !ready) {
+    return (
+      <View style={[s.card, s.row]} accessibilityLiveRegion="polite">
+        {account ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : (
+          <Ionicons
+            name="phone-portrait-outline"
+            size={22}
+            color={colors.muted}
+          />
+        )}
+        <Text style={[s.hint, { flex: 1 }]}>
+          {account
+            ? "Memeriksa sesi akun…"
+            : "Mode lokal · Layanan akun belum dikonfigurasi."}
+        </Text>
+      </View>
+    );
+  }
+
+  const action = user ? "Kelola akun" : "Masuk atau daftar";
+  const detail = user ? user.email : "Salin kunci AI antar-HP pribadi.";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={action}
+      accessibilityHint={
+        user ? "Buka pengaturan akun dan transfer kunci" : detail
+      }
+      onPress={() => router.push("/account")}
+      style={({ pressed }) => [s.card, s.row, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View
+        style={{
+          backgroundColor: colors.button,
+          padding: 10,
+          borderRadius: 15,
+        }}
+      >
+        <Ionicons
+          name={user ? "person-circle-outline" : "log-in-outline"}
+          color={colors.accent}
+          size={24}
+        />
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={s.label}>{action}</Text>
+        <Text
+          style={s.hint}
+          numberOfLines={user ? 1 : undefined}
+          ellipsizeMode="middle"
+        >
+          {detail}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 export default function Profile() {
   const { s, colors } = useAppearance();
   const { displayName, bio } = usePreferences((state) => state.values);
@@ -331,7 +395,7 @@ export default function Profile() {
             ))}
           </View>
         </View>
-        <AccountPanel />
+        <AccountSummary />
         <Button
           icon="layers-outline"
           label="Template Saya"
