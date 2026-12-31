@@ -7,7 +7,25 @@ import {
   type ProjectDocument,
   type TextLayer,
 } from "./clip.ts";
-import { audioSchema, defaults } from "./audio.ts";
+import { initialStyle } from "./clip.ts";
+import {
+  captureTimeline,
+  restoreTimeline,
+  timelineSchema,
+  timelineSlotCount,
+  timelineSources,
+} from "./template-timeline.ts";
+import {
+  captureVisual,
+  restoreVisual,
+  visualSchema,
+} from "./template-visual.ts";
+import {
+  captureAudio,
+  restoreAudio,
+  templateAudioSchema,
+} from "./template-audio.ts";
+import { audioTracks, audioSchema, defaults } from "./audio.ts";
 import { gradeSchema } from "./color-grade.ts";
 import { effectsSchema } from "./effects.ts";
 import { layerMotionSchema } from "./layer-motion.ts";
@@ -60,10 +78,38 @@ export const editSchema = z
       t.texts.every((l) => l.start < l.end && l.end <= t.duration) &&
       t.effects.every((e) => e.end <= t.duration),
   );
-export type EditTemplate = z.infer<typeof editSchema>;
+const projectEditSchema = z
+  .strictObject({
+    timeline: timelineSchema,
+    visual: visualSchema,
+    mix: templateAudioSchema.optional(),
+    duration: editSchema.shape.duration,
+    exampleIndex: editSchema.shape.exampleIndex,
+    texts: editSchema.shape.texts,
+    effects: effectsSchema,
+    subtitles: subtitleDefaultsSchema.optional(),
+  })
+  .refine(
+    (t) =>
+      t.duration === t.visual.duration &&
+      t.timeline.clips.length === t.visual.clips.length &&
+      t.timeline.end === t.visual.video.sourceEnd &&
+      t.timeline.clips.every(
+        (c, i) =>
+          c.slot === t.visual.clips[i]?.sourceSlot &&
+          c.end === t.visual.clips[i]?.sourceEnd,
+      ) &&
+      t.exampleIndex < Math.max(1, t.texts.length) &&
+      t.texts.every((l) => l.start < l.end && l.end <= t.duration) &&
+      t.effects.every((e) => e.end <= t.duration),
+  );
+export type ProjectEdit = z.infer<typeof projectEditSchema>;
+type Combination = z.infer<typeof editSchema>;
+export type EditTemplate = Combination | ProjectEdit;
 export const savedTemplateSchema = z.discriminatedUnion("version", [
   templateSchema,
   templateSchema.extend({ version: z.literal(2), edit: editSchema }),
+  templateSchema.extend({ version: z.literal(3), edit: projectEditSchema }),
 ]);
 
 function attributes(p: z.infer<typeof visual>) {
@@ -79,7 +125,7 @@ export function captureEdit(
   example: CaptionStyle,
   selected?: string,
   includeText = false,
-): EditTemplate {
+): Combination {
   const duration = outputDuration(doc);
   const text = textLayers(doc);
   const selectedIndex = Math.max(
@@ -135,13 +181,126 @@ export function captureEdit(
   });
 }
 
-export function applyEdit(
+export function captureProjectEdit(
   doc: ProjectDocument,
-  edit: EditTemplate,
+  example: CaptionStyle,
+  selected?: string,
+  includeText = false,
+): ProjectEdit {
+  const { duration, exampleIndex, texts, effects, subtitles } = captureEdit(
+    doc,
+    example,
+    selected,
+    includeText,
+  );
+  return projectEditSchema.parse({
+    duration,
+    exampleIndex,
+    texts,
+    effects,
+    subtitles,
+    timeline: captureTimeline(doc),
+    visual: captureVisual(doc),
+    mix: doc.audio && captureAudio(doc.audio),
+  });
+}
+
+export function projectSlots(edit: ProjectEdit) {
+  return {
+    videos: timelineSlotCount(edit.timeline),
+    pip: edit.visual.pip.filter((p) => p.sourceSlot === undefined).length,
+    images: edit.visual.images.length,
+    tracks: edit.mix?.tracks.length ?? 0,
+  };
+}
+
+export function slotSummary(edit: ProjectEdit) {
+  const { videos, pip, images, tracks } = projectSlots(edit);
+  return [
+    videos + " video",
+    pip && pip + " PiP terpisah",
+    images && images + " gambar",
+    tracks && tracks + " audio",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+type Replacement = { uri: string; duration: number };
+export type TemplateMedia = {
+  videos: Replacement[];
+  pip: Replacement[];
+  images: Parameters<typeof restoreVisual>[3];
+  tracks: Parameters<typeof restoreAudio>[1];
+};
+
+export function mediaFromProject(
+  doc: ProjectDocument,
+  edit: ProjectEdit,
+): TemplateMedia {
+  const need = projectSlots(edit);
+  const sources = timelineSources(doc);
+  const videos = sources.slice(0, need.videos).map((uri) => ({
+    uri,
+    duration: Math.max(
+      ...[doc, ...(doc.clips ?? [])]
+        .filter((c) => c.uri === uri)
+        .map((c) => c.duration),
+    ),
+  }));
+  const pip = (doc.pip ?? [])
+    .filter((p) => !sources.includes(p.uri))
+    .slice(0, need.pip)
+    .map((p) => ({ uri: p.uri, duration: p.duration ?? p.end }));
+  return {
+    videos,
+    pip,
+    images: (doc.images ?? []).slice(0, need.images),
+    tracks: audioTracks(doc.audio).slice(0, need.tracks),
+  };
+}
+
+export function restoreProjectEdit(
+  edit: ProjectEdit,
+  media: TemplateMedia,
 ): ProjectDocument {
+  const need = projectSlots(edit);
+  for (const key of ["videos", "pip", "images", "tracks"] as const)
+    if (media[key].length !== need[key])
+      throw new RangeError("Media yang diperlukan: " + slotSummary(edit));
+  const timeline = restoreTimeline(edit.timeline, media.videos);
+  const base = projectSchema.parse({
+    ...initialStyle,
+    version: 1,
+    ...timeline,
+  });
+  const visual = restoreVisual(edit.visual, base, media.pip, media.images);
+
+  const { layers, effects, time } = retimeStyles(visual, edit);
+  const mix = edit.mix;
+  const audio =
+    mix &&
+    restoreAudio(
+      {
+        ...mix,
+        tracks: mix.tracks.map((t) => ({ ...t, start: time(t.start) })),
+      },
+      media.tracks,
+    );
+  return projectSchema.parse({
+    ...visual,
+    caption: layers[0]?.caption ?? "",
+    layers,
+    effects,
+    audio,
+    subtitleDefaults: edit.subtitles,
+  });
+}
+
+function retimeStyles(doc: ProjectDocument, edit: EditTemplate) {
   const duration = outputDuration(doc);
   const time = (ms: number) => Math.round((ms / edit.duration) * duration);
-  const old = textLayers(doc);
+  const old = "timeline" in edit ? [] : textLayers(doc);
   const used = new Set(old.map((t) => t.id));
   const layers: TextLayer[] = edit.texts.map(
     ({ style, start, end, layerMotion }, i) => {
@@ -165,6 +324,16 @@ export function applyEdit(
   const effects = edit.effects
     .map((e) => ({ ...e, start: time(e.start), end: time(e.end) }))
     .filter((e) => e.start < e.end);
+  return { layers, effects, time };
+}
+
+export function applyEdit(
+  doc: ProjectDocument,
+  edit: EditTemplate,
+): ProjectDocument {
+  if ("timeline" in edit)
+    return restoreProjectEdit(edit, mediaFromProject(doc, edit));
+  const { layers, effects } = retimeStyles(doc, edit);
   const segmentCount = doc.segments?.length ?? 1;
   const entry = (i: number) => (edit.joins[i] ? { entry: edit.joins[i] } : {});
   const next: ProjectDocument = {

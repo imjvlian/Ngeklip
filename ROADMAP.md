@@ -1,6 +1,6 @@
 # Roadmap Ngeklip
 
-**Status per 1 Januari 2027 · UI-08 sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek lengkap dijadwalkan di 24I. Uji perangkat UI-04 hingga UI-06 masih terbuka.
+**Status per 1 Januari 2027 · UI-08 sudah terpasang di OPPO CPH2387.** Delapan tahap tampilan utama sudah diterapkan. Template proyek 24I-A hingga E sudah diterapkan. Berikutnya pemilih media per sumber di 24I-F. Uji perangkat UI-04 hingga UI-06 masih terbuka.
 
 Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomor fase mengikuti §14. Pengerjaan UI fase 3 dimulai lebih awal. Centang berlaku untuk pekerjaan yang tertulis pada baris itu. Pengujian perangkat dicatat terpisah.
 
@@ -575,11 +575,14 @@ Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree
 
 Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digunakan lagi dengan media lain. Pertahankan pilihan Gaya teks dan Kombinasi edit. Versi 2 sudah menyalin sejumlah gaya, tetapi membutuhkan lapisan tujuan yang sesuai.
 
-- [ ] Tambahkan **Simpan proyek sebagai template** dari proyek editan. Tampilkan jenis template, durasi, jumlah klip dan lapisan, serta pratinjau hasil bergerak.
-- [ ] Simpan struktur timeline, urutan dan durasi potongan, kecepatan dan kurva, transisi, transformasi, crop, warna, efek, keyframe, masker, blend, posisi dan waktu setiap lapisan termasuk PiP, gambar dan aset.
-- [ ] Pertahankan gaya teks, animasi, subtitle, serta pengaturan audio per trek termasuk volume, fade, efek dan ducking. Audit setiap alat editor agar gaya yang belum didukung terlihat jelas.
-- [ ] Saat dipakai, minta media pengganti untuk tiap sumber, susun kembali lapisan secara otomatis dan tangani durasi berbeda. Pertahankan proyek asal. Hindari menyalin media pribadi, tautan, transkrip dan kredensial ke template.
-- [ ] Uji simpan → terapkan → ekspor pada proyek demo multilapis dan gaming dua lapisan. Bandingkan posisi, waktu dan suara. Jaga kompatibilitas versi 1 dan 2.
+- [x] 24I-A · Simpan proyek sebagai template versi 3 dari ikon lapisan di editor. Tampilkan jenis, durasi, jumlah klip dan kebutuhan media. Versi 1 dan 2 tetap tersedia.
+- [x] 24I-B · Simpan urutan klip, potongan, kecepatan, kurva, transisi dan hubungan antarvideo yang memakai sumber sama. Sesuaikan waktu jika pengganti lebih pendek.
+- [x] 24I-C · Simpan transformasi, crop, warna, keyframe, lintasan kamera, PiP, facecam, masker, blend dan gambar. Lintasan lama dipakai tanpa melacak ulang subjek.
+- [x] 24I-D · Pertahankan animasi, waktu teks, efek dan gaya subtitle tanpa transkrip. Teks manual selain contoh perlu persetujuan.
+- [x] 24I-E · Simpan campuran audio, trim, volume, fade, efek per trek dan ducking. Terapkan template sebagai proyek baru dari satu video atau dari media proyek lain secara berurutan.
+- [ ] 24I-F · Pilih dan ganti media per sumber, periksa kecocokan durasi dan tampilkan lapisan yang perlu disesuaikan sebelum membuat proyek.
+- [ ] 24I-G · Tampilkan pratinjau bergerak multilapis dan audit gaya tiap alat editor.
+- [ ] 24I-H · Uji simpan → terapkan → ekspor pada proyek demo multilapis dan gaming dua lapisan di HP. Bandingkan posisi, waktu dan suara.
 
 ## Tahap 25 · Ngeklip Library dan persiapan beta
 

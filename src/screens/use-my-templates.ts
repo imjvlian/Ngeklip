@@ -32,7 +32,7 @@ export function useMyTemplates(id?: string) {
                 id: "mine-" + row.id,
                 title: saved.title,
                 style: saved.style,
-                edit: saved.version === 2 ? saved.edit : undefined,
+                edit: saved.version !== 1 ? saved.edit : undefined,
                 poster: ["#552389", "#2A1232"],
               });
             } catch {

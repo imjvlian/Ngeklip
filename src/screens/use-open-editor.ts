@@ -1,3 +1,4 @@
+import { applyEdit, slotSummary } from "../edit-template";
 import { resolveYouTube, type LocalSelection } from "../vod";
 import type { ProjectDocument } from "../clip";
 import { router, useNavigation } from "expo-router";
@@ -35,8 +36,23 @@ export function useOpenEditor(
       }
       return;
     }
+    if (session.project && editTemplate && "timeline" in editTemplate) {
+      try {
+        const downloaded = applyEdit(session.project.data, editTemplate);
+        editorSession.setState({
+          current: { uri: downloaded.uri, downloaded },
+        });
+      } catch {
+        setError(
+          "Media proyek tidak cocok. Dibutuhkan " +
+            slotSummary(editTemplate) +
+            ".",
+        );
+        return;
+      }
+    } else
+      editorSession.setState({ current: { ...session, preset, editTemplate } });
     setSheet(null);
-    editorSession.setState({ current: { ...session, preset, editTemplate } });
     router.push("/editor");
   }
   const [sheet, setSheet] = useState<"create" | "link" | "youtube" | null>(

@@ -155,7 +155,9 @@ export function TemplateCard({
   const origin =
     personalKey(item.id) !== null
       ? item.edit
-        ? "Kombinasi"
+        ? "timeline" in item.edit
+          ? "Proyek"
+          : "Kombinasi"
         : "Pribadi"
       : "creator" in item && "category" in item
         ? "Demo · " + item.category

@@ -14,7 +14,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSQLiteContext } from "expo-sqlite";
 import { initialStyle, type ProjectDocument } from "../clip";
-import { captureEdit, savedTemplateSchema } from "../edit-template";
+import {
+  captureEdit,
+  captureProjectEdit,
+  savedTemplateSchema,
+} from "../edit-template";
 import { captionOnly, type CaptionStyle, type Preset } from "../presets";
 import {
   createTemplate,
@@ -51,7 +55,16 @@ export function TemplateForm({
         seed ?? { ...initialStyle, caption: "Ceritamu di sini" },
     ),
   );
-  const [combo, setCombo] = useState(!!project || !!original?.edit);
+  const [mode, setMode] = useState<"text" | "combo" | "project">(
+    original?.edit
+      ? "timeline" in original.edit
+        ? "project"
+        : "combo"
+      : project
+        ? "project"
+        : "text",
+  );
+  const combo = mode !== "text";
   const [includeText, include] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,7 +96,12 @@ export function TemplateForm({
       };
       let edit =
         combo && project
-          ? captureEdit(project, example, selected, includeText)
+          ? (mode === "project" ? captureProjectEdit : captureEdit)(
+              project,
+              example,
+              selected,
+              includeText,
+            )
           : original?.edit;
       if (edit && original?.edit) {
         const index = edit.exampleIndex;
@@ -95,7 +113,12 @@ export function TemplateForm({
       const document = JSON.stringify(
         savedTemplateSchema.parse(
           edit
-            ? { version: 2, title, style: example, edit }
+            ? {
+                version: "timeline" in edit ? 3 : 2,
+                title,
+                style: example,
+                edit,
+              }
             : { version: 1, title, style },
         ),
       );
@@ -155,31 +178,39 @@ export function TemplateForm({
             </View>
             {project && (
               <View style={s.card}>
-                <View style={s.row}>
-                  <Button
-                    label="Gaya teks"
-                    active={!combo}
-                    onPress={() => {
-                      setCombo(false);
-                      setDirty(true);
-                    }}
-                  />
-                  <Button
-                    label="Kombinasi edit"
-                    active={combo}
-                    onPress={() => {
-                      setCombo(true);
-                      setDirty(true);
-                    }}
-                  />
+                <View style={[s.row, { flexWrap: "wrap" }]}>
+                  {(["project", "combo", "text"] as const).map((value) => (
+                    <Button
+                      key={value}
+                      label={
+                        {
+                          project: "Proyek lengkap",
+                          combo: "Kombinasi edit",
+                          text: "Gaya teks",
+                        }[value]
+                      }
+                      active={value === mode}
+                      disabled={busy}
+                      onPress={() => {
+                        setMode(value);
+                        setDirty(true);
+                      }}
+                    />
+                  ))}
                 </View>
                 {combo && (
                   <>
                     <Text style={s.hint}>
-                      Simpan gaya lapisan, animasi, warna, efek, transisi,
-                      pengaturan suara video dan gaya subtitle. Posisi waktu
-                      menyesuaikan durasi baru. Media dan transkrip tidak
-                      disalin.
+                      {mode === "project" ? (
+                        "Simpan potongan, kecepatan, transisi, lapisan, efek, gaya subtitle dan campuran audio. Media dan transkrip tidak disalin."
+                      ) : (
+                        <>
+                          Simpan gaya lapisan, animasi, warna, efek, transisi,
+                          pengaturan suara video dan gaya subtitle. Posisi waktu
+                          menyesuaikan durasi baru. Media dan transkrip tidak
+                          disalin.
+                        </>
+                      )}
                     </Text>
                     {(project.layers?.length ?? 0) > 1 && (
                       <Button

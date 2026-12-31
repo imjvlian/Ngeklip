@@ -24,6 +24,10 @@ Ketuk proyek untuk melanjutkan editing. Menu **⋯** menyediakan **Ubah nama**, 
 
 ## Template Saya
 
+Untuk memakai ulang susunan edit, tekan ikon lapisan di sebelah tombol simpan di editor. Pilih **Proyek lengkap**, beri nama, periksa teks contoh lalu simpan. Versi 3 mempertahankan susunan potongan, gerak, warna, PiP, gambar, gaya subtitle, efek dan campuran audio. Teks contoh ikut tersimpan. Teks manual lain diganti dengan contoh kecuali kamu mengizinkan penyimpanan isinya. Media asli, tautan sumber dan transkrip tetap di proyek asal.
+
+Buka detail template untuk melihat kebutuhan media. Template satu video dapat memakai video baru, termasuk jika facecam memakai sumber yang sama. Untuk banyak sumber, pilih **Pakai media dari proyek**. Ngeklip mengambil video unik, PiP terpisah, gambar dan trek audio sesuai urutan di proyek pilihan. Hasilnya menjadi proyek baru. Periksa lagi crop facecam dan gerak kamera karena lintasan lama dipakai tanpa mendeteksi subjek baru. Saat ini pratinjau di detail hanya menampilkan contoh teks.
+
 Buka **Profil** atau tab **Template → Template Saya → Buat template**. Isi nama dan teks contoh, atur posisi, ukuran dan warna, lalu simpan. Dari editor, pilih **Teks → Gaya → Simpan sebagai template**. Pilih **Gaya teks** untuk satu gaya atau **Kombinasi edit** untuk susunan multilapis.
 
 Kombinasi menyimpan contoh teks terpilih, pengaturan bingkai, warna, animasi, transisi, efek video, efek suara sumber dan gaya subtitle. Teks manual lain memakai contoh pengganti kecuali kamu memilih menyertakan isinya. Media, tautan sumber dan transkrip tidak ikut disimpan. Waktu teks dan efek menyesuaikan durasi video tujuan. Efek yang disertakan menggantikan trek efek tujuan. Gaya klip tambahan, PiP dan gambar diterapkan ke lapisan yang tersedia menurut urutan. Gunakan urungkan untuk membatalkan penerapan sekaligus.

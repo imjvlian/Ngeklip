@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   applyEdit,
   captureEdit,
+  captureProjectEdit,
+  projectSlots,
   savedTemplateSchema,
 } from "../src/edit-template.ts";
 import { projectSchema, initialStyle, demo } from "../src/clip.ts";
@@ -122,4 +124,107 @@ test("Applying preset to shorter cuts preserves destination cues, slots, and val
   assert.notEqual(result.layers[0].id, result.layers[1].id);
   assert.equal(result.images, undefined);
   assert.deepEqual(result.subtitles.cues, target.subtitles.cues);
+});
+
+test("Version 3 rebuilds a new project with replacement media and no transcript", () => {
+  const edit = captureProjectEdit(source, example, "one");
+  const raw = JSON.stringify({
+    version: 3,
+    title: "Proyek",
+    style: example,
+    edit,
+  });
+  assert.ok(!raw.includes("secret"));
+  const saved = savedTemplateSchema.parse(JSON.parse(raw));
+  assert.deepEqual(projectSlots(saved.edit), {
+    videos: 1,
+    images: 1,
+    pip: 0,
+    tracks: 0,
+  });
+  assert.throws(() => applyEdit(base, saved.edit), RangeError);
+  const donor = projectSchema.parse({
+    ...base,
+    end: 2000,
+    duration: 2000,
+    images: [{ ...source.images[0], end: 2000, uri: "image:other.png" }],
+  });
+  const result = applyEdit(donor, saved.edit);
+  assert.equal(result.uri, demo);
+  assert.equal(result.images[0].uri, "image:other.png");
+  assert.equal(result.layers[0].caption, "Contoh");
+  assert.equal(result.layers[1].caption, "Teks 2");
+  assert.equal(result.layers[0].start, 250);
+  assert.equal(result.effects[0].end, 450);
+  assert.equal(result.transform.x, 0.34);
+  assert.equal(result.audio.source.sound.preset, "phone");
+  assert.equal(result.subtitles, undefined);
+  assert.deepEqual(result.subtitleDefaults.style, source.subtitles.style);
+  assert.equal(donor.layers, undefined);
+  assert.equal(
+    savedTemplateSchema.safeParse({
+      ...saved,
+      edit: { ...edit, visual: { ...edit.visual, duration: 1 } },
+    }).success,
+    false,
+  );
+});
+test("Project templates with no captions never add cover text to the timeline", () => {
+  const doc = projectSchema.parse({ ...base, layers: [], caption: "" });
+  const result = applyEdit(base, captureProjectEdit(doc, example));
+  assert.equal(result.caption, "");
+  assert.deepEqual(result.layers, []);
+});
+
+test("Gaming template links the facecam to replacement footage and retimes mixed audio", () => {
+  const facecam = { left: 0.1, top: 0.1, right: 0.4, bottom: 0.4 };
+  const track = {
+    ...defaults,
+    uri: "audio:secret.wav",
+    name: "secret",
+    duration: 3000,
+    start: 1000,
+    peaks: [],
+  };
+  const gaming = projectSchema.parse({
+    ...source,
+    images: [],
+    pip: [
+      {
+        uri: source.uri,
+        transform: centered,
+        start: 0,
+        end: 4000,
+        offset: 0,
+        facecam,
+      },
+    ],
+    audio: { source: defaults, ducking: true, track },
+  });
+  const edit = captureProjectEdit(gaming, example, "one");
+  assert.doesNotMatch(JSON.stringify(edit), /secret/);
+  assert.deepEqual(projectSlots(edit), {
+    videos: 1,
+    pip: 0,
+    images: 0,
+    tracks: 1,
+  });
+  const donor = projectSchema.parse({
+    ...base,
+    uri: "local:replacement.mp4",
+    duration: 2000,
+    end: 2000,
+    audio: {
+      source: defaults,
+      track: { ...track, uri: "audio:new.wav", name: "New", start: 0 },
+    },
+  });
+  const restored = applyEdit(donor, edit);
+  assert.deepEqual(restored.pip[0].facecam, facecam);
+  assert.equal(restored.pip[0].uri, donor.uri);
+  assert.equal(restored.pip[0].end, 2000);
+  assert.equal(restored.audio.track.uri, "audio:new.wav");
+  assert.equal(restored.audio.track.start, 500);
+  assert.equal(restored.audio.ducking, true);
+  assert.doesNotMatch(JSON.stringify(restored), /secret/);
 });

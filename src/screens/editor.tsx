@@ -433,10 +433,14 @@ export default function Editor({
     };
     dispatch({ type: "load", doc: loaded });
     let applied = false;
+    let initialPosition = start;
     if (editTemplate) {
       try {
         const patch = applyEdit(loaded, editTemplate);
-        dispatch({ type: "edit", patch });
+        if ("timeline" in editTemplate) {
+          dispatch({ type: "load", doc: patch });
+          initialPosition = patch.start;
+        } else dispatch({ type: "edit", patch });
         const focus = patch.layers?.[editTemplate.exampleIndex];
         if (focus) select(focus.id);
         applied = true;
@@ -447,7 +451,7 @@ export default function Editor({
         );
       }
     }
-    player.currentTime = start / 1000;
+    player.currentTime = initialPosition / 1000;
     // Opening an existing project with a template is a preview until the user saves or edits.
     setDirty(!!trim || !!downloaded || (applied && !original));
     setReady(true);
@@ -531,6 +535,15 @@ export default function Editor({
                           ? "Momen"
                           : section}
             </Text>
+            <Tool
+              name="layers-outline"
+              label="Simpan proyek sebagai template"
+              disabled={!ready || saving || status === "error"}
+              onPress={() => {
+                pause();
+                setMakingTemplate(true);
+              }}
+            />
             <Tool
               name={store.saved ? "cloud-done-outline" : "save-outline"}
               label="Simpan proyek"

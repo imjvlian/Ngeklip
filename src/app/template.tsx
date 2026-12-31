@@ -1,3 +1,4 @@
+import { projectSlots, slotSummary } from "../edit-template";
 import { ProjectCover } from "../screens/project-cover";
 import { personalKey } from "../database/templates";
 import { useMyTemplates } from "../screens/use-my-templates";
@@ -89,7 +90,12 @@ function Detail({
   );
   const { s, colors } = useAppearance();
   const shared = community.find((t) => t.id === item.id);
-  const [pick, setPick] = useState(false);
+  const full = item.edit && "timeline" in item.edit ? item.edit : undefined;
+  const need = full && projectSlots(full);
+  const multi =
+    !!need &&
+    (need.videos > 1 || need.pip > 0 || need.images > 0 || need.tracks > 0);
+  const [pick, setPick] = useState(startWithSource && multi);
   const [limit, setLimit] = useState(10);
   const [query, setQuery] = useState("");
   const {
@@ -112,7 +118,7 @@ function Detail({
     closeSheet,
     url,
     setUrl,
-  } = useOpenEditor(item.style, item.edit, startWithSource);
+  } = useOpenEditor(item.style, item.edit, startWithSource && !multi);
   useFocusEffect(
     useCallback(() => {
       if (!pick) return;
@@ -162,8 +168,17 @@ function Detail({
         {pick ? (
           <>
             <Text style={s.hint}>
-              Gaya {item.title} akan diterapkan di editor. Teks yang sudah ada
-              tetap dipakai. Perubahan berlaku setelah kamu menyimpan proyek.
+              {full ? (
+                "Pilih proyek dengan " +
+                slotSummary(full) +
+                ". Media dipakai sesuai urutan untuk membuat proyek baru. Proyek asal tetap utuh."
+              ) : (
+                <>
+                  Gaya {item.title} akan diterapkan di editor. Teks yang sudah
+                  ada tetap dipakai. Perubahan berlaku setelah kamu menyimpan
+                  proyek.
+                </>
+              )}
             </Text>
             <TextInput
               accessibilityLabel="Cari nama proyek"
@@ -231,12 +246,14 @@ function Detail({
                 onPress={() => setLimit((n) => n + 10)}
               />
             )}
-            <Button
-              active
-              label="Buat proyek baru"
-              disabled={!!busy}
-              onPress={() => showSheet("create")}
-            />
+            {!multi && (
+              <Button
+                active
+                label="Buat proyek baru"
+                disabled={!!busy}
+                onPress={() => showSheet("create")}
+              />
+            )}
           </>
         ) : (
           <>
@@ -265,19 +282,27 @@ function Detail({
                   : shared
                     ? "Komunitas · Demo"
                     : "Katalog Ngeklip"}{" "}
-                · {item.edit ? "Kombinasi" : "Gaya teks"}
+                ·{" "}
+                {full
+                  ? "Proyek lengkap"
+                  : item.edit
+                    ? "Kombinasi"
+                    : "Gaya teks"}
               </Text>
               <Text style={s.section}>{item.title}</Text>
             </View>
+            {!multi && (
+              <Button
+                label="Gunakan di video baru"
+                icon="add"
+                active
+                disabled={!!busy}
+                onPress={() => showSheet("create")}
+              />
+            )}
             <Button
-              label="Gunakan di video baru"
-              icon="add"
-              active
-              disabled={!!busy}
-              onPress={() => showSheet("create")}
-            />
-            <Button
-              label="Terapkan ke proyek"
+              active={multi}
+              label={full ? "Pakai media dari proyek" : "Terapkan ke proyek"}
               icon="folder-open-outline"
               disabled={!!busy}
               onPress={() => setPick(true)}
@@ -290,12 +315,14 @@ function Detail({
                 onPress={() => setEditing(true)}
               />
             )}
-            <Button
-              label="Coba dengan video Senja"
-              icon="play"
-              disabled={!!busy}
-              onPress={playDemo}
-            />
+            {!multi && (
+              <Button
+                label="Coba dengan video Senja"
+                icon="play"
+                disabled={!!busy}
+                onPress={playDemo}
+              />
+            )}
             {shared && <CommunityActions item={shared} />}
             {!item.edit && (
               <Text style={s.hint}>
@@ -308,14 +335,29 @@ function Detail({
         {item.edit && (
           <View style={s.card}>
             <Text style={s.label}>
-              Kombinasi · {item.edit.texts.length} teks ·{" "}
+              {full ? "Proyek" : "Kombinasi"} · {item.edit.texts.length} teks ·{" "}
               {item.edit.effects.length} efek
             </Text>
             <Text style={s.hint}>
-              Pratinjau menampilkan contoh teks. Gaya mengikuti urutan lapisan
-              dan durasi proyek. Efek tersimpan mengganti trek efek tujuan. Isi
-              teks lama tetap dipakai. PiP dan gambar memerlukan lapisan tujuan.
-              Urungkan satu kali untuk membatalkan.
+              {full ? (
+                <>
+                  Durasi {(full.duration / 1000).toFixed(1)} dtk ·{" "}
+                  {(full.timeline.segments?.length || 1) +
+                    full.timeline.clips.length}{" "}
+                  klip · {full.visual.pip.length} PiP ·{" "}
+                  {full.visual.images.length} gambar{"\n"}Media yang dibutuhkan
+                  · {slotSummary(full)}
+                  {"\n"}Pratinjau hanya menampilkan contoh teks. Hasilnya
+                  menjadi proyek baru.
+                </>
+              ) : (
+                <>
+                  Pratinjau menampilkan contoh teks. Gaya mengikuti urutan
+                  lapisan dan durasi proyek. Efek tersimpan mengganti trek efek
+                  tujuan. Isi teks lama tetap dipakai. PiP dan gambar memerlukan
+                  lapisan tujuan. Urungkan satu kali untuk membatalkan.
+                </>
+              )}
             </Text>
           </View>
         )}
