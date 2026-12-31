@@ -342,7 +342,7 @@ export function MomentPanel({
             </Text>
           ) : !choice || !destination ? (
             <Text style={s.hint}>
-              Pilih model analisis momen di Pengaturan → Penyedia AI.
+              Pilih model analisis momen di Pengaturan → Model AI.
             </Text>
           ) : (
             <>

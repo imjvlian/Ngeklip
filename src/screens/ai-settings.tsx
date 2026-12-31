@@ -1,7 +1,7 @@
 import { editAccountKeys, useAccountKeys } from "../account-keys";
 import { account, useAccount, transferPort } from "../account";
 import { transfer, type TransferNative } from "../key-transfer";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { limitMessage, type LimitInfo } from "../ai-limit";
 import { ModelSettings } from "./model-settings";
 import {
@@ -13,7 +13,7 @@ import {
 import { nvidiaId, openCodeId, type Model, type Task } from "../ai-models";
 import { requireOptionalNativeModule } from "expo";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Storage from "expo-sqlite/kv-store";
 import {
   customId,
@@ -100,7 +100,12 @@ const native = requireOptionalNativeModule<
   }
 >("AiCredentials");
 
-export function AiSettings() {
+export function AiSettings({
+  page,
+}: {
+  page: "models" | "providers" | "transfer";
+}) {
+  const transferring = page === "transfer";
   const user = useAccount((state) => state.user);
   const keys = useAccountKeys();
   const cloudReady = !!user && keys.uid === user.id && keys.phase === "ready";
@@ -159,11 +164,13 @@ export function AiSettings() {
     setStates(next);
     setChoices(readModels(Storage.getItemSync(modelPreferenceKey)));
   }
-  useEffect(() => {
-    setChecks({});
-    if (keys.phase === "loading") return;
-    void run("Memeriksa perangkat…", refresh);
-  }, [keys.ids, keys.phase]);
+  useFocusEffect(
+    useCallback(() => {
+      setChecks({});
+      if (keys.phase === "loading") return;
+      void run("Memeriksa perangkat…", refresh);
+    }, [keys.ids, keys.phase]),
+  );
   if (!native)
     return (
       <Text style={s.hint}>
@@ -310,363 +317,414 @@ export function AiSettings() {
   }
   return (
     <>
-      <Text style={s.hint}>
-        {user
-          ? "Kunci baru disimpan terenkripsi ke akun dan dipulihkan ketika masuk. Salin kunci lokal lama sekaligus lewat Kelola akun. Transfer manual hanya untuk salinan lokal."
-          : "Kunci disimpan terenkripsi di HP. Masuk untuk menyimpan kunci di akun dan memulihkannya di HP lain."}
-      </Text>
-      {user && (
-        <Button
-          label={
-            cloudReady
-              ? "Kelola kunci akun"
-              : keys.phase === "loading"
-                ? "Memulihkan kunci…"
-                : "Buka penyimpanan kunci akun"
-          }
-          disabled={!!busy || keys.saving || keys.phase === "loading"}
-          onPress={() => router.push("/account")}
-        />
+      {page !== "models" && (
+        <>
+          <Text style={s.hint}>
+            {user
+              ? "Kunci baru disimpan terenkripsi ke akun dan dipulihkan ketika masuk. Salin kunci lokal lama sekaligus lewat Kelola akun. Transfer manual hanya untuk salinan lokal."
+              : "Kunci disimpan terenkripsi di HP. Masuk untuk menyimpan kunci di akun dan memulihkannya di HP lain."}
+          </Text>
+          {user && (
+            <Button
+              label={
+                cloudReady
+                  ? "Kelola kunci akun"
+                  : keys.phase === "loading"
+                    ? "Memulihkan kunci…"
+                    : "Buka penyimpanan kunci akun"
+              }
+              disabled={!!busy || keys.saving || keys.phase === "loading"}
+              onPress={() => router.push("/account")}
+            />
+          )}
+        </>
       )}
-
-      {service.models ? (
-        <ModelSettings
-          providers={Object.entries(providers)
-            .filter(([id]) => states[id] === "saved")
-            .map(([id, [name, host]]) => ({
-              id,
-              name,
-              host,
-              connected: states[id] === "saved",
-              workspaceCatalog:
-                (id === "openrouter" || id === openCodeId) &&
-                !!service.workspaceCatalog,
-            }))}
-          choices={choices}
-          changed={setChoices}
-          load={loadModels}
-          disabled={!!busy}
-        />
-      ) : (
-        <Text style={s.hint}>Perbarui APK Android untuk memilih model.</Text>
-      )}
-      <Text style={s.label}>Kunci penyedia</Text>
-      {(Object.keys(providers) as Id[]).map((id) => {
-        const [name, host, detail] = providers[id];
-        const recommendation = recommendations[id];
-        const isCustom =
-          !Object.hasOwn(builtins, id) && id.startsWith("custom:");
-        const state = states[id],
-          result = checks[id],
-          open = selected === id;
-        const saved = state === "saved",
-          locked = state === "locked";
-        const status = locked
-          ? "Tidak terbaca"
-          : saved
-            ? result === "verified"
-              ? id.startsWith("custom:")
-                ? "Katalog tersedia"
-                : "Terverifikasi"
-              : "Tersimpan"
-            : state === "empty"
-              ? "Belum diatur"
-              : "—";
-        return (
-          <View
-            key={id}
-            style={{
-              gap: 10,
-              borderTopColor: colors.border,
-              borderTopWidth: 1,
-              paddingTop: 8,
-            }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
+      {page === "models" ? (
+        <>
+          {service.models ? (
+            <ModelSettings
+              providers={Object.entries(providers)
+                .filter(([id]) => states[id] === "saved")
+                .map(([id, [name, host]]) => ({
+                  id,
+                  name,
+                  host,
+                  connected: states[id] === "saved",
+                  workspaceCatalog:
+                    (id === "openrouter" || id === openCodeId) &&
+                    !!service.workspaceCatalog,
+                }))}
+              choices={choices}
+              changed={setChoices}
+              load={loadModels}
               disabled={!!busy}
-              onPress={() => select(open ? undefined : id)}
-              style={[s.row, { minHeight: 48 }]}
-            >
-              <Ionicons
-                name={
-                  result === "verified"
-                    ? "checkmark-circle"
-                    : saved
-                      ? "lock-closed-outline"
-                      : "key-outline"
-                }
-                color={colors.accent}
-                size={20}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={s.label}>{name}</Text>
-                {recommendation && (
-                  <View
-                    style={{
-                      alignSelf: "flex-start",
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 5,
-                      backgroundColor: colors.button,
-                      borderRadius: 10,
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      marginVertical: 4,
-                    }}
-                  >
-                    <Ionicons name="star" size={13} color={colors.accent} />
-                    <Text
-                      style={{
-                        color: colors.accent,
-                        fontWeight: "700",
-                        fontSize: 12,
-                        flexShrink: 1,
-                      }}
-                    >
-                      Direkomendasikan · {recommendation.task}
+            />
+          ) : (
+            <Text style={s.hint}>
+              Perbarui APK Android untuk memilih model.
+            </Text>
+          )}
+          <Button
+            label="Kelola penyedia AI"
+            onPress={() =>
+              router.push({
+                pathname: "/preference",
+                params: { section: "providers" },
+              })
+            }
+          />
+        </>
+      ) : (
+        <>
+          {transferring && (
+            <>
+              <Text style={s.hint}>
+                Pilih penyedia yang sama di kedua HP. Kode transfer manual
+                berlaku 10 menit. Untuk penyedia kustom, tambahkan alamat yang
+                sama di Penyedia AI terlebih dahulu.
+              </Text>
+              {(!account || !service.sealTransfer) && (
+                <Text style={s.error}>
+                  Transfer belum tersedia di versi aplikasi ini.
+                </Text>
+              )}
+            </>
+          )}
+          <Text style={s.label}>
+            {transferring ? "Pilih kunci" : "Kunci penyedia"}
+          </Text>
+          {(Object.keys(providers) as Id[]).map((id) => {
+            const [name, host, detail] = providers[id];
+            const recommendation = recommendations[id];
+            const isCustom =
+              !Object.hasOwn(builtins, id) && id.startsWith("custom:");
+            const state = states[id],
+              result = checks[id],
+              open = selected === id;
+            const saved = state === "saved",
+              locked = state === "locked";
+            const status = locked
+              ? "Tidak terbaca"
+              : saved
+                ? result === "verified"
+                  ? id.startsWith("custom:")
+                    ? "Katalog tersedia"
+                    : "Terverifikasi"
+                  : "Tersimpan"
+                : state === "empty"
+                  ? "Belum diatur"
+                  : "—";
+            return (
+              <View
+                key={id}
+                style={{
+                  gap: 10,
+                  borderTopColor: colors.border,
+                  borderTopWidth: 1,
+                  paddingTop: 8,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  disabled={!!busy}
+                  onPress={() => select(open ? undefined : id)}
+                  style={[s.row, { minHeight: 48 }]}
+                >
+                  <Ionicons
+                    name={
+                      result === "verified"
+                        ? "checkmark-circle"
+                        : saved
+                          ? "lock-closed-outline"
+                          : "key-outline"
+                    }
+                    color={colors.accent}
+                    size={20}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.label}>{name}</Text>
+                    {!transferring && recommendation && (
+                      <View
+                        style={{
+                          alignSelf: "flex-start",
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 5,
+                          backgroundColor: colors.button,
+                          borderRadius: 10,
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          marginVertical: 4,
+                        }}
+                      >
+                        <Ionicons name="star" size={13} color={colors.accent} />
+                        <Text
+                          style={{
+                            color: colors.accent,
+                            fontWeight: "700",
+                            fontSize: 12,
+                            flexShrink: 1,
+                          }}
+                        >
+                          Direkomendasikan · {recommendation.task}
+                        </Text>
+                      </View>
+                    )}
+                    <Text style={s.hint}>
+                      {isCustom ? "Kustom · " : ""}
+                      {status}
+                      {saved &&
+                        (keys.ids.includes(id) ? " · Akun" : " · Lokal")}
                     </Text>
                   </View>
-                )}
-                <Text style={s.hint}>
-                  {isCustom ? "Kustom · " : ""}
-                  {status}
-                  {saved && (keys.ids.includes(id) ? " · Akun" : " · Lokal")}
-                </Text>
-              </View>
-              <Ionicons
-                name={open ? "chevron-up" : "chevron-down"}
-                size={18}
-                color={colors.muted}
-              />
-            </Pressable>
-            {open && (
-              <>
-                {recommendation && (
-                  <Text style={s.hint}>{recommendation.reason}</Text>
-                )}
-                <Text style={s.hint}>
-                  {detail} Saat diuji, kunci dikirim langsung ke {host} tanpa
-                  audio, video, atau transkrip.
-                </Text>
-                {account &&
-                  typeof service.sealTransfer === "function" &&
-                  (saved || state === "empty") &&
-                  (user ? (
-                    <>
+                  <Ionicons
+                    name={open ? "chevron-up" : "chevron-down"}
+                    size={18}
+                    color={colors.muted}
+                  />
+                </Pressable>
+                {open && (
+                  <>
+                    {!transferring && recommendation && (
+                      <Text style={s.hint}>{recommendation.reason}</Text>
+                    )}
+                    {!transferring && (
                       <Text style={s.hint}>
-                        Transfer pribadi · {user.email}
-                        {isCustom
-                          ? " · Gunakan Base URL yang sama di kedua HP."
-                          : ""}
+                        {detail} Saat diuji, kunci dikirim langsung ke {host}{" "}
+                        tanpa audio, video, atau transkrip.
                       </Text>
-                      <Button
-                        disabled={!!busy}
-                        label={
-                          saved ? "Kirim ke HP lain" : "Terima dari HP lain"
-                        }
-                        onPress={() => {
-                          const start = () =>
-                            void run("Memproses transfer…", async () => {
-                              const result = await transfer(
-                                service,
-                                transferPort(user.id),
-                                user.id,
-                                id,
-                                scheme === "dark",
-                                saved,
-                              );
-                              if (result) Alert.alert("Transfer kunci", result);
-                              await refresh();
-                            });
-                          if (saved)
-                            Alert.alert(
-                              "Kirim kunci " + name + "?",
-                              "Transfer baru menggantikan transfer aktif akun " +
-                                user.email +
-                                ". Masukkan kode hanya di HP pribadi dalam 10 menit. Kunci di HP ini tetap ada.",
-                              [
-                                { text: "Batal", style: "cancel" },
-                                { text: "Kirim", onPress: start },
-                              ],
-                            );
-                          else start();
-                        }}
-                      />
-                    </>
-                  ) : (
-                    <Button
-                      disabled={!!busy}
-                      label="Masuk untuk transfer kunci"
-                      onPress={() => router.push("/account")}
-                    />
-                  ))}
-                {saved && (
-                  <Button
-                    label="Uji koneksi"
-                    active
-                    icon="pulse-outline"
-                    disabled={!!busy}
-                    onPress={() =>
-                      isCustom
-                        ? Alert.alert(
-                            "Uji koneksi kustom?",
-                            "Kunci akan dikirim ke " +
-                              host +
-                              ". Lanjutkan hanya jika kamu memercayai layanan ini.",
-                            [
-                              { text: "Batal", style: "cancel" },
-                              { text: "Uji", onPress: () => test(id) },
-                            ],
-                          )
-                        : test(id)
-                    }
-                  />
+                    )}
+                    {transferring && locked && (
+                      <Text style={s.error}>
+                        Kunci tidak terbaca. Periksa di Penyedia AI.
+                      </Text>
+                    )}
+                    {transferring &&
+                      account &&
+                      typeof service.sealTransfer === "function" &&
+                      (saved || state === "empty") &&
+                      (user ? (
+                        <>
+                          <Text style={s.hint}>
+                            Transfer pribadi · {user.email}
+                            {isCustom
+                              ? " · Gunakan Base URL yang sama di kedua HP."
+                              : ""}
+                          </Text>
+                          <Button
+                            disabled={!!busy}
+                            label={
+                              saved ? "Kirim ke HP lain" : "Terima dari HP lain"
+                            }
+                            onPress={() => {
+                              const start = () =>
+                                void run("Memproses transfer…", async () => {
+                                  const result = await transfer(
+                                    service,
+                                    transferPort(user.id),
+                                    user.id,
+                                    id,
+                                    scheme === "dark",
+                                    saved,
+                                  );
+                                  if (result)
+                                    Alert.alert("Transfer kunci", result);
+                                  await refresh();
+                                });
+                              if (saved)
+                                Alert.alert(
+                                  "Kirim kunci " + name + "?",
+                                  "Transfer baru menggantikan transfer aktif akun " +
+                                    user.email +
+                                    ". Masukkan kode hanya di HP pribadi dalam 10 menit. Kunci di HP ini tetap ada.",
+                                  [
+                                    { text: "Batal", style: "cancel" },
+                                    { text: "Kirim", onPress: start },
+                                  ],
+                                );
+                              else start();
+                            }}
+                          />
+                        </>
+                      ) : (
+                        <Button
+                          disabled={!!busy}
+                          label="Masuk untuk transfer kunci"
+                          onPress={() => router.push("/account")}
+                        />
+                      ))}
+                    {!transferring && (
+                      <>
+                        {saved && (
+                          <Button
+                            label="Uji koneksi"
+                            active
+                            icon="pulse-outline"
+                            disabled={!!busy}
+                            onPress={() =>
+                              isCustom
+                                ? Alert.alert(
+                                    "Uji koneksi kustom?",
+                                    "Kunci akan dikirim ke " +
+                                      host +
+                                      ". Lanjutkan hanya jika kamu memercayai layanan ini.",
+                                    [
+                                      { text: "Batal", style: "cancel" },
+                                      { text: "Uji", onPress: () => test(id) },
+                                    ],
+                                  )
+                                : test(id)
+                            }
+                          />
+                        )}
+                        {!!result && (
+                          <Text
+                            accessibilityLiveRegion="polite"
+                            style={result === "verified" ? s.hint : s.error}
+                          >
+                            {id.startsWith("custom:") && result === "verified"
+                              ? "Daftar model dapat diakses. Sebagian layanan mengizinkan akses ini tanpa memvalidasi kunci."
+                              : messages[result]}
+                          </Text>
+                        )}
+                        <View style={[s.row, { flexWrap: "wrap" }]}>
+                          {!locked && (
+                            <Button
+                              label={
+                                saved
+                                  ? cloudReady && !keys.ids.includes(id)
+                                    ? "Tambah kunci akun"
+                                    : "Ganti kunci"
+                                  : "Tambah kunci"
+                              }
+                              icon="key-outline"
+                              disabled={
+                                !!busy ||
+                                !state ||
+                                keys.saving ||
+                                (!!user && !cloudReady)
+                              }
+                              onPress={() => change(id)}
+                            />
+                          )}
+                          {(saved || locked) && (
+                            <Button
+                              label={
+                                keys.ids.includes(id)
+                                  ? "Hapus dari akun"
+                                  : "Hapus kunci lokal"
+                              }
+                              icon="trash-outline"
+                              disabled={
+                                !!busy || keys.saving || (!!user && !cloudReady)
+                              }
+                              onPress={() =>
+                                Alert.alert(
+                                  "Hapus kunci " + name + "?",
+                                  keys.ids.includes(id)
+                                    ? "Kunci akan dihapus dari akun Ngeklip. HP lain memperbarui data ketika login atau memuat ulang. Salinan lokal yang ada akan kembali digunakan."
+                                    : "Kunci dan pilihan model penyedia ini di perangkat akan dihapus. Untuk mencabut kunci di akun penyedia, buka dasbor penyedia.",
+                                  [
+                                    { text: "Batal", style: "cancel" },
+                                    {
+                                      text: "Hapus",
+                                      style: "destructive",
+                                      onPress: () => change(id, true),
+                                    },
+                                  ],
+                                )
+                              }
+                            />
+                          )}
+                        </View>
+                        {isCustom && !keys.ids.includes(id) && (
+                          <Button
+                            icon="trash-outline"
+                            label="Hapus penyedia"
+                            disabled={!!busy}
+                            onPress={() => removeCustom(id)}
+                          />
+                        )}
+                      </>
+                    )}
+                  </>
                 )}
-                {!!result && (
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={result === "verified" ? s.hint : s.error}
-                  >
-                    {id.startsWith("custom:") && result === "verified"
-                      ? "Daftar model dapat diakses. Sebagian layanan mengizinkan akses ini tanpa memvalidasi kunci."
-                      : messages[result]}
-                  </Text>
-                )}
+              </View>
+            );
+          })}
+          {transferring ? null : service.customStatus ? (
+            adding ? (
+              <>
+                <Text style={s.label}>Penyedia kustom</Text>
+                <Text style={s.hint}>
+                  Gunakan layanan kompatibel OpenAI dengan autentikasi Bearer
+                  dan HTTPS. Nama dan alamat disimpan lokal tanpa enkripsi.
+                  Jangan masukkan kunci di sini.
+                </Text>
+                <TextInput
+                  style={s.input}
+                  accessibilityLabel="Nama penyedia"
+                  placeholder="Nama penyedia"
+                  placeholderTextColor={colors.muted}
+                  maxLength={40}
+                  value={newName}
+                  onChangeText={setName}
+                  editable={!busy}
+                />
+                <TextInput
+                  style={s.input}
+                  accessibilityLabel="Base URL"
+                  placeholder="https://api.example.com/v1"
+                  placeholderTextColor={colors.muted}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={base}
+                  onChangeText={setBase}
+                  editable={!busy}
+                />
+                <Text style={s.hint}>
+                  Ngeklip menambahkan /models saat pengujian. Gunakan dialog
+                  Tambah kunci setelah menyimpan penyedia.
+                </Text>
+                {!!formError && <Text style={s.error}>{formError}</Text>}
                 <View style={[s.row, { flexWrap: "wrap" }]}>
-                  {!locked && (
-                    <Button
-                      label={
-                        saved
-                          ? cloudReady && !keys.ids.includes(id)
-                            ? "Tambah kunci akun"
-                            : "Ganti kunci"
-                          : "Tambah kunci"
-                      }
-                      icon="key-outline"
-                      disabled={
-                        !!busy ||
-                        !state ||
-                        keys.saving ||
-                        (!!user && !cloudReady)
-                      }
-                      onPress={() => change(id)}
-                    />
-                  )}
-                  {(saved || locked) && (
-                    <Button
-                      label={
-                        keys.ids.includes(id)
-                          ? "Hapus dari akun"
-                          : "Hapus kunci lokal"
-                      }
-                      icon="trash-outline"
-                      disabled={
-                        !!busy || keys.saving || (!!user && !cloudReady)
-                      }
-                      onPress={() =>
-                        Alert.alert(
-                          "Hapus kunci " + name + "?",
-                          keys.ids.includes(id)
-                            ? "Kunci akan dihapus dari akun Ngeklip. HP lain memperbarui data ketika login atau memuat ulang. Salinan lokal yang ada akan kembali digunakan."
-                            : "Kunci dan pilihan model penyedia ini di perangkat akan dihapus. Untuk mencabut kunci di akun penyedia, buka dasbor penyedia.",
-                          [
-                            { text: "Batal", style: "cancel" },
-                            {
-                              text: "Hapus",
-                              style: "destructive",
-                              onPress: () => change(id, true),
-                            },
-                          ],
-                        )
-                      }
-                    />
-                  )}
-                </View>
-                {isCustom && !keys.ids.includes(id) && (
                   <Button
-                    icon="trash-outline"
-                    label="Hapus penyedia"
+                    label="Batal"
                     disabled={!!busy}
-                    onPress={() => removeCustom(id)}
+                    onPress={() => {
+                      setAdding(false);
+                      setFormError("");
+                      setBase("");
+                      setName("");
+                    }}
                   />
-                )}
+                  <Button
+                    label="Simpan penyedia"
+                    active
+                    disabled={!!busy || !base.trim() || !newName.trim()}
+                    onPress={addCustom}
+                  />
+                </View>
               </>
-            )}
-          </View>
-        );
-      })}
-      {service.customStatus ? (
-        adding ? (
-          <>
-            <Text style={s.label}>Penyedia kustom</Text>
-            <Text style={s.hint}>
-              Gunakan layanan kompatibel OpenAI dengan autentikasi Bearer dan
-              HTTPS. Nama dan alamat disimpan lokal tanpa enkripsi. Jangan
-              masukkan kunci di sini.
-            </Text>
-            <TextInput
-              style={s.input}
-              accessibilityLabel="Nama penyedia"
-              placeholder="Nama penyedia"
-              placeholderTextColor={colors.muted}
-              maxLength={40}
-              value={newName}
-              onChangeText={setName}
-              editable={!busy}
-            />
-            <TextInput
-              style={s.input}
-              accessibilityLabel="Base URL"
-              placeholder="https://api.example.com/v1"
-              placeholderTextColor={colors.muted}
-              keyboardType="url"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={base}
-              onChangeText={setBase}
-              editable={!busy}
-            />
-            <Text style={s.hint}>
-              Ngeklip menambahkan /models saat pengujian. Gunakan dialog Tambah
-              kunci setelah menyimpan penyedia.
-            </Text>
-            {!!formError && <Text style={s.error}>{formError}</Text>}
-            <View style={[s.row, { flexWrap: "wrap" }]}>
+            ) : (
               <Button
-                label="Batal"
+                label="Tambah penyedia kustom"
+                icon="add"
                 disabled={!!busy}
                 onPress={() => {
-                  setAdding(false);
-                  setFormError("");
-                  setBase("");
-                  setName("");
+                  select(undefined);
+                  setAdding(true);
                 }}
               />
-              <Button
-                label="Simpan penyedia"
-                active
-                disabled={!!busy || !base.trim() || !newName.trim()}
-                onPress={addCustom}
-              />
-            </View>
-          </>
-        ) : (
-          <Button
-            label="Tambah penyedia kustom"
-            icon="add"
-            disabled={!!busy}
-            onPress={() => {
-              select(undefined);
-              setAdding(true);
-            }}
-          />
-        )
-      ) : (
-        <Text style={s.hint}>
-          Perbarui APK untuk menambahkan penyedia kustom.
-        </Text>
+            )
+          ) : (
+            <Text style={s.hint}>
+              Perbarui APK untuk menambahkan penyedia kustom.
+            </Text>
+          )}
+        </>
       )}
       {!!busy && (
         <Text style={s.hint} accessibilityLiveRegion="polite">

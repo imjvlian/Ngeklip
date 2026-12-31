@@ -54,15 +54,20 @@ export function AccountPanel({ id, email }: { id: string; email: string }) {
         <Text style={s.section}>Transfer manual</Text>
         <Text style={s.hint}>
           Masuk dengan akun yang sama di kedua HP pribadi. Di Pengaturan, buka
-          Penyedia AI dan pilih penyedia yang sama. Kode transfer berlaku 10
-          menit.
+          Transfer API key dan pilih penyedia yang sama. Kode transfer berlaku
+          10 menit.
         </Text>
         <Button
           active
           icon="settings-outline"
-          label="Buka pengaturan"
+          label="Transfer API key"
           disabled={busy}
-          onPress={() => router.navigate("/settings")}
+          onPress={() =>
+            router.navigate({
+              pathname: "/preference",
+              params: { section: "transfer" },
+            })
+          }
         />
         <Button
           label="Batalkan transfer"

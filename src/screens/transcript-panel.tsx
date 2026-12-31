@@ -596,8 +596,8 @@ export function TranscriptPanel({
         </>
       ) : !choice ? (
         <Text style={s.hint}>
-          Pilih model transkripsi dan tambahkan kunci melalui Pengaturan →
-          Penyedia AI sebelum membuka editor.
+          Di Pengaturan, tambahkan kunci di Penyedia AI dan pilih model
+          transkripsi di Model AI sebelum membuka editor.
         </Text>
       ) : (
         <>

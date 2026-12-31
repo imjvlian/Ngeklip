@@ -20,6 +20,10 @@ class NativeVideoModule : Module() {
   private val vod = YoutubeRanges()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    Function("notificationsAllowed") {
+      appContext.reactContext?.getSystemService(android.app.NotificationManager::class.java)
+        ?.areNotificationsEnabled() == true
+    }
     AsyncFunction("catalogAudio") Coroutine { root: String, sha: String, bytes: Int ->
       val cache = requireNotNull(appContext.reactContext).cacheDir
       withContext(Dispatchers.IO) { catalogAudio(cache, root, sha, bytes) }

@@ -35,12 +35,13 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
 - [x] **UI-05A · Impor bertahap.** Uji kegagalan jaringan, penyimpanan dan pembatalan setelah proyek pertama tersimpan. Lanjutkan hanya pilihan yang tersisa.
 - [ ] **UI-05B · Uji perangkat.** Periksa empat pintasan, koreksi URL, progres analisis, pratinjau dan navigasi ke Proyek pada tema gelap dan terang.
-- [ ] **UI-06 · Pengaturan.** Tampilkan daftar menu berkelompok dengan ikon, judul, ringkasan nilai aktif dan chevron. Setiap menu membuka halaman tersendiri dengan tombol kembali. Hindari dropdown bertumpuk di halaman utama.
-  - [ ] **Akun.** Profil saya, Akun dan keamanan, Langganan Nova.
-  - [ ] **Preferensi.** Tampilan, Pratinjau video, Preferensi ekspor, Penyimpanan dan Notifikasi.
-  - [ ] **Notifikasi.** Sediakan sakelar **Promo dan penawaran** yang awalnya nonaktif. Minta izin sistem jika diperlukan saat pengguna memilih untuk mengaktifkannya. Jika izin ditolak, tampilkan status dan tautan ke pengaturan Android. Mematikan promo tetap mempertahankan notifikasi progres ekspor.
-  - [ ] **AI.** Pisahkan Penyedia AI, Model AI dan Transfer API key. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas. Uji perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
-  - [ ] **Lainnya.** Privasi dan penggunaan, Bantuan, Tentang Ngeklip.
+- [x] **UI-06 · Pengaturan.** Tampilkan daftar menu berkelompok dengan ikon, judul, ringkasan nilai aktif dan chevron. Setiap menu membuka halaman tersendiri dengan tombol kembali. Hindari dropdown bertumpuk di halaman utama.
+  - [x] **Akun.** Profil saya, Akun dan keamanan, Langganan Nova.
+  - [x] **Preferensi.** Tampilan, Pratinjau video, Preferensi ekspor, Penyimpanan dan Notifikasi.
+  - [x] **Notifikasi.** Sediakan sakelar **Promo dan penawaran** yang awalnya nonaktif. Minta izin sistem jika diperlukan saat pengguna memilih untuk mengaktifkannya. Jika izin ditolak, tampilkan status dan tautan ke pengaturan Android. Mematikan promo tetap mempertahankan notifikasi progres ekspor.
+  - [x] **AI.** Pisahkan Penyedia AI, Model AI dan Transfer API key. Beri akses langsung dari Profil ke transfer kunci. Tampilkan status penyedia, pilihan gratis yang sesuai tugas lebih dahulu dan penanda biaya yang jelas.
+  - [ ] **Uji perangkat UI-06.** Periksa izin notifikasi ditolak, progres ekspor saat promo mati, navigasi kembali, perubahan tema, koneksi gagal, kuota habis, kode salah dan transfer kedaluwarsa tanpa menampilkan API key.
+  - [x] **Lainnya.** Privasi dan penggunaan, Bantuan, Tentang Ngeklip.
   - [x] Tambahkan tombol **Dukung lewat Trakteer** di Pengaturan menuju [@devbyjvlian](https://trakteer.id/devbyjvlian). Pertahankan sebagai tautan langsung di kelompok Lainnya saat desain baru diterapkan. Dukungan bersifat sukarela dan terpisah dari Nova.
 
 ### Prioritas 3 · Koleksi dan identitas

@@ -65,8 +65,8 @@ Android mengenkripsi setiap kunci dan ID penyedia dengan AES-256-GCM sebelum dik
 
 #### Transfer manual ke penyimpanan lokal
 
-1. Di HP asal, buka **Pengaturan → Penyedia AI**, buka penyedia dengan kunci tersimpan dan ketuk **Kirim ke HP lain**. Biarkan dialog kode terbuka. Untuk tes pertama gunakan kunci dummy minimal 8 karakter tanpa spasi.
-2. Di HP tujuan, pilih penyedia yang sama tanpa kunci tersimpan. Untuk penyedia kustom, masukkan Base URL yang sama. Ketuk **Terima dari HP lain** lalu masukkan kode 32 karakter. Jangan bagikan kode ini. Tidak ada uji koneksi otomatis.
+1. Di HP asal, buka **Profil → Transfer API key**, buka penyedia dengan kunci tersimpan dan ketuk **Kirim ke HP lain**. Biarkan dialog kode terbuka. Untuk tes pertama gunakan kunci dummy minimal 8 karakter tanpa spasi.
+2. Di HP tujuan, buka **Pengaturan → Transfer API key** dan pilih penyedia yang sama tanpa kunci tersimpan. Untuk penyedia kustom, masukkan Base URL yang sama. Ketuk **Terima dari HP lain** lalu masukkan kode 32 karakter. Jangan bagikan kode ini. Tidak ada uji koneksi otomatis.
 3. Untuk membatalkan transfer aktif, buka **Profil → Kelola akun → Batalkan transfer**. Transfer baru menggantikan yang lama. Keluar akun, mengganti kunci atau menghapusnya di satu HP tidak mencabut salinan di HP lain. Hapus kunci lokal secara terpisah sebelum berganti pengguna.
 
 Android membuat kode acak 128 bit per transfer dan mengenkripsi kunci dengan AES-GCM yang terikat ke akun dan penyedia. Supabase menyimpan paket terenkripsi hingga dihapus setelah penerimaan atau dibatalkan. RLS membatasi pembacaan ke pemilik selama 10 menit. Tugas terjadwal membersihkan paket kedaluwarsa setiap menit. Kode tetap di dialog Android dan sesi akun disimpan melalui SecureStore. Profil, media, proyek dan pengaturan model tetap lokal.
@@ -91,7 +91,7 @@ Kunci asli perlu tersedia sementara di memori Android saat digunakan. Perangkat 
 
 #### Model per tugas
 
-1. Buka **Pengaturan → Penyedia AI → Model per tugas**. Pilih **Transkripsi** atau **Analisis momen**. Tiap tugas memiliki pilihan sendiri.
+1. Buka **Pengaturan → Model AI**. Pilih **Transkripsi** atau **Analisis momen**. Tiap tugas memiliki pilihan sendiri.
 2. Hubungkan API terlebih dahulu. Pemilih membaca [model akun OpenRouter](https://openrouter.ai/docs/api/api-reference/models/list-models-filtered-by-user-provider-preferences-privacy-settings-and-guardrails) atau [workspace OpenCode](https://opencode.ai/docs/console/api/models) langsung dari perangkat. OpenCode memerlukan akses Models → Read. Koneksi tambahan dan Go muncul jika workspace menyediakannya. Kegagalan autentikasi tidak memuat katalog publik. Untuk penyedia kustom langsung, periksa URL dan konfirmasi sebelum memuat.
 3. Cari nama, koneksi atau ID di semua tarif. **Router & Fusion** menampilkan router yang tersedia di akun OpenRouter. [Fusion](https://openrouter.ai/docs/guides/routing/routers/fusion-router) dapat menagih beberapa panggilan per analisis. **Sesuai** menyaring model berdasarkan metadata kemampuan dan ID yang dikenali. Transkripsi perlu dukungan penanda waktu. **Semua** juga menampilkan model yang belum bisa dipilih beserta alasannya. Beberapa layanan kompatibel OpenAI hanya mencantumkan ID, sehingga kemampuan model harus diperiksa lagi saat pemrosesan tersedia.
 4. Buka **Simulasi biaya** untuk mengubah durasi audio atau jumlah token masuk dan keluar. Perkiraan USD berlaku untuk satu permintaan. Tarif berasal dari katalog atau daftar tarif model tertentu. Kuota, biaya tambahan, perubahan tarif dan jumlah potongan audio dapat memengaruhi tagihan. Tarif yang tidak tersedia ditandai terpisah.
@@ -159,6 +159,8 @@ Untuk mencoba [OpenCode Console](https://opencode.ai/docs/console/api/inference)
 
 ### Tema
 
+Di **Pengaturan**, setiap menu membuka halaman tersendiri. Pilih **Notifikasi** untuk mengatur preferensi promo di HP ini. Promo nonaktif secara bawaan dan pengiriman promosi belum tersedia. Sakelar ini tidak mengubah notifikasi ekspor.
+
 Buka **Pengaturan → Tampilan**. Pilih **Ikuti sistem** (bawaan), **Terang**, atau **Gelap**. Pilihan tersimpan di perangkat dan berlaku di semua tab serta editor. Warna teks pada video tetap mengikuti setelan proyek.
 
 Jika build Android lama selalu terang, jalankan `npx expo prebuild --platform android --no-clean --no-install` lalu build ulang APK. Pastikan resource `expo_system_ui_user_interface_style` bernilai `automatic`.
@@ -225,7 +227,7 @@ Di editor, buka **Teks → Transkrip**. Keempat mode bisa memakai audio asli kli
 - **Auto Free** mencari hingga tiga model audio bertarif nol di OpenRouter dan OpenCode langsung. Periksa daftar tujuan dan ketentuan model sebelum menyetujui pengiriman. Model yang berhasil dipakai lagi hingga gagal. Saat melanjutkan di panel yang sama dengan timeline yang sama, bagian yang berhasil dapat digunakan kembali selama sesi masih aktif.
 - **Manual** memakai model pilihanmu. Ikuti langkah berikut untuk menyiapkannya.
 
-1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi dan pilih model transkripsi bertiming. Pemilih mengurutkan model sesuai tugas dalam satu penyedia, dimulai dari tarif nol. Rekomendasi memakai petunjuk seperti dukungan penanda waktu dan keluaran terstruktur. Kualitas bahasa Indonesia belum diukur. **Kuota Gratis** menunjukkan opsi paket, bukan saldo tersisa. **Langganan** menandai jalur Go.
+1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi. Pilih model transkripsi bertiming di **Model AI**. Pemilih mengurutkan model sesuai tugas dalam satu penyedia, dimulai dari tarif nol. Rekomendasi memakai petunjuk seperti dukungan penanda waktu dan keluaran terstruktur. Kualitas bahasa Indonesia belum diukur. **Kuota Gratis** menunjukkan opsi paket, bukan saldo tersisa. **Langganan** menandai jalur Go.
 2. Buka proyek yang memakai MP4 lokal dari galeri, atur potongan dan kecepatan, lalu pilih **Teks → Transkrip → Manual → Periksa model**. Tahap ini memeriksa ketersediaan model tanpa mengirim audio. Untuk layanan kustom, periksa alamat katalog sebelum melanjutkan.
 3. Periksa alamat tujuan, model, durasi sumber, jumlah bagian dan estimasi biaya jika tersedia. Suara asli video utama dan klip tambahan yang dipertahankan akan dikirim sebelum efek kecepatan dan volume, termasuk sumber yang dibisukan. Musik, rekaman narasi tambahan, PiP dan gambar tidak dikirim. OpenRouter dapat meneruskan audio ke penyedia model.
 4. Aktifkan izin pada dialog dan ketuk **Kirim audio**. Tetap di editor sampai selesai. Aplikasi mengekstrak WAV mono 16 kHz di memori per bagian maksimal 60 detik untuk transkripsi khusus atau 20 detik untuk chat audio. Batal atau berpindah aplikasi menghentikan proses. Bagian yang telah dikirim mungkin tetap ditagih dan disimpan sesuai kebijakan penyedia.
@@ -243,7 +245,7 @@ Subtitle tersimpan terpisah dari transkrip dan teks manual. Menghapus transkrip 
 
 ### Analisis momen
 
-1. Pilih model teks di **Pengaturan → Penyedia AI → Analisis momen**. Penyedia analisis boleh berbeda dari penyedia transkripsi.
+1. Pilih model teks di **Pengaturan → Model AI → Analisis momen**. Penyedia analisis boleh berbeda dari penyedia transkripsi.
 2. Di editor dengan transkrip yang masih sesuai, buka **AI → Cari momen menarik**. Atur target 15, 30 atau 60 detik dan maksimal 1, 3 atau 5 rekomendasi. Durasi aktual mengikuti batas frasa.
 3. Ketuk **Periksa model analisis** untuk memeriksa katalog dan tarif. Tinjau tujuan dan estimasi penggunaan. Aktifkan persetujuan lalu ketuk **Kirim dan analisis**. Penyedia menerima transkrip asli, nomor dan waktu frasa, serta instruksi. Video, audio, alamat sumber dan perubahan subtitle tetap lokal. OpenRouter dapat meneruskan teks ke penyedia model.
 4. Tinjau judul, alasan dan skor dari model. **Awal** dan **Akhir** memindahkan posisi video. **Tandai** menyimpan pilihan di proyek tanpa memotong video. Rekomendasi tersimpan bersama transkrip dan identitas model. Menghapus atau mengganti transkrip juga menghapus rekomendasi terkait.
@@ -267,7 +269,7 @@ Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya 
 
 ### Dari tautan YouTube ke proyek AI di Android
 
-1. Di **Pengaturan → Penyedia AI**, simpan kunci dan pilih model analisis momen. Model transkripsi diperlukan jika ingin memakai audio saat caption tidak tersedia atau membuat subtitle di editor.
+1. Di **Pengaturan → Penyedia AI**, simpan kunci. Pilih model analisis momen di **Model AI**. Model transkripsi diperlukan jika ingin memakai audio saat caption tidak tersedia atau membuat subtitle di editor.
 2. Buka **Beranda → YouTube**, tempel tautan video publik, lalu ketuk **Analisis dengan AI**.
 3. Pilih bahasa caption atau biarkan otomatis. Kosongkan waktu untuk menganalisis seluruh caption, termasuk video lebih dari satu jam. Batas pemrosesan adalah 40.000 baris dan 550.000 karakter data caption terserialisasi. Untuk bagian tertentu, isi rentang dengan format `mm:ss` atau `hh:mm:ss`. Aktifkan izin transkripsi audio bila diperlukan. Pilih target durasi (Auto, 15, 30 atau 60 detik) dan jumlah maksimal (Auto, 1, 3 atau 5 klip). Tinjau alamat penyedia dan simulasi tarif. Nyatakan bahwa kamu memiliki hak atau izin membuat klip dan mengirim data tersebut, lalu ketuk **Setuju dan analisis**.
 4. Tetap buka aplikasi. Tinjau waktu, skor dan alasan setiap rekomendasi. Ketuk **Pratinjau** untuk memutar potongan sumber sebelum penambahan subtitle. Perkiraan biaya muncul jika tarif model tersedia. Tagihan akhir ditentukan penyedia.

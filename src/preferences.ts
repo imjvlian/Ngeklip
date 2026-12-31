@@ -8,6 +8,7 @@ export const preferences = z.strictObject({
     .catch([]),
   bio: z.string().trim().max(140).catch(""),
   displayName: z.string().trim().min(1).max(40).catch("Pengguna lokal"),
+  promo: z.boolean().catch(false),
   preview: z.enum(["Hemat", "Seimbang", "Lancar"]).catch("Seimbang"),
   resolution: z.enum(["720p", "1080p"]).catch("1080p"),
   fps: z.enum(["24", "30", "60"]).catch("30"),

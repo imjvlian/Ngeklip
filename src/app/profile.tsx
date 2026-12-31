@@ -397,6 +397,16 @@ export default function Profile() {
         </View>
         <AccountSummary />
         <Button
+          icon="swap-horizontal-outline"
+          label="Transfer API key"
+          onPress={() =>
+            router.push({
+              pathname: "/preference",
+              params: { section: "transfer" },
+            })
+          }
+        />
+        <Button
           icon="layers-outline"
           label="Template Saya"
           onPress={() => router.push("/my-templates")}
