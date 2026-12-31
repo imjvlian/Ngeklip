@@ -313,7 +313,7 @@ Karaoke dan Sorot kata memakai waktu per kata saat teks cocok dengan transkrip. 
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
 | AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
 | Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
-| Monetisasi dan rilis | Belum tersedia | Iklan berhadiah, pembelian supporter, pengujian dan rilis |
+| Monetisasi dan rilis | [Rencana Clipper dan Nova](docs/MONETISASI.md) serta [riset pustaka kreator](docs/PUSTAKA-KREATOR.md) | Iklan pascaekspor, keanggotaan, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan impor momen AI dengan yt-dlp di debug dan rilis | Uji alur lengkap dengan penyedia AI nyata |
 
 ## Pengembangan

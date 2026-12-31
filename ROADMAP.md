@@ -335,6 +335,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ## Fase 5 · Komunitas dan templat
 
+- [ ] Kurasi [pustaka kreator](docs/PUSTAKA-KREATOR.md) untuk musik, SFX, grafis, font dan templat. Periksa hak distribusi di aplikasi dan hak publikasi video pengguna per aset.
+- [ ] Uji pratinjau, pengunduhan sesuai kebutuhan, penggunaan offline, penyimpanan bukti lisensi dan pemulihan proyek jika aset ditarik.
+
 - [ ] Siapkan Supabase Auth, profil, PostgreSQL, Storage, Edge Functions dan RLS sesuai §9–11.
 - [ ] Buat templat JSON berversi, preset lokal, impor, ekspor dan validasi ketat.
 - [ ] Tambahkan publikasi, versi, moderasi, pencarian, unduhan templat yang disetujui, suka dan laporan.
@@ -342,6 +345,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Sediakan penghapusan akun dan data komunitas. Pastikan video pengguna tidak otomatis diunggah.
 
 ## Fase 6 · Monetisasi dan rilis
+
+- [x] Catat [keputusan monetisasi, identitas Nova dan opsi harga](docs/MONETISASI.md). Harga dan fitur eksklusif masih berupa usulan.
+- [ ] Sediakan kesempatan iklan setelah ekspor Clipper berhasil sesuai batas jaringan. Pertahankan render lokal tanpa batas dan tanpa watermark. Uji kegagalan iklan, mode offline, ekspor batch dan latar belakang.
+- [ ] Implementasikan keanggotaan ✦ Nova bebas iklan, termasuk verifikasi dan pemulihan akses.
 
 - [ ] Integrasikan iklan berhadiah. Validasi callback dan uji agar hadiah hanya diberikan sekali.
 - [ ] Implementasikan pembelian supporter satu kali, verifikasi server, pemulihan dan sinkronisasi hak akses.
