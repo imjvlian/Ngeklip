@@ -1,3 +1,4 @@
+import { Onboarding } from "../../screens/onboarding";
 import { AiSettings } from "../../screens/ai-settings";
 import { ProfileAvatar } from "../../screens/profile-avatar";
 import { router, useScrollToTop } from "expo-router";
@@ -109,6 +110,7 @@ function Options<T extends string>({
 }
 
 export default function Settings() {
+  const [guide, setGuide] = useState(false);
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(list);
   const { s, colors, mode, scheme, select } = useAppearance();
@@ -280,6 +282,8 @@ export default function Settings() {
             Studio klip vertikal untuk Android. Komunitas saat ini memakai
             profil dan template contoh.
           </Text>
+          <Button label="Lihat panduan awal" onPress={() => setGuide(true)} />
+          {guide && <Onboarding close={() => setGuide(false)} />}
         </Section>
       </ScrollView>
     </SafeAreaView>
