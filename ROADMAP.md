@@ -411,6 +411,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 ## Tahap 23 · Editor kreatif
 
 - [x] Kelompokkan alat menjadi Klip, Visual, Teks, Audio dan AI. Sediakan pintasan Timeline untuk menutup deretan subalat tanpa keluar dari editor.
+- [ ] Tampilkan menu Transkrip hanya di grup Teks pada editor.
 - [x] Tampilkan maksimal empat subalat sesuai lapisan yang dipilih. Pisahkan kendali klip, PiP, gaya teks, waktu audio dan Beat Sync.
 - [ ] Periksa keterbacaan di layar kecil, respons saat keyboard muncul, ketepatan posisi gulir dan pergantian lapisan di HP.
 - [x] 23A · Tambahkan 12 animasi subtitle ke pratinjau dan ekspor Android, termasuk karaoke, sorotan kata, gerak saat masuk dan keluar, neon serta ketukan audio.
