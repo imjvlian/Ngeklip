@@ -1,3 +1,4 @@
+import { homeLayout } from "../home-layout";
 import { personalKey } from "../database/templates";
 import { useMyTemplates } from "./use-my-templates";
 import { community } from "../community";
@@ -16,6 +17,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -79,6 +81,7 @@ export function FavoriteButton({ preset }: { preset: Preset }) {
           : "Tambahkan " + preset.title + " ke favorit"
       }
       onPress={() => toggle(preset.id)}
+      hitSlop={2}
       style={styles.favorite}
     >
       <Ionicons
@@ -198,8 +201,10 @@ export function Templates({
   items?: readonly Preset[];
 }) {
   const { s } = useAppearance();
-  const cards = (featured ? items.slice(0, 3) : items).map((item) => (
-    <View key={item.id} style={{ width: featured ? 134 : "48%" }}>
+  const { width, fontScale } = useWindowDimensions();
+  const { templateWidth, gutter, railGap } = homeLayout(width, fontScale);
+  const cards = items.map((item) => (
+    <View key={item.id} style={{ width: featured ? templateWidth : "48%" }}>
       <Pressable
         disabled={disabled}
         accessibilityRole="button"
@@ -211,7 +216,10 @@ export function Templates({
         style={({ pressed }) => ({ opacity: pressed ? 0.78 : 1, gap: 7 })}
       >
         <Cover item={item} />
-        <Text style={[s.label, { fontSize: 14 }]} numberOfLines={1}>
+        <Text
+          style={[s.label, { fontSize: 14 }]}
+          numberOfLines={featured ? 2 : 1}
+        >
           {item.title}
         </Text>
         <Text style={s.hint}>9:16 · {item.style.position}</Text>
@@ -220,7 +228,16 @@ export function Templates({
         style={{
           position: "absolute",
           right: 6,
-          ...(item.style.position === "Atas" ? { bottom: 64 } : { top: 6 }),
+          ...(item.style.position !== "Atas"
+            ? { top: 6 }
+            : featured
+              ? {
+                  top:
+                    templateWidth / styles.cover.aspectRatio -
+                    styles.favorite.height -
+                    6,
+                }
+              : { bottom: 64 }),
         }}
       >
         <FavoriteButton preset={item} />
@@ -231,8 +248,10 @@ export function Templates({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -20 }}
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+      decelerationRate="fast"
+      snapToInterval={templateWidth + railGap}
+      style={{ marginHorizontal: -gutter }}
+      contentContainerStyle={{ paddingHorizontal: gutter, gap: railGap }}
     >
       {cards}
     </ScrollView>

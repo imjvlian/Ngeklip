@@ -1,5 +1,6 @@
 import { ExportRecovery } from "./export-recovery";
 import { ProjectCover } from "./project-cover";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useScrollToTop } from "expo-router";
 import { useOpenEditor } from "./use-open-editor";
 import { useProjects } from "./use-projects";
@@ -10,12 +11,15 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { clock } from "../clip";
+import { homeLayout } from "../home-layout";
 import { outputDuration } from "../video-layers";
 import { useAppearance } from "./ui";
 import { HomeHeader, SectionTitle, DemoRow } from "./home";
@@ -28,6 +32,8 @@ export default function Library({
   projectsOnly?: boolean;
 }) {
   const { colors, s } = useAppearance();
+  const { width, fontScale } = useWindowDimensions();
+  const layout = homeLayout(width, fontScale);
 
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(list);
@@ -51,53 +57,72 @@ export default function Library({
     url,
     setUrl,
   } = useOpenEditor();
-  const cover = {
-    width: 154,
-    height: 86,
-    borderRadius: 10,
-  };
-  const cards = projects.map((p) => (
-    <Pressable
-      key={p.id}
-      accessibilityRole="button"
-      disabled={!!busy}
-      onPress={() => open(p)}
-      style={[s.card, { width: 178, gap: 8, padding: 12 }]}
-    >
-      <View
-        style={{
-          ...cover,
-          overflow: "hidden",
-          backgroundColor: colors.button,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
+  const cardWidth =
+    projects.length === 1
+      ? Math.min(width - layout.gutter * 2, 400)
+      : layout.cardWidth;
+  const cards = projects.map((p) => {
+    const duration = clock(outputDuration(p.data)).split(".")[0];
+    const edited = new Date(p.updatedAt).toLocaleString("id-ID", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return (
+      <Pressable
+        key={p.id}
+        accessibilityRole="button"
+        accessibilityLabel={`Buka proyek ${p.name}, 9:16, durasi ${duration}, diedit ${edited}`}
+        accessibilityState={{ disabled: !!busy }}
+        disabled={!!busy}
+        onPress={() => open(p)}
+        style={({ pressed }) => [
+          s.card,
+          s.row,
+          styles.project,
+          {
+            width: cardWidth,
+            borderRadius: layout.radius,
+            opacity: pressed || busy ? 0.7 : 1,
+          },
+        ]}
       >
-        <ProjectCover
-          key={p.data.uri + p.updatedAt}
-          uri={p.data.uri}
-          durationMs={p.data.duration}
-        />
-      </View>
-      <View>
-        <Text numberOfLines={1} style={s.label}>
-          {p.name}
-        </Text>
-        <Text style={s.hint}>
-          9:16 · {clock(outputDuration(p.data)).split(".")[0]}
-        </Text>
-        <Text style={s.hint} numberOfLines={1}>
-          Diedit{" "}
-          {new Date(p.updatedAt).toLocaleString("id-ID", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-        </Text>
-      </View>
-    </Pressable>
-  ));
+        <View style={[styles.cover, { backgroundColor: colors.button }]}>
+          <ProjectCover
+            key={p.data.uri + p.updatedAt}
+            uri={p.data.uri}
+            durationMs={p.data.duration}
+          />
+          <Text style={styles.duration} numberOfLines={1} adjustsFontSizeToFit>
+            {duration}
+          </Text>
+        </View>
+        <View style={styles.details}>
+          <Text numberOfLines={1} style={s.label}>
+            {p.name}
+          </Text>
+          <Text style={s.hint}>Diedit {edited}</Text>
+          <View style={styles.actions}>
+            <Text
+              style={[
+                styles.ratio,
+                { backgroundColor: colors.button, color: colors.muted },
+              ]}
+            >
+              9:16
+            </Text>
+            <View style={styles.resume}>
+              <Text style={[styles.resumeLabel, { color: colors.accent }]}>
+                Lanjut edit
+              </Text>
+              <Ionicons name="arrow-forward" size={15} color={colors.accent} />
+            </View>
+          </View>
+        </View>
+      </Pressable>
+    );
+  });
   return (
     <SafeAreaView style={s.page} edges={["top", "left", "right"]}>
       {projectsOnly ? (
@@ -114,7 +139,10 @@ export default function Library({
         <ScrollView
           ref={list}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={s.body}
+          contentContainerStyle={[
+            s.body,
+            { paddingHorizontal: layout.gutter, gap: layout.gap },
+          ]}
         >
           <HomeHeader
             youtube={() => showSheet("youtube")}
@@ -145,10 +173,16 @@ export default function Library({
             !loadError && <DemoRow onPress={playDemo} disabled={!!busy} />
           ) : (
             <ScrollView
+              key={projects[0].id}
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ marginHorizontal: -20 }}
-              contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+              snapToInterval={cardWidth + layout.railGap}
+              decelerationRate="fast"
+              style={{ marginHorizontal: -layout.gutter }}
+              contentContainerStyle={{
+                paddingHorizontal: layout.gutter,
+                gap: layout.railGap,
+              }}
             >
               {cards}
             </ScrollView>
@@ -177,3 +211,46 @@ export default function Library({
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  project: { padding: 10, gap: 12 },
+  cover: {
+    width: 80,
+    height: 88,
+    borderRadius: 12,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  duration: {
+    position: "absolute",
+    right: 5,
+    bottom: 5,
+    maxWidth: "90%",
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: "#100C19DC",
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  details: { flex: 1, gap: 3 },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 5,
+    gap: 8,
+  },
+  ratio: {
+    fontSize: 11,
+    fontWeight: "700",
+    paddingVertical: 3,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+  },
+  resume: { flexDirection: "row", alignItems: "center", gap: 4 },
+  resumeLabel: { fontSize: 13, fontWeight: "700", flexShrink: 1 },
+});

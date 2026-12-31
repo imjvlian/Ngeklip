@@ -58,6 +58,12 @@ function styles(colors: typeof palettes.dark) {
       color: colors.text,
       letterSpacing: -0.8,
     },
+    section: {
+      fontSize: 18,
+      fontWeight: "800",
+      color: colors.text,
+      letterSpacing: -0.4,
+    },
     label: { color: colors.text, fontWeight: "700", fontSize: 15 },
     hint: { color: colors.muted, fontSize: 13, lineHeight: 20 },
     input: {

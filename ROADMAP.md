@@ -10,9 +10,14 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 ### Prioritas 1 · Alur harian
 
-- [ ] **UI-01 · Beranda dan navigasi.** Jadikan Beranda contoh untuk warna, ukuran teks, jarak, tombol dan kartu. Gunakan logo transparan serta aksen ungu, merah muda dan jingga. Pertahankan lima tab dan pengaturan tema di Pengaturan. Uji label tab berukuran 10 saat ini pada font besar dan perbesar area sentuh tombol kecil.
-  - [ ] **Beranda kosong.** Tonjolkan Proyek Baru, jelaskan pilihan sumber dan sediakan demo Senja sebagai pilihan kedua. Hindari dua tombol utama dengan tujuan sama.
-  - [ ] **Beranda berisi.** Letakkan proyek terakhir di atas rekomendasi template. Pada lebar 360 dp dan font standar, pengguna bisa membuka proyek terakhir atau membuat proyek baru tanpa menggulir.
+- [x] **UI-01A · Tata letak.** Jarak, lebar kartu dan ukuran judul bagian Beranda menyesuaikan ruang layar. Uji hitungan lebar kartu pada 320–800 dp dengan skala teks 100%, 130% dan 200%.
+- [x] **UI-01B · Header.** Logo transparan, nama aplikasi dan tombol profil 48 dp. Pengaturan tema tetap di Pengaturan.
+- [x] **UI-01C · Proyek Baru.** Ilustrasi klip, empat pintasan sumber yang bisa tersusun dua baris dan opsi demo Senja saat belum ada proyek.
+- [x] **UI-01D · Proyek terbaru.** Maksimal tiga kartu berisi thumbnail, durasi, waktu edit dan akses Lanjut edit di atas template.
+- [x] **UI-01E · Template pilihan.** Enam gaya bawaan dalam daftar horizontal dengan akses favorit dan pratinjau.
+- [x] **UI-01F · Navigasi.** Lima tab dengan label adaptif dan indikator aktif bergradasi.
+- [x] **UI-01G · OPPO CPH2387.** APK arm64 tanpa Metro, lebar sekitar 424 dp dan skala teks 90%. Hierarki aksesibilitas menunjukkan tombol Proyek Baru, empat pintasan, kartu proyek dan lima tab tanpa menggulir. Uji Pengaturan → Template → Kembali Android → Pengaturan → Beranda lulus.
+- [ ] **UI-01G · Verifikasi tambahan.** Periksa Beranda kosong dan berisi di perangkat 360 dp, teks 130%, serta kedua tema. Pastikan pada ukuran teks standar proyek terakhir dan Proyek Baru bisa dijangkau tanpa menggulir.
 - [ ] **UI-02 · Proyek.** Rapikan pencarian, sortir, filter dan pilihan daftar atau kisi. Samakan thumbnail, durasi dan penanda waktu edit dengan Beranda. Pisahkan Hapus dari tindakan umum. Uji nama panjang, sumber hilang, hasil pencarian kosong dan pemulihan posisi daftar setelah kembali.
 - [ ] **UI-03 · Onboarding dan akun.** Pertahankan panduan satu layar. Arahkan Masuk atau daftar langsung ke formulir yang terlihat saat keyboard terbuka. Bedakan status lokal, menunggu konfirmasi email dan sudah masuk. Pastikan pengguna bisa melewati login, membuka ulang panduan serta kembali ke tujuan sebelumnya.
 

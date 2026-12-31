@@ -8,7 +8,9 @@ Prototipe studio klip Android dengan Expo SDK 58, React Native, TypeScript dan K
 
 Saat pertama membuka Beranda setelah pembaruan, pilih **Mulai Ngeklip** untuk langsung mengedit atau **Masuk atau daftar** untuk membuka Profil. Panduan tersedia kembali di **Pengaturan → Tentang Ngeklip → Lihat panduan awal**.
 
-Beranda menampilkan tiga proyek terbaru. Saat proyek galeri disimpan, Ngeklip membuat satu thumbnail JPEG per video lokal. Thumbnail yang belum tersedia pada proyek lama dibuat otomatis saat koleksi dibuka, satu video lokal per giliran. Jika gambar tidak tersedia, kartu tetap bisa dibuka melalui ikon video. Tekan **Lihat semua** untuk membuka tab Proyek. Template menyediakan enam gaya bawaan dan koleksi pribadi. Komunitas menyediakan katalog demo lokal. Pengaturan memuat profil dan preferensi perangkat.
+Gunakan **Proyek Baru** atau pilih pintasan **Galeri**, **Tautan**, **YouTube** atau **Klip AI**. Geser daftar proyek terbaru untuk melihat hingga tiga proyek beserta durasi dan waktu edit. Ketuk **Lanjut edit** untuk membuka kembali proyek. Jika daftar kosong, coba video demo Senja. Geser **Template pilihan** untuk melihat enam gaya bawaan dan ketuk hati untuk menyimpan favorit.
+
+Saat proyek galeri disimpan, Ngeklip membuat satu thumbnail JPEG per video lokal. Thumbnail yang belum tersedia pada proyek lama dibuat otomatis saat koleksi dibuka, satu video lokal per giliran. Jika gambar tidak tersedia, kartu tetap bisa dibuka melalui ikon video. Tekan **Lihat semua** untuk membuka tab Proyek. Template menyediakan enam gaya bawaan dan koleksi pribadi. Komunitas menyediakan katalog demo lokal. Pengaturan memuat profil dan preferensi perangkat.
 
 Ketuk ulang tab aktif untuk menggulir ke atas. Tombol Kembali Android mengikuti riwayat tab. Editor terbuka di luar bilah tab dan kembali ke halaman asal setelah proyek disimpan atau ditutup.
 
