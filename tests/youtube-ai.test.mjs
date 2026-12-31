@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PreviewFiles } from "../src/youtube-preview-files.ts";
 import {
+  FlowError,
   analyzeLink,
   importMoments,
   localHighlights,
@@ -1003,4 +1004,33 @@ test("Auto Free never exposes rejected catalog requests or unknown provider stat
       return true;
     },
   );
+});
+
+test("caption Android JSON melewati transkripsi audio", async () => {
+  const { calls, job, run } = setup();
+  job.signals = async () => JSON.stringify({
+    status: "ok",
+    duration: 5000,
+    language: "id-orig",
+    cues: [[0, 900, "Halo."], [2000, 3900, "Dunia."]],
+  });
+  await run();
+  assert.ok(calls.includes("moments"));
+  assert.ok(!calls.includes("audio"));
+});
+
+test("kegagalan caption Android dibedakan tanpa membocorkan data", async () => {
+  for (const [raw, code] of [
+    ["{private", "yt-payload"],
+    ['{"status":"rate"}', "yt-rate"],
+    [null, "yt-bridge"],
+  ]) {
+    const { job, run, calls } = setup();
+    job.signals = async () => {
+      if (!raw) throw new Error("private");
+      return raw;
+    };
+    await assert.rejects(run(), (e) => e instanceof FlowError && e.message === code);
+    assert.ok(!calls.includes("audio") && !calls.includes("moments"));
+  }
 });

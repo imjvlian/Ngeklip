@@ -29,6 +29,7 @@ import { speechDestination } from "../transcript";
 import type { VODReference } from "../vod";
 import {
   analyzeLink,
+  readYoutubeSignals,
   localHighlights,
   sampleEstimate,
   type ResumePoint,
@@ -47,7 +48,7 @@ const native = requireOptionalNativeModule<{
     id: string,
     video: string,
     language: CaptionLanguage,
-  ) => Promise<Signals>;
+  ) => Promise<Signals | string>;
   youtubeSectionAudio?: (
     id: string,
     video: string,
@@ -199,10 +200,46 @@ export function YoutubeAiPanel({
       resume.current = undefined;
     };
   }, [files]);
+  const checked = useRef<{ key: string; data: Signals } | undefined>(undefined);
+  const [captionNotice, setCaptionNotice] = useState("");
+  const [checking, setChecking] = useState(false);
+  const captionKey = video.providerVideoId + "/" + language;
+  async function checkCaption() {
+    if (!native?.youtubeSignals || current.current || progress || checking) return;
+    const id = "caption-" + Date.now();
+    current.current = id;
+    checked.current = undefined;
+    approve(false);
+    setChecking(true);
+    setCaptionNotice("");
+    report("");
+    try {
+      const data = await readYoutubeSignals(() =>
+        native.youtubeSignals!(id, video.providerVideoId, language),
+      );
+      if (current.current !== id) return;
+      if (data.status !== "ok") throw new FlowError("yt-" + data.status);
+      if (!data.cues?.length) {
+        setCaptionNotice("Tidak ada caption yang terbaca. Coba bahasa lain.");
+        return;
+      }
+      checked.current = { key: captionKey, data };
+      setCaptionNotice(
+        data.cues.length + " baris caption · " + (data.language ?? language) +
+          ". Siap digunakan untuk analisis.",
+      );
+    } catch (error) {
+      if (current.current === id) setCaptionNotice(problem(error, 2));
+    } finally {
+      current.current = "";
+      if (mounted.current) setChecking(false);
+    }
+  }
   async function run(previewIndex?: number) {
     const client = api;
     if (
       current.current ||
+      checking ||
       progress ||
       restoring ||
       !approved ||
@@ -262,8 +299,10 @@ export function YoutubeAiPanel({
               show(message);
               setStep(stage);
             },
-            signals: (lang) =>
-              native.youtubeSignals!(id, video.providerVideoId, lang),
+            signals: async (lang) =>
+              checked.current?.key === video.providerVideoId + "/" + lang
+                ? checked.current.data
+                : native.youtubeSignals!(id, video.providerVideoId, lang),
             audio: (section) =>
               section
                 ? native.youtubeSectionAudio!(
@@ -379,6 +418,16 @@ export function YoutubeAiPanel({
             : "Klip dan subtitle dari transkrip Ngeklip sudah bisa diedit di tab Proyek."}
         </Text>
         <Button active label="Selesai" onPress={done} />
+      </>
+    );
+  if (checking)
+    return (
+      <>
+        <Text style={s.label}>Memeriksa caption YouTube…</Text>
+        <Text style={s.hint}>
+          Hanya mengambil caption dan metadata publik. Tidak menghubungi penyedia AI.
+        </Text>
+        <Button label="Batalkan" onPress={cancel} />
       </>
     );
   if (progress)
@@ -673,6 +722,7 @@ export function YoutubeAiPanel({
                     { auto: "Otomatis", id: "Indonesia", en: "Inggris" }[l]
                   }
                   onPress={() => {
+                    setCaptionNotice("");
                     setLanguage(l);
                     resetSource();
                   }}
@@ -684,6 +734,11 @@ export function YoutubeAiPanel({
               waktu dan data putar ulang dalam rentang yang dikirim ke model
               analisis.
             </Text>
+            <Button
+              label="Cek caption tanpa AI"
+              onPress={() => void checkCaption()}
+            />
+            {!!captionNotice && <Text style={s.hint}>{captionNotice}</Text>}
             {transcription ? (
               <View style={s.row}>
                 <Switch

@@ -69,7 +69,35 @@ type Client = {
   transcribe: (spec: string) => Promise<Reply>;
   analyzeMoments: (spec: string) => Promise<Reply>;
 };
-export class FlowError extends Error {}
+export class FlowError extends Error {
+  constructor(code: string) {
+    super(code);
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export async function readYoutubeSignals(
+  fetch: () => Promise<Signals | string>,
+): Promise<Signals> {
+  let raw: Signals | string;
+  try {
+    raw = await fetch();
+  } catch {
+    throw new FlowError("yt-bridge");
+  }
+  try {
+    const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (
+      typeof data?.status === "string" &&
+      (data.cues === undefined || Array.isArray(data.cues)) &&
+      (data.heat === undefined || Array.isArray(data.heat))
+    )
+      return data;
+  } catch {
+    // Never surface raw caption data in error messages.
+  }
+  throw new FlowError("yt-payload");
+}
 export class LimitError extends FlowError {
   readonly description: string;
   readonly retrySeconds: number;
@@ -212,7 +240,7 @@ export async function analyzeLink(
     progress: (message: string, step: number) => void;
     resume?: ResumePoint;
     checkpoint?: (point: ResumePoint) => void;
-    signals?: (language: CaptionLanguage) => Promise<Signals>;
+    signals?: (language: CaptionLanguage) => Promise<Signals | string>;
     audio: (range?: ClipRange) => Promise<Result>;
     removeAudio: (uri: string) => void;
   },
@@ -298,7 +326,12 @@ export async function analyzeLink(
     check();
     if (job.signals) {
       job.progress("Memeriksa caption dan Most Replayed…", 2);
-      const data = await job.signals(plan.language ?? "auto");
+      const fetch = job.signals;
+      const data = await readYoutubeSignals(() => fetch(plan.language ?? "auto"))
+        .catch((error) => {
+          check();
+          throw error;
+        });
       check();
       if (data.status === "ok") {
         let source;

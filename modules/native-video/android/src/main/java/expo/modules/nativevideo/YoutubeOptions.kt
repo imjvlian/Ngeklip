@@ -21,6 +21,7 @@ internal fun youtubeFailure(reason: String): String {
     "no space" in message -> "space"
     "timed out" in message -> "timeout"
     "sign in" in message -> "login"
+    "http error 429" in message || "too many requests" in message -> "rate"
     "403" in message -> "denied"
     "private video" in message || "video unavailable" in message -> "restricted"
     "format" in message -> "format"

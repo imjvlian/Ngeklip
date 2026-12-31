@@ -464,6 +464,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 - [x] Auto Free untuk analisis YouTube dengan katalog langsung OpenRouter dan OpenCode. Periksa harga dan izin penyedia, pertahankan model yang berhasil dan jeda saat kuota habis.
 - [x] Cegah analisis sebelum pemulihan kunci selesai, lewati entri katalog yang rusak dan jelaskan kegagalan tiap penyedia saat pemeriksaan Auto Free.
+- [x] Tambahkan Cek caption tanpa AI, hentikan pengambilan saat trek valid ditemukan dan bedakan kegagalan Android dari batas YouTube. Uji lokal wZ2rybeozdg dengan parser Kotlin dan analisis simulasi mencapai tahap 4 dengan 2.660 baris.
 - [ ] Tes manual HP kedua tanpa ADB dan Metro. Periksa status kunci akun dan jalankan ulang analisis YouTube lewat Auto Free. Catat tahap terakhir dan pesan jika gagal.
 - [x] Gunakan skema JSON jika didukung OpenRouter, pulihkan baris valid, bedakan batas keluaran, format jawaban dan nomor baris. Sediakan kandidat lokal saat respons gagal sesudah transkrip tersedia.
 - [x] Uji lewat UI OPPO CPH2387 dengan 2.660 caption. Particle 1 Free menyelesaikan lima bagian dalam 121,234 detik waktu permintaan AI dan menghasilkan 14 rekomendasi dengan waktu valid. Perpindahan penyedia diuji lewat simulasi.

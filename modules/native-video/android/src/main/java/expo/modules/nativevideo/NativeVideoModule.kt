@@ -50,7 +50,10 @@ class NativeVideoModule : Module() {
     AsyncFunction("cancelYoutube") { id: String -> vod.cancel(id) }
     AsyncFunction("youtubeSignals") Coroutine { id: String, video: String, language: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
-      withContext(Dispatchers.IO) { vod.fetch(context, id, video, 0L, 1L, language = language) }
+      withContext(Dispatchers.IO) {
+        // Avoid converting thousands of mixed-type caption rows individually across the bridge.
+        org.json.JSONObject(vod.fetch(context, id, video, 0L, 1L, language = language)).toString()
+      }
     }
     AsyncFunction("youtubeSectionAudio") Coroutine { id: String, video: String, start: Double, end: Double ->
       val context = requireNotNull(appContext.reactContext).applicationContext

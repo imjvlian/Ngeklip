@@ -2,6 +2,11 @@ import { initialStyle, localSource, projectSchema } from "./clip.ts";
 import { validateRanges, vodReference, type LocalSelection } from "./vod.ts";
 
 export const clipErrors = {
+  metadata: "YouTube tidak memberikan metadata video. Periksa akses publik dan koneksi.",
+  rate: "YouTube membatasi permintaan (429). Tunggu sebelum mencoba lagi.",
+  runtime: "Modul YouTube gagal dimuat di perangkat ini. Periksa versi APK.",
+  bridge: "Android gagal mengirim hasil pembacaan caption ke aplikasi.",
+  payload: "Data caption dari Android tidak dapat dibaca.",
   disabled: "Perbarui aplikasi Android untuk menggunakan yt-dlp.",
   limited: "Pilih maksimal 13 rentang, masing-masing hingga 5 menit.",
   invalid: "Periksa ID dan waktu klip.",

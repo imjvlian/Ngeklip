@@ -42,8 +42,28 @@ class YoutubeSignalsTest {
     assertNull(cache.load("aqz-KE-bpKQ",tmp.root,1200100))
   }
 
+  @Test fun stopAfterFirstCaptionOrProviderError() {
+    val calls = mutableListOf<String>()
+    val ok = mapOf("status" to "ok", "cues" to listOf(listOf(0,1,"Halo")))
+    assertEquals(ok,selectCaption("auto") { calls.add(it); ok })
+    assertEquals(listOf("auto"),calls)
+    calls.clear()
+    assertEquals(ok,selectCaption("auto") {
+      calls.add(it)
+      if (it == "id") ok else mapOf("status" to "ok")
+    })
+    assertEquals(listOf("auto","id"),calls)
+    calls.clear()
+    val rate = youtubeFailure("HTTP Error 429: Too Many Requests")
+    assertEquals("rate",rate)
+    assertEquals(rate,selectCaption("auto") { calls.add(it); mapOf("status" to rate) }["status"])
+    assertEquals(listOf("auto"),calls)
+    assertEquals("en", selectCaption("en") { mapOf("status" to it) }["status"])
+  }
+
   @Test fun onlyCaptionsAndReplayMetadata() {
     val args = signalArguments(tmp.root,"auto")
+    assertEquals(".*-orig", args[args.indexOf("--sub-langs")+1])
     assertTrue("--skip-download" in args && "--write-auto-subs" in args && "--write-subs" in args)
     assertTrue(args.none { it.contains("cookie") })
     assertThrows(IllegalArgumentException::class.java) { signalArguments(tmp.root,"all") }

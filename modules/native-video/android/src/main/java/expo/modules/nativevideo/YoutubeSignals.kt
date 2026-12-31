@@ -5,12 +5,23 @@ import org.json.JSONObject
 
 internal fun signalArguments(folder: File, language: String): List<String> {
   require(language in setOf("auto", "id", "en"))
-  val tracks = if (language == "auto") ".*-orig,id,en" else language
+  val tracks = if (language == "auto") ".*-orig" else language
   return listOf("--ignore-config","--no-playlist","--no-cache-dir","--no-progress",
     "--socket-timeout","15","--retries","1","--match-filter","!is_live & availability = public",
     "--skip-download","--no-simulate",*captureStreams(folder).toTypedArray(),"--print-to-file","video:%(.{duration,heatmap})j",
     File(folder,"signals.json").absolutePath,"--write-subs","--write-auto-subs","--sub-format","json3",
     "--sub-langs",tracks,"-o",File(folder,"track.%(ext)s").absolutePath)
+}
+
+internal fun selectCaption(language: String, fetch: (String) -> Map<String, Any>): Map<String, Any> {
+  val tracks = if (language == "auto") listOf("auto", "id", "en") else listOf(language)
+  var metadata = emptyMap<String, Any>()
+  for (track in tracks) {
+    val result = fetch(track)
+    if (result["status"] != "ok" || result.containsKey("cues")) return result
+    if (metadata.isEmpty() || !metadata.containsKey("duration")) metadata = result
+  }
+  return metadata
 }
 
 internal fun readCaption(json: JSONObject): List<List<Any>> {

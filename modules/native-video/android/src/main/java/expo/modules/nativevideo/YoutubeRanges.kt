@@ -61,23 +61,36 @@ internal class YoutubeRanges {
       val prefs = context.getSharedPreferences("yt-runtime", Context.MODE_PRIVATE)
       val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
       if (prefs.getLong("installed", -1L) != version && binary.exists()) check(binary.delete())
-      YoutubeDL.init(context)
+      try {
+        YoutubeDL.init(context)
+      } catch (e: Exception) {
+        return fail(if (youtubeFailure(e.message.orEmpty()) == "space") "space" else "runtime")
+      }
       prefs.edit().putLong("installed", version).apply()
-      FFmpeg.init(context)
       job.stopped?.let { return fail(it) }
       val file = File(work, if (audio) "speech.m4a" else "segment.mp4")
       val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$video")
-      if (language != null) {
-        request.addCommands(signalArguments(work,language))
-        // Metadata is printed before caption downloads. A missing track must not lose valid replay data.
-        val attempt = runCatching { YoutubeDL.execute(request,id) }
-        job.stopped?.let { return fail(it) }
-        streams.save(video, work, android.os.SystemClock.elapsedRealtime())
-        val result = readSignals(work)
-        if (attempt.isFailure && !result.containsKey("duration") && !result.containsKey("cues"))
-          return fail(youtubeFailure(attempt.exceptionOrNull()?.message.orEmpty()))
-        return result
+      if (language != null) return selectCaption(language) { track ->
+        job.stopped?.let { return@selectCaption fail(it) }
+        val folder = File(work, "captions-" + UUID.randomUUID())
+        if (!folder.mkdir()) return@selectCaption fail("space")
+        val probe = YoutubeDLRequest("https://www.youtube.com/watch?v=$video")
+        probe.addCommands(signalArguments(folder,track))
+        val failure = try {
+          YoutubeDL.execute(probe,id)
+          null
+        } catch (e: Exception) { youtubeFailure(e.message.orEmpty()) }
+        job.stopped?.let { return@selectCaption fail(it) }
+        runCatching { streams.save(video, folder, android.os.SystemClock.elapsedRealtime()) }
+        val result = readSignals(folder)
+        when {
+          result.containsKey("cues") -> result
+          failure != null -> result + ("status" to failure)
+          !result.containsKey("duration") && (result["heat"] as? List<*>)?.isEmpty() == true -> fail("metadata")
+          else -> result
+        }
       }
+      FFmpeg.init(context)
       var reused = false
       var precise = false
       val duration = if (!audio) {
@@ -140,6 +153,8 @@ internal class YoutubeRanges {
       val dest = File(folder,"yt-${UUID.randomUUID()}.mp4")
       if (!file.renameTo(dest)) return fail("space")
       return mapOf("status" to "ok", "uri" to (if (audio) "speech:${dest.name}" else "local:${dest.name}"), "duration" to duration.toDouble(), "reused" to reused, "precise" to precise)
+    } catch (_: LinkageError) {
+      return fail(job.stopped ?: "runtime")
     } catch(e: Exception) {
       return fail(job.stopped ?: youtubeFailure(e.message.orEmpty()))
     } finally {
