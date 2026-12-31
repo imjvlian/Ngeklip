@@ -446,6 +446,14 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Simpan perubahan per lapisan. Uji bahwa perubahan pada duplikat tidak memengaruhi lapisan asli meskipun sumber medianya sama.
 - [ ] Uji di HP bahwa posisi, skala dan area potong tetap sesuai setelah urungkan, ulangi, buka ulang proyek dan ekspor.
 
+### 23H · Dua lapisan otomatis untuk klip gaming dengan facecam
+
+- [ ] Saat impor, deteksi apakah video berisi gameplay dengan facecam. Jika terdeteksi, langsung buka editor dengan dua lapisan visual yang sinkron di timeline.
+- [ ] Gunakan gameplay sebagai lapisan utama dan potongan area facecam sebagai lapisan kedua. Izinkan pengguna mengatur posisi, skala dan crop masing-masing secara terpisah.
+- [ ] Gunakan satu sumber video tanpa mengubah file asli. Putar audio sekali dan periksa agar facecam tidak tampil ganda dalam komposisi awal.
+- [ ] Pertahankan impor biasa jika facecam tidak terdeteksi. Sediakan koreksi area facecam dan pilihan kembali ke satu lapisan jika deteksi keliru.
+- [ ] Uji facecam di berbagai sudut, gameplay tanpa facecam dan video non-gaming. Periksa sinkronisasi setelah proyek dibuka ulang dan diekspor.
+
 ### Referensi UI untuk tahap 23 · ClearCut
 
 Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree/997fdaa91bf94ca2a657f6ad064e73d80850ea26/app/src/main/java/com/novacut/editor) berdasarkan kode sumber. Urutan yang disarankan untuk Ngeklip berikut ini masih perlu diuji pada layar kecil.
