@@ -106,6 +106,25 @@ export function Processing({
           {message}
         </Text>
       </View>
+      {!!step && (
+        <View
+          style={[s.row, { gap: 5 }]}
+          accessible
+          accessibilityLabel={"Tahap " + step + " dari " + stages.length}
+        >
+          {stages.map((name, i) => (
+            <View
+              key={name}
+              style={{
+                flex: 1,
+                height: 5,
+                borderRadius: 4,
+                backgroundColor: i < step ? colors.accent : colors.border,
+              }}
+            />
+          ))}
+        </View>
+      )}
       {!!step &&
         stages.map((name, i) => {
           if (resuming && (i === 1 || i === 2)) return null;

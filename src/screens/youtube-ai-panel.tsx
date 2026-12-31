@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useAccountKeys } from "../account-keys";
 import { MomentList } from "./moment-list";
 import { detectFacecam } from "../facecam-import";
@@ -33,7 +34,7 @@ import {
   localHighlights,
   sampleEstimate,
   type ResumePoint,
-  importMoments,
+  importYoutubeProjects,
   FlowError,
   LimitError,
   CatalogError,
@@ -174,6 +175,11 @@ export function YoutubeAiPanel({
     return () => clearInterval(timer);
   }, [retryAt]);
   const [error, report] = useState("");
+  const [saved, setSaved] = useState<number[]>([]);
+  const [importing, setImporting] = useState<{
+    position: number;
+    total: number;
+  }>();
   const [count, setCount] = useState(0);
   const current = useRef("");
   const mounted = useRef(true);
@@ -205,7 +211,8 @@ export function YoutubeAiPanel({
   const [checking, setChecking] = useState(false);
   const captionKey = video.providerVideoId + "/" + language;
   async function checkCaption() {
-    if (!native?.youtubeSignals || current.current || progress || checking) return;
+    if (!native?.youtubeSignals || current.current || progress || checking)
+      return;
     const id = "caption-" + Date.now();
     current.current = id;
     checked.current = undefined;
@@ -225,7 +232,9 @@ export function YoutubeAiPanel({
       }
       checked.current = { key: captionKey, data };
       setCaptionNotice(
-        data.cues.length + " baris caption · " + (data.language ?? language) +
+        data.cues.length +
+          " baris caption · " +
+          (data.language ?? language) +
           ". Siap digunakan untuk analisis.",
       );
     } catch (error) {
@@ -341,38 +350,49 @@ export function YoutubeAiPanel({
           view({ index: previewIndex, uri });
           return;
         }
-        await files.stage(
+        const total = selected.length;
+        let position = 0;
+        await importYoutubeProjects(
           result,
           selected,
-          (index) => get(result.items[index]),
-          () => !active(),
-          (i, cached) => {
-            show(
-              (cached ? "Menggunakan klip tersimpan " : "Mengambil klip ") +
-                (i + 1) +
-                "/" +
-                selected.length +
-                "…",
-            );
+          {
+            prepare: async (doc) => {
+              if (active()) show("Memeriksa facecam…");
+              return detectFacecam(doc);
+            },
+            stopped: () => !active(),
+            get: (m, index) => {
+              setImporting({ position: ++position, total });
+              show(
+                files.ready(index)
+                  ? "Menggunakan pratinjau…"
+                  : "Mengambil klip…",
+              );
+              return files.take(index, () => get(m));
+            },
+            remove: removeClip,
+            save: async (sql, params) => {
+              committing.current = true;
+              show("Menyimpan proyek…");
+              try {
+                await db.runAsync(sql, params);
+              } catch {
+                throw new Error(clipErrors.storage);
+              } finally {
+                committing.current = false;
+              }
+            },
+          },
+          (index) => {
+            if (mounted.current) {
+              setSaved((old) => [...old, index]);
+              select((old) => old.filter((i) => i !== index));
+            }
+            projectsChanged();
           },
         );
-        await importMoments(result, selected, {
-          prepare: detectFacecam,
-          stopped: () => !active(),
-          get: (m, i) => {
-            show("Menyiapkan proyek " + (i + 1) + "/" + selected.length + "…");
-            return files.take(selected[i], () => get(m));
-          },
-          remove: removeClip,
-          save: async (sql, params) => {
-            committing.current = true;
-            show("Menyimpan proyek…");
-            await db.runAsync(sql, params);
-          },
-        });
         files.clear();
-        projectsChanged();
-        if (mounted.current) setCount(selected.length);
+        if (mounted.current) setCount(saved.length + total);
       }
     } catch (e) {
       if (mounted.current) {
@@ -405,8 +425,15 @@ export function YoutubeAiPanel({
     } finally {
       committing.current = false;
       current.current = "";
-      if (mounted.current) show("");
+      if (mounted.current) {
+        setImporting(undefined);
+        show("");
+      }
     }
+  }
+  function openProjects() {
+    done();
+    router.navigate("/projects");
   }
   if (count)
     return (
@@ -417,7 +444,8 @@ export function YoutubeAiPanel({
             ? "Buka klip di Proyek. Transkripsikan audio klip di editor, lalu pilih Buat subtitle dari transkrip."
             : "Klip dan subtitle dari transkrip Ngeklip sudah bisa diedit di tab Proyek."}
         </Text>
-        <Button active label="Selesai" onPress={done} />
+        <Button active label="Buka Proyek" onPress={openProjects} />
+        <Button label="Selesai" onPress={done} />
       </>
     );
   if (checking)
@@ -425,7 +453,8 @@ export function YoutubeAiPanel({
       <>
         <Text style={s.label}>Memeriksa caption YouTube…</Text>
         <Text style={s.hint}>
-          Hanya mengambil caption dan metadata publik. Tidak menghubungi penyedia AI.
+          Hanya mengambil caption dan metadata publik. Tidak menghubungi
+          penyedia AI.
         </Text>
         <Button label="Batalkan" onPress={cancel} />
       </>
@@ -433,7 +462,20 @@ export function YoutubeAiPanel({
   if (progress)
     return (
       <>
+        {importing && (
+          <Text style={s.label}>
+            Impor klip {importing.position}/{importing.total} · {saved.length}{" "}
+            tersimpan
+          </Text>
+        )}
         <Processing step={step} message={progress} resuming={resuming} />
+        {!result && step < 4 && analysis && (
+          <Text style={s.hint}>
+            {autoFree
+              ? "Auto Free · " + autoFree.map(providerLabel).join(" + ")
+              : providerLabel(analysis.provider) + " · " + analysis.model}
+          </Text>
+        )}
         {autoFree && step === 4 && (
           <Text style={s.hint}>
             Auto Free · {resume.current?.candidates.length ?? 0} kandidat
@@ -454,7 +496,7 @@ export function YoutubeAiPanel({
         )}
         <Text style={s.hint}>
           {result
-            ? "Tetap buka Ngeklip sampai klip siap."
+            ? "Tetap buka Ngeklip. Proyek yang sudah tersimpan tetap tersedia jika dibatalkan."
             : "Tetap buka Ngeklip. Permintaan yang sudah dikirim mungkin tetap ditagih jika dibatalkan."}
         </Text>
         <Button
@@ -504,6 +546,21 @@ export function YoutubeAiPanel({
       <Text style={s.hint}>{video.canonicalUrl}</Text>
       {result ? (
         <>
+          {!!saved.length && (
+            <View style={s.card}>
+              <Text style={s.label}>
+                {saved.length} klip tersimpan di Proyek
+              </Text>
+              <Text style={s.hint}>
+                Lanjutkan untuk mengimpor sisa pilihan tanpa menggandakan
+                proyek.
+              </Text>
+              <Button
+                label="Buka Proyek dan tutup hasil"
+                onPress={openProjects}
+              />
+            </View>
+          )}
           <Text style={s.hint}>
             {result.items.length} momen · Target{" "}
             {result.plan.target ? result.plan.target + " detik" : "otomatis"} ·{" "}
@@ -566,72 +623,82 @@ export function YoutubeAiPanel({
           </Text>
           <Button
             label={
-              selected.length === result.items.length
+              selected.length + saved.length === result.items.length
                 ? "Kosongkan pilihan"
                 : "Pilih semua"
             }
             onPress={() =>
               select(
-                selected.length === result.items.length
+                selected.length + saved.length === result.items.length
                   ? []
-                  : result.items.map((_, i) => i),
+                  : result.items
+                      .map((_, i) => i)
+                      .filter((i) => !saved.includes(i)),
               )
             }
           />
           <MomentList items={result.items} selected={selected}>
-            {(m, i) => (
-              <View
-                style={[
-                  s.card,
-                  {
-                    backgroundColor: colors.page,
-                    borderWidth: 1,
-                    borderColor: selected.includes(i)
-                      ? colors.accent
-                      : colors.border,
-                  },
-                ]}
-                key={i}
-              >
-                <Text style={s.label}>
-                  <Text style={{ color: colors.accent }}>{m.score}/100</Text> ·{" "}
-                  {m.hook}
+            {(m, i) =>
+              saved.includes(i) ? (
+                <Text key={i} style={s.hint}>
+                  ✓ Tersimpan · {m.hook}
                 </Text>
-                <Text style={s.time}>
-                  {clock(m.start)} – {clock(m.end)} ·{" "}
-                  {Math.round((m.end - m.start) / 1000)} dtk
-                </Text>
-                {replayLevel(result.heat, m.start, m.end) !== undefined && (
-                  <Text style={s.time}>
-                    Puncak putar ulang relatif ·{" "}
-                    {Math.round(
-                      100 * replayLevel(result.heat, m.start, m.end)!,
-                    )}
-                    /100
+              ) : (
+                <View
+                  style={[
+                    s.card,
+                    {
+                      backgroundColor: colors.page,
+                      borderWidth: 1,
+                      borderColor: selected.includes(i)
+                        ? colors.accent
+                        : colors.border,
+                    },
+                  ]}
+                  key={i}
+                >
+                  <Text style={s.label}>
+                    <Text style={{ color: colors.accent }}>{m.score}/100</Text>{" "}
+                    · {m.hook}
                   </Text>
-                )}
-                {m.analyzedBy && (
                   <Text style={s.time}>
-                    {m.analyzedVia ? providerLabel(m.analyzedVia) + " · " : ""}
-                    {m.analyzedBy}
-                    {m.byok ? " · BYOK" : ""}
+                    {clock(m.start)} – {clock(m.end)} ·{" "}
+                    {Math.round((m.end - m.start) / 1000)} dtk
                   </Text>
-                )}
-                <Text style={s.hint}>{m.reason}</Text>
-                <View style={[s.row, { flexWrap: "wrap" }]}>
-                  <Button
-                    label="Pratinjau"
-                    icon="play"
-                    onPress={() => void run(i)}
-                  />
-                  <Button
-                    active={selected.includes(i)}
-                    label={selected.includes(i) ? "Dipilih" : "Pilih"}
-                    onPress={() => toggle(i)}
-                  />
+                  {replayLevel(result.heat, m.start, m.end) !== undefined && (
+                    <Text style={s.time}>
+                      Puncak putar ulang relatif ·{" "}
+                      {Math.round(
+                        100 * replayLevel(result.heat, m.start, m.end)!,
+                      )}
+                      /100
+                    </Text>
+                  )}
+                  {m.analyzedBy && (
+                    <Text style={s.time}>
+                      {m.analyzedVia
+                        ? providerLabel(m.analyzedVia) + " · "
+                        : ""}
+                      {m.analyzedBy}
+                      {m.byok ? " · BYOK" : ""}
+                    </Text>
+                  )}
+                  <Text style={s.hint}>{m.reason}</Text>
+                  <View style={[s.row, { flexWrap: "wrap" }]}>
+                    <Button
+                      label={files.ready(i) ? "Putar ulang" : "Pratinjau"}
+                      icon="play"
+                      onPress={() => void run(i)}
+                    />
+                    <Button
+                      active={selected.includes(i)}
+                      label={selected.includes(i) ? "Dipilih" : "Pilih"}
+                      onPress={() => toggle(i)}
+                    />
+                  </View>
                 </View>
-              </View>
-            )}
+              )
+            }
           </MomentList>
           <EstimateCard estimate={result.estimate} />
           <Text style={s.hint}>
@@ -641,11 +708,15 @@ export function YoutubeAiPanel({
           </Text>
           <Text style={s.hint}>
             {selected.filter((i) => files.ready(i)).length}/{selected.length}{" "}
-            klip pilihan sudah tersedia. Jika unduhan terputus, coba lagi
-            sebelum menutup layar ini.
+            pratinjau siap. Setiap klip langsung disimpan sebagai proyek setelah
+            selesai diambil.
           </Text>
           <Button
-            label={"Impor jadi proyek (" + selected.length + ")"}
+            label={
+              (saved.length ? "Lanjutkan impor (" : "Impor jadi proyek (") +
+              selected.length +
+              ")"
+            }
             active
             disabled={!selected.length}
             onPress={() => void run()}
@@ -932,7 +1003,7 @@ export function YoutubeAiPanel({
           ) : (
             <>
               <Text style={s.label}>
-                Transkrip dan waktu · {analysis.model}
+                {providerLabel(analysis.provider)} · {analysis.model}
               </Text>
               <Text style={s.hint}>{momentDestination(analysis)}</Text>
             </>
@@ -982,9 +1053,21 @@ export function YoutubeAiPanel({
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
           {error}
+          {!result && resume.current
+            ? "\nTranskrip masih tersedia. Setujui lagi untuk melanjutkan pencarian momen."
+            : ""}
         </Text>
       )}
-      <Button label={result ? "Tutup tanpa impor" : "Kembali"} onPress={back} />
+      <Button
+        label={
+          result
+            ? saved.length
+              ? "Kembali ke sumber"
+              : "Tutup tanpa impor"
+            : "Kembali"
+        }
+        onPress={back}
+      />
     </>
   );
 }

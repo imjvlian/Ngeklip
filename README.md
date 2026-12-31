@@ -167,7 +167,7 @@ Jika build Android lama selalu terang, jalankan `npx expo prebuild --platform an
 
 Pakai Node.js 24 dan Expo Go yang mendukung SDK 58. Jalankan `npm ci` lalu `npm start`. Sambungkan HP dan komputer ke Wi-Fi yang sama dan pindai QR di terminal.
 
-1. Tekan **Proyek Baru → Pilih video dari galeri** untuk mengimpor salinan video ke ruang privat aplikasi. Untuk mencoba tanpa memilih video, tekan **Proyek Baru → Coba editor dengan Senja** untuk membuka video Senja sepanjang 10 detik. Demo disertakan dalam proyek.
+1. Tekan **Proyek Baru → Galeri** untuk mengimpor salinan video ke ruang privat aplikasi. Untuk mencoba tanpa memilih video, tekan **Proyek Baru → Coba editor dengan Senja** untuk membuka video Senja sepanjang 10 detik. Demo disertakan dalam proyek.
 2. Ketik teks dan pilih posisi, ukuran serta warna. Di **Bingkai**, coba **Isi layar** dan **Pas di layar**.
 3. Di **Potong**, geser pegangan merah muda untuk mengatur awal dan akhir klip. Ketuk atau geser bagian tengah garis waktu untuk mencari adegan. Video galeri dan demo menampilkan hingga delapan thumbnail. Tautan MP4 memakai skala waktu agar tidak ada permintaan jaringan tambahan untuk thumbnail. Gunakan tombol 0,1 detik untuk penyesuaian. Pemutaran pratinjau belum presisi per frame.
 4. Gunakan **Belah klip** untuk memisahkan bagian video pada posisi putar. Di **Teks**, tambahkan dan pilih lapisan, geser batas waktu tampil, lalu geser, cubit atau putar teks langsung di kanvas. Simpan sebagai template mengambil gaya lapisan terpilih.
@@ -261,7 +261,7 @@ Durasi dapat bergeser beberapa milidetik karena pembulatan waktu sumber. Posisi 
 
 ### YouTube VOD dan MP4 lokal
 
-Buka **Beranda → YouTube** atau **Proyek Baru → Tautan YouTube VOD**. Tempel tautan HTTPS satu video, lalu ketuk **Periksa tautan**. Ngeklip membaca judul, kanal dan gambar pratinjau bila tersedia melalui [oEmbed YouTube](https://oembed.com/providers.json). Hanya URL standar dengan ID video yang digunakan untuk pemeriksaan. Parameter berbagi dan waktu pada tautan tidak menentukan potongan.
+Buka **Beranda → YouTube** atau **Proyek Baru → YouTube**. Tempel tautan HTTPS satu video, lalu ketuk **Periksa tautan**. Ngeklip membaca judul, kanal dan gambar pratinjau bila tersedia melalui [oEmbed YouTube](https://oembed.com/providers.json). Hanya URL standar dengan ID video yang digunakan untuk pemeriksaan. Parameter berbagi dan waktu pada tautan tidak menentukan potongan.
 
 Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya `00:12.500`. Tambahkan hingga 64 rentang berurutan tanpa tumpang tindih. Pilih **Terapkan rentang ke MP4 galeri** jika memiliki salinan lengkap yang boleh diedit dengan acuan waktu yang sama. Pastikan file cocok dengan tautan. Aplikasi memeriksa durasi file dan menggabungkan rentang di editor. Referensi YouTube disimpan bersama proyek lokal. Impor biasa dari galeri tetap tersedia saat metadata tidak dapat dimuat.
 
@@ -271,7 +271,7 @@ Masukkan waktu mulai dan akhir dalam menit:detik atau jam:menit:detik, misalnya 
 2. Buka **Beranda → YouTube**, tempel tautan video publik, lalu ketuk **Analisis dengan AI**.
 3. Pilih bahasa caption atau biarkan otomatis. Kosongkan waktu untuk menganalisis seluruh caption, termasuk video lebih dari satu jam. Batas pemrosesan adalah 40.000 baris dan 550.000 karakter data caption terserialisasi. Untuk bagian tertentu, isi rentang dengan format `mm:ss` atau `hh:mm:ss`. Aktifkan izin transkripsi audio bila diperlukan. Pilih target durasi (Auto, 15, 30 atau 60 detik) dan jumlah maksimal (Auto, 1, 3 atau 5 klip). Tinjau alamat penyedia dan simulasi tarif. Nyatakan bahwa kamu memiliki hak atau izin membuat klip dan mengirim data tersebut, lalu ketuk **Setuju dan analisis**.
 4. Tetap buka aplikasi. Tinjau waktu, skor dan alasan setiap rekomendasi. Ketuk **Pratinjau** untuk memutar potongan sumber sebelum penambahan subtitle. Perkiraan biaya muncul jika tarif model tersedia. Tagihan akhir ditentukan penyedia.
-5. Pilih hasil yang diinginkan dan ketuk **Impor jadi proyek**. Setiap pilihan menjadi proyek terpisah. Caption YouTube hanya dipakai untuk mencari momen. Untuk membuat subtitle, transkripsikan audio klip dari editor Ngeklip lalu pilih **Auto Caption → Buat subtitle dari transkrip**. Jika analisis sudah menggunakan transkripsi audio Ngeklip, klip memakai bagian transkrip tersebut. Impor memakai kembali video pratinjau yang masih ada di cache.
+5. Pilih hasil yang diinginkan dan ketuk **Impor jadi proyek**. Setiap klip yang selesai diimpor langsung muncul di **Proyek**. Jika impor terputus, pilih **Lanjutkan impor** di panel yang sama untuk menyimpan sisa pilihan. **Buka Proyek** menutup hasil dan membawa kamu ke daftar proyek. Caption YouTube hanya dipakai untuk mencari momen. Untuk membuat subtitle, transkripsikan audio klip dari editor Ngeklip lalu pilih **Auto Caption → Buat subtitle dari transkrip**. Jika analisis sudah menggunakan transkripsi audio Ngeklip, klip memakai bagian transkrip tersebut. Impor memakai kembali video pratinjau yang masih ada di cache.
 
 Aplikasi meminta metadata dan caption bertiming lewat yt-dlp tanpa mengunduh video. Mode otomatis memprioritaskan trek asli bertanda `-orig`, lalu Indonesia dan Inggris. AI menerima teks dan waktu pada rentang terpilih. Saat tersedia, data **Most Replayed** memberi petunjuk tambahan per frasa. Grafik dan nilai 0–100 menunjukkan intensitas relatif pemutaran ulang, bukan jumlah penonton.
 
@@ -289,7 +289,7 @@ Maksimal 13 rentang, masing-masing hingga 5 menit, diproses berurutan hingga 720
 
 Android memakai ulang informasi stream satu video publik hingga 20 menit. Saat pemotongan cepat menghasilkan durasi yang meleset lebih dari 250 ms atau bingkai pertama gagal dibaca, aplikasi mencoba pemotongan presisi. Setelah dua kegagalan validasi berturut-turut, klip berikutnya dari stream yang sama langsung memakai pemotongan presisi.
 
-Panel rekomendasi memakai ulang file pratinjau saat impor. Jika pengambilan terputus, biarkan panel terbuka dan coba lagi. File yang masih tersedia di cache dapat dipakai kembali. Semua proyek disimpan bersama setelah seluruh klip pilihan siap.
+Panel rekomendasi memakai ulang file pratinjau saat impor. Jika pengambilan terputus, biarkan panel terbuka dan coba lagi. File yang masih tersedia di cache dapat dipakai kembali. Klip yang sudah tersimpan di Proyek tetap tersedia setelah panel ditutup.
 
 Pengambilan manual dan analisis AI aktif di kedua varian Android. Pengguna mengonfirmasi izin untuk sumber yang dipilih sebelum pengambilan.
 

@@ -198,6 +198,7 @@ export default function Library({
           importSelection={importSelection}
           screen={sheet}
           close={closeSheet}
+          ai={importAI}
           gallery={importVideo}
           link={() => showSheet("link")}
           demo={playDemo}

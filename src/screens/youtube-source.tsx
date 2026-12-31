@@ -241,6 +241,10 @@ export function YouTubeSource({
     );
   return (
     <>
+      <Text style={s.hint}>
+        Tempel tautan video atau rekaman siaran publik. Untuk file MP4 langsung,
+        gunakan Tautan.
+      </Text>
       <TextInput
         accessibilityLabel="Tautan YouTube"
         placeholder="https://youtu.be/…"
@@ -254,6 +258,11 @@ export function YouTubeSource({
         maxLength={2048}
         onSubmitEditing={() => void inspect()}
       />
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
+        </Text>
+      )}
       {engine?.supportsYtDlp && (
         <Button
           active
@@ -283,11 +292,7 @@ export function YouTubeSource({
         disabled={busy || loading || !url.trim()}
         onPress={() => void inspect()}
       />
-      {!!error && (
-        <Text accessibilityRole="alert" style={s.error}>
-          {error}
-        </Text>
-      )}
+
       {ref && (
         <>
           <View style={s.row}>

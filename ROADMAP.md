@@ -31,8 +31,10 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 
 - [x] **UI-03D · OPPO CPH2387.** APK tanpa Metro mempertahankan sesi. Kelola akun, kartu transfer, panduan dari Pengaturan dan navigasi kembali lulus.
 - [ ] **UI-03E · Mode lokal.** Cek keyboard dan formulir dari panduan pada perangkat tanpa sesi.
-- [ ] **UI-04 · Pilih sumber.** Selaraskan nama dan ikon Galeri, Tautan, YouTube dan Klip AI di Beranda dan Proyek Baru. Jelaskan kapan harus memilih tautan MP4 atau YouTube. Saat tautan gagal, tampilkan penyebab di dekat isian dan pertahankan URL agar bisa diperbaiki.
-- [ ] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
+- [x] **UI-04 · Pilih sumber.** Selaraskan nama dan ikon Galeri, Tautan, YouTube dan Klip AI di Beranda dan Proyek Baru. Jelaskan kapan harus memilih tautan MP4 atau YouTube. Saat tautan gagal, tampilkan penyebab di dekat isian dan pertahankan URL agar bisa diperbaiki.
+- [x] **UI-05 · Analisis dan impor klip.** Tampilkan persetujuan sebelum pengiriman data, model aktif, progres per tahap dan tindakan lanjut saat gagal. Pada hasil, tampilkan waktu, durasi, pratinjau dan jumlah pilihan. Uji impor sebagian gagal agar klip yang berhasil tetap mudah ditemukan di Proyek.
+- [x] **UI-05A · Impor bertahap.** Uji kegagalan jaringan, penyimpanan dan pembatalan setelah proyek pertama tersimpan. Lanjutkan hanya pilihan yang tersisa.
+- [ ] **UI-05B · Uji perangkat.** Periksa empat pintasan, koreksi URL, progres analisis, pratinjau dan navigasi ke Proyek pada tema gelap dan terang.
 - [ ] **UI-06 · Pengaturan.** Tampilkan daftar menu berkelompok dengan ikon, judul, ringkasan nilai aktif dan chevron. Setiap menu membuka halaman tersendiri dengan tombol kembali. Hindari dropdown bertumpuk di halaman utama.
   - [ ] **Akun.** Profil saya, Akun dan keamanan, Langganan Nova.
   - [ ] **Preferensi.** Tampilan, Pratinjau video, Preferensi ekspor, Penyimpanan dan Notifikasi.
@@ -480,7 +482,7 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] Lanjutkan analisis teks yang terputus dengan persetujuan ulang selama panel terbuka. Gunakan kembali transkrip dan bagian yang selesai jika pengaturan tetap sama.
 - [x] Tampilkan skor, waktu, alasan, pilihan massal dan pratinjau video sebelum impor. Pakai kembali file pratinjau saat impor dan bersihkan sisanya saat panel ditutup.
 - [x] Gunakan ulang informasi stream publik hingga 20 menit dan beralih ke pemotongan presisi jika potong cepat gagal validasi dua kali berturut-turut.
-- [x] Pertahankan klip yang selesai saat pengambilan berikutnya terputus selama panel masih terbuka. Uji pengulangan impor tanpa mengunduh ulang klip yang siap.
+- [x] Simpan setiap proyek YouTube segera setelah klip siap. Pertahankan pilihan yang belum diimpor selama panel masih terbuka. Uji pengulangan impor tanpa mengunduh ulang klip yang siap.
 - [x] Uji modul di OPPO CPH2387 dengan enam rekomendasi lama dari video yang sama. Dua file pratinjau dipakai kembali dan enam proyek tersimpan. Total pengambilan 421,42 detik sebelum penambahan aturan melewati potong cepat. Analisis baru OpenCode terkena 429.
 - [ ] Verifikasi pemutaran, pemulihan jaringan, biaya dan waktu setelah aturan pemotongan presisi aktif di HP.
 

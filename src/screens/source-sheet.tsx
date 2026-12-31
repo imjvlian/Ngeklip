@@ -1,3 +1,4 @@
+import { sourceActions } from "./source-actions";
 import type { ProjectDocument } from "../clip";
 import { YouTubeSource } from "./youtube-source";
 import type { LocalSelection } from "../vod";
@@ -19,6 +20,7 @@ type Props = {
   openDownload: (doc: ProjectDocument) => void;
   importSelection: (selection: LocalSelection) => void;
   close: () => void;
+  ai: () => void;
   gallery: () => void;
   link: () => void;
   demo: () => void;
@@ -35,6 +37,7 @@ export default function SourceSheet({
   openDownload,
   importSelection,
   close,
+  ai,
   gallery,
   link,
   demo,
@@ -44,7 +47,7 @@ export default function SourceSheet({
   error,
   busy,
 }: Props) {
-  const { s, colors } = useAppearance();
+  const { s, colors, scheme } = useAppearance();
   const { bottom } = useSafeAreaInsets();
   return (
     <Modal
@@ -85,7 +88,7 @@ export default function SourceSheet({
               {screen === "create"
                 ? "Proyek Baru"
                 : screen === "youtube"
-                  ? "YouTube VOD"
+                  ? "YouTube"
                   : "Tautan MP4"}
             </Text>
             <Pressable
@@ -115,29 +118,48 @@ export default function SourceSheet({
             </>
           ) : screen === "create" ? (
             <>
-              <Button
-                active
-                icon="images-outline"
-                label="Pilih video dari galeri"
-                onPress={gallery}
-                disabled={busy}
-              />
-              <Text style={s.hint}>
-                Ngeklip menyimpan salinan video di perangkat. Video asli tetap
-                di galeri.
-              </Text>
-              <Button
-                icon="logo-youtube"
-                label="Tautan YouTube VOD"
-                onPress={youtube}
-                disabled={busy}
-              />
-              <Button
-                icon="link"
-                label="Masukkan tautan MP4"
-                onPress={link}
-                disabled={busy}
-              />
+              <Text style={s.hint}>Pilih sumber untuk memulai proyek.</Text>
+              {sourceActions({ gallery, link, youtube, ai }).map(
+                ([label, icon, action, hint, light, dark]) => {
+                  const tint = scheme === "dark" ? dark : light;
+                  return (
+                    <Pressable
+                      key={label}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      accessibilityHint={hint}
+                      disabled={busy}
+                      onPress={action}
+                      style={({ pressed }) => [
+                        s.row,
+                        { minHeight: 64, opacity: busy || pressed ? 0.55 : 1 },
+                      ]}
+                    >
+                      <View
+                        style={{
+                          backgroundColor: tint + "1A",
+                          borderRadius: 14,
+                          width: 46,
+                          height: 46,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Ionicons name={icon} size={23} color={tint} />
+                      </View>
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <Text style={s.label}>{label}</Text>
+                        <Text style={s.hint}>{hint}</Text>
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={colors.muted}
+                      />
+                    </Pressable>
+                  );
+                },
+              )}
               <Button
                 icon="play"
                 label="Coba editor dengan Senja"
@@ -147,6 +169,10 @@ export default function SourceSheet({
             </>
           ) : (
             <>
+              <Text style={s.hint}>
+                Untuk halaman video YouTube, pilih YouTube. Tautan MP4 harus
+                langsung membuka file video.
+              </Text>
               <TextInput
                 autoFocus
                 value={url}
@@ -161,20 +187,20 @@ export default function SourceSheet({
                 keyboardType="url"
                 onSubmitEditing={submit}
               />
-              <Text style={s.hint}>
-                Gunakan tautan HTTPS langsung yang mendukung akses sebagian. URL
-                akan tersimpan bersama proyek di perangkat.
-              </Text>
               {!!error && (
                 <Text accessibilityRole="alert" style={s.error}>
                   {error}
                 </Text>
               )}
+              <Text style={s.hint}>
+                Gunakan HTTPS yang mendukung akses sebagian. URL disimpan
+                bersama proyek di perangkat.
+              </Text>
               <Button
                 icon="arrow-forward"
                 active
                 label={busy ? "Memeriksa video…" : "Buka editor"}
-                disabled={busy}
+                disabled={busy || !url.trim()}
                 onPress={submit}
               />
               {!!error && (

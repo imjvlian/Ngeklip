@@ -91,7 +91,7 @@ export function useOpenEditor(
         /* direct MP4 below */
       }
     }
-    const value = source.safeParse(project?.data.uri ?? url);
+    const value = source.safeParse(project?.data.uri ?? url.trim());
     if (!value.success)
       return setError("Masukkan tautan HTTPS langsung ke video MP4.");
     setBusy("link");
@@ -139,6 +139,9 @@ export function useOpenEditor(
     showSheet,
     closeSheet,
     url,
-    setUrl,
+    setUrl: (value: string) => {
+      setError("");
+      setUrl(value);
+    },
   };
 }

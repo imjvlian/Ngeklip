@@ -80,6 +80,7 @@ function Detail({ item }: { item: Preset }) {
     importVideo,
     openDownload,
     importSelection,
+    importAI,
     busy,
     error,
     sheet,
@@ -280,6 +281,7 @@ function Detail({ item }: { item: Preset }) {
           importSelection={importSelection}
           screen={sheet}
           close={closeSheet}
+          ai={importAI}
           gallery={importVideo}
           link={() => showSheet("link")}
           demo={playDemo}

@@ -1,3 +1,4 @@
+import { sourceActions } from "./source-actions";
 import { ProfileAvatar } from "./profile-avatar";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -74,40 +75,7 @@ export function HomeHeader({
   const { width, fontScale } = useWindowDimensions();
   const { gutter, radius } = homeLayout(width, fontScale);
   const compact = (width - gutter * 2) / fontScale < 270;
-  const shortcuts = [
-    [
-      "Galeri",
-      "images-outline",
-      gallery,
-      "Pilih video dari perangkat",
-      "#7043CA",
-      "#BEA1FF",
-    ],
-    [
-      "Tautan",
-      "link-outline",
-      link,
-      "Masukkan tautan video",
-      "#AC431F",
-      brand.peach,
-    ],
-    [
-      "YouTube",
-      "logo-youtube",
-      youtube,
-      "Tempel tautan YouTube",
-      "#BD213A",
-      "#FF8B91",
-    ],
-    [
-      "Klip AI",
-      "sparkles",
-      ai,
-      "Pilih video untuk mencari momen",
-      "#AD1765",
-      brand.pink,
-    ],
-  ] as const;
+  const shortcuts = sourceActions({ gallery, link, youtube, ai });
   return (
     <>
       <View style={s.row}>

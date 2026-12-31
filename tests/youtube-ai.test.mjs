@@ -10,6 +10,7 @@ import {
   FlowError,
   analyzeLink,
   importMoments,
+  importYoutubeProjects,
   localHighlights,
   sampleEstimate,
 } from "../src/youtube-ai.ts";
@@ -1008,12 +1009,16 @@ test("Auto Free never exposes rejected catalog requests or unknown provider stat
 
 test("caption Android JSON melewati transkripsi audio", async () => {
   const { calls, job, run } = setup();
-  job.signals = async () => JSON.stringify({
-    status: "ok",
-    duration: 5000,
-    language: "id-orig",
-    cues: [[0, 900, "Halo."], [2000, 3900, "Dunia."]],
-  });
+  job.signals = async () =>
+    JSON.stringify({
+      status: "ok",
+      duration: 5000,
+      language: "id-orig",
+      cues: [
+        [0, 900, "Halo."],
+        [2000, 3900, "Dunia."],
+      ],
+    });
   await run();
   assert.ok(calls.includes("moments"));
   assert.ok(!calls.includes("audio"));
@@ -1030,7 +1035,55 @@ test("kegagalan caption Android dibedakan tanpa membocorkan data", async () => {
       if (!raw) throw new Error("private");
       return raw;
     };
-    await assert.rejects(run(), (e) => e instanceof FlowError && e.message === code);
+    await assert.rejects(
+      run(),
+      (e) => e instanceof FlowError && e.message === code,
+    );
     assert.ok(!calls.includes("audio") && !calls.includes("moments"));
+  }
+});
+
+test("YouTube keeps saved projects and retries only the remaining selection", async () => {
+  const result = await setup().run();
+  for (const failure of ["network", "database", "cancel"]) {
+    const saved = [],
+      removed = [],
+      requested = [],
+      titles = [];
+    const second = uri.replace("0000", "1111");
+    let retry = false;
+    const ops = {
+      stopped: () => !retry && failure === "cancel" && saved.length > 0,
+      get: async (m, index) => {
+        requested.push(index);
+        if (!retry && failure === "network" && index === 0)
+          return { status: "network" };
+        return {
+          status: "ok",
+          uri: index === 1 ? uri : second,
+          duration: m.end - m.start,
+        };
+      },
+      remove: (file) => removed.push(file),
+      save: async (_, params) => {
+        if (!retry && failure === "database" && saved.length) throw Error("db");
+        titles.push(params[0]);
+      },
+    };
+    const run = () =>
+      importYoutubeProjects(
+        result,
+        [1, 0].filter((i) => !saved.includes(i)),
+        ops,
+        (i) => saved.push(i),
+      );
+    await assert.rejects(run());
+    assert.deepEqual(saved, [1]);
+    assert.deepEqual(removed, failure === "database" ? [second] : []);
+    retry = true;
+    await run();
+    assert.deepEqual(saved, [1, 0]);
+    assert.deepEqual(titles, [result.items[1].hook, result.items[0].hook]);
+    assert.equal(requested.filter((i) => i === 1).length, 1);
   }
 });

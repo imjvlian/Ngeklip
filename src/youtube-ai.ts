@@ -327,11 +327,12 @@ export async function analyzeLink(
     if (job.signals) {
       job.progress("Memeriksa caption dan Most Replayed…", 2);
       const fetch = job.signals;
-      const data = await readYoutubeSignals(() => fetch(plan.language ?? "auto"))
-        .catch((error) => {
-          check();
-          throw error;
-        });
+      const data = await readYoutubeSignals(() =>
+        fetch(plan.language ?? "auto"),
+      ).catch((error) => {
+        check();
+        throw error;
+      });
       check();
       if (data.status === "ok") {
         let source;
@@ -663,6 +664,29 @@ export function localHighlights(point: ResumePoint): LinkResult {
     items: rankMoments([...point.candidates, ...local], plan.limit || 13),
   };
 }
+// Commit each project before starting the next download.
+export async function importYoutubeProjects(
+  result: LinkResult,
+  indices: number[],
+  ops: Parameters<typeof importMoments>[2],
+  committed: (index: number) => void,
+) {
+  if (
+    !indices.length ||
+    new Set(indices).size !== indices.length ||
+    indices.some((index) => !result.items[index])
+  )
+    throw new FlowError("empty");
+  for (const index of indices) {
+    if (ops.stopped()) throw new FlowError("cancelled");
+    await importMoments(result, [index], {
+      ...ops,
+      get: (moment) => ops.get(moment, index),
+    });
+    committed(index);
+  }
+}
+
 export async function importMoments(
   result: LinkResult,
   indices: number[],

@@ -2,12 +2,16 @@ import { initialStyle, localSource, projectSchema } from "./clip.ts";
 import { validateRanges, vodReference, type LocalSelection } from "./vod.ts";
 
 export const clipErrors = {
-  metadata: "YouTube tidak memberikan metadata video. Periksa akses publik dan koneksi.",
+  metadata:
+    "YouTube tidak memberikan metadata video. Periksa akses publik dan koneksi.",
   rate: "YouTube membatasi permintaan (429). Tunggu sebelum mencoba lagi.",
-  ytExecutable: "YT01 · Android tidak menyediakan program bawaan. Pasang ulang pembaruan APK lengkap.",
-  ytScript: "YT02 · Gagal menyiapkan yt-dlp dari APK. Periksa ruang penyimpanan.",
+  ytExecutable:
+    "YT01 · Android tidak menyediakan program bawaan. Pasang ulang pembaruan APK lengkap.",
+  ytScript:
+    "YT02 · Gagal menyiapkan yt-dlp dari APK. Periksa ruang penyimpanan.",
   ytArchive: "YT03 · Paket pustaka YouTube tidak ditemukan dalam APK.",
-  ytInstall: "YT04 · Pemulihan pustaka YouTube gagal. Periksa ruang penyimpanan.",
+  ytInstall:
+    "YT04 · Pemulihan pustaka YouTube gagal. Periksa ruang penyimpanan.",
   ytRetry: "YT05 · Modul YouTube tetap gagal dimulai setelah pemulihan.",
   ytLink: "YT06 · Android tidak bisa memuat dependensi modul YouTube.",
   runtime: "YT07 · Modul YouTube gagal saat dijalankan di perangkat ini.",
@@ -24,6 +28,7 @@ export const clipErrors = {
   format: "Tidak tersedia MP4 yang sesuai untuk rentang ini.",
   network: "Koneksi terputus. Periksa jaringan.",
   timeout: "Waktu pengambilan habis. Coba rentang lebih pendek.",
+  storage: "Proyek gagal disimpan. Periksa ruang penyimpanan lalu coba lagi.",
   space: "Ruang penyimpanan tidak mencukupi.",
   busy: "Pengambilan lain masih berjalan.",
   ffmpeg: "FFmpeg gagal memotong media ini.",
