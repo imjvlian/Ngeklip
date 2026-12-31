@@ -27,7 +27,7 @@ export function CaptionControls({
         <>
           <Text style={s.hint}>
             Geser teks di kanvas. Gunakan dua jari untuk mengubah ukuran dan
-            memutar teks.
+            memutar teks. Tekan lama teks terpilih untuk crop.
           </Text>
           <TextInput
             value={doc.caption}

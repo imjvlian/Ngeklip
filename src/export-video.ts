@@ -1,6 +1,6 @@
 import { animationPlan } from "./subtitle-animation";
 import { currentSubtitles } from "./subtitles";
-import { audioTracks } from "./audio";
+import { audioTracks, processesSound } from "./audio";
 import { cameraPlan, activeCamera } from "./camera";
 import { hasPipEffect } from "./pip-style";
 import { colorValues } from "./color-grade";
@@ -17,6 +17,8 @@ import type { Preferences } from "./preferences";
 import { clipDuration, sections } from "./timeline";
 import { transitionPlan } from "./joins";
 import { renderEffects } from "./effects";
+import { hasLayerMotion, layerBeats } from "./layer-motion";
+import { captionRange } from "./tracks";
 import { outputDuration } from "./video-layers";
 
 export type ExportSettings = Pick<
@@ -34,10 +36,13 @@ export const engine = requireOptionalNativeModule<{
     request: string,
   ) => Promise<{ preview?: string; points?: number[][]; lost?: number }>;
   supportsMultitrack?: boolean;
+  supportsSound?: boolean;
   supportsJoins?: boolean;
   supportsVideoEffects?: boolean;
+  supportsLayerMotion?: boolean;
   supportsCutout?: boolean;
   supportsPipBlend?: boolean;
+  scanFacecam?: unknown;
   supportsColor?: boolean;
   supportsMotionSpeed?: boolean;
   supportsAnimatedSubtitles?: boolean;
@@ -60,6 +65,9 @@ export async function startExport(
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
   const joins = transitionPlan(doc);
+  if (hasLayerMotion(doc) && !engine.supportsLayerMotion)
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor animasi lapisan.");
+  const total = outputDuration(doc);
   const effects = renderEffects(doc.effects, outputDuration(doc));
   if (effects.length && !engine.supportsVideoEffects)
     throw new Error("Perbarui APK Ngeklip untuk mengekspor efek video.");
@@ -81,6 +89,8 @@ export async function startExport(
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor PiP dengan latar yang dihapus.",
     );
+  if (!engine.scanFacecam && doc.pip?.some((clip) => clip.facecam))
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor facecam.");
   if (!engine.supportsPipBlend && doc.pip?.some(hasPipEffect))
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor masker dan blend mode PiP.",
@@ -107,6 +117,13 @@ export async function startExport(
       "Perbarui APK Ngeklip untuk mengekspor kecepatan dan keyframe baru.",
     );
   const tracks = audioTracks(doc.audio);
+  if (
+    !engine.supportsSound &&
+    [doc.audio?.source, ...tracks].some(
+      (t) => t && !t.muted && t.volume && processesSound(t),
+    )
+  )
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor efek audio.");
   if (!engine.supportsMultitrack && (tracks.length > 1 || doc.audio?.ducking))
     throw new Error(
       "Perbarui APK Ngeklip untuk mengekspor beberapa trek atau ducking.",
@@ -125,7 +142,7 @@ export async function startExport(
     const file = imageFile(p.uri);
     if (!file.exists)
       throw new Error("Gambar tidak ditemukan. Impor ulang di tab Gambar.");
-    return { ...p, uri: file.uri };
+    return { ...p, uri: file.uri, end: Math.min(total, p.end) };
   });
   if (Platform.OS === "android" && Platform.Version >= 33) {
     await PermissionsAndroid.request(
@@ -184,10 +201,19 @@ export async function startExport(
       images,
       pip,
       transform: doc.transform,
+      layerMotion: doc.layerMotion,
+      layerBeats: layerBeats(doc),
       transition: doc.transition,
       joins,
       effects: effects.length ? effects : undefined,
-      layers: textLayers(doc),
+      layers: textLayers(doc).flatMap((layer) => {
+        if (!layer.layerMotion) return [layer];
+        const range = captionRange(doc, layer);
+        const end = Math.min(total, range.end);
+        return end > range.start
+          ? [{ ...layer, timing: "output" as const, start: range.start, end }]
+          : [];
+      }),
       subtitles: doc.subtitles && {
         style: doc.subtitles.style,
         animation: animationPlan(doc),

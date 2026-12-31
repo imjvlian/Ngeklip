@@ -8,6 +8,7 @@ import { Keyboard } from "react-native";
 import { demo, localSource, source } from "../clip";
 import type { CaptionStyle } from "../presets";
 import { GalleryError, localFile, pickVideo } from "../gallery";
+import { galleryFacecam } from "../facecam-import";
 import { editorSession, type Project, type Session } from "../editor-session";
 import { probeMP4, issues, type NativeProbe } from "../mp4";
 const native = requireOptionalNativeModule<{ probeRange?: NativeProbe }>(
@@ -50,7 +51,10 @@ export function useOpenEditor(preset?: CaptionStyle) {
     setBusy("gallery");
     try {
       const video = await pickVideo(selection?.ranges.at(-1)?.endMs);
-      if (video) launchEditor({ ...video, startInAI, selection });
+      if (video) {
+        const downloaded = await galleryFacecam(video, selection);
+        launchEditor({ ...video, startInAI, selection, downloaded });
+      }
     } catch (err) {
       setError(
         err instanceof GalleryError

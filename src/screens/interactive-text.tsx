@@ -1,5 +1,6 @@
-import { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text, View, Pressable } from "react-native";
+import { CropHandles } from "./crop-handles";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
@@ -10,6 +11,7 @@ import { fitScale, snapAxis, wrapAngle } from "../caption-transform";
 import type { CaptionProps } from "./clip-canvas";
 import { CropWindow } from "./crop-window";
 export function InteractiveText({
+  motion,
   doc,
   frame,
   change,
@@ -33,6 +35,16 @@ export function InteractiveText({
   const scaleOrigin = useSharedValue(initialScale);
   const rotationOrigin = useSharedValue(initialAngle);
   const active = useSharedValue(0);
+  const cancelled = useSharedValue(false);
+  const [crop, setCrop] = useState(false);
+  const [draft, preview] = useState<typeof doc.frameCrop>();
+  const [size, measure] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    if (!selected) {
+      setCrop(false);
+      preview(undefined);
+    }
+  }, [selected]);
   const dragging = useSharedValue(false);
   useEffect(() => {
     x.value = initialX;
@@ -61,12 +73,23 @@ export function InteractiveText({
   }
   function start() {
     "worklet";
-    if (!active.value) scheduleOnRN(select);
+    if (!active.value) {
+      cancelled.value = false;
+      scheduleOnRN(select);
+    }
     active.value++;
   }
-  function finish() {
+  function finish(success: boolean) {
     "worklet";
+    if (!success) cancelled.value = true;
     active.value--;
+    if (!active.value && cancelled.value) {
+      x.value = initialX;
+      y.value = initialY;
+      scale.value = initialScale;
+      angle.value = initialAngle;
+      return;
+    }
     if (!active.value)
       scheduleOnRN(commit, x.value, y.value, scale.value, angle.value);
   }
@@ -89,10 +112,10 @@ export function InteractiveText({
         height,
       );
     })
-    .onEnd(() => {
+    .onEnd((_, success) => {
       "worklet";
       dragging.value = false;
-      finish();
+      finish(success);
     });
   const pinch = Gesture.Pinch()
     .enabled(!!change && selected)
@@ -106,7 +129,10 @@ export function InteractiveText({
       "worklet";
       scale.value = fitScale(scaleOrigin.value * event.scale);
     })
-    .onEnd(finish);
+    .onEnd((_, success) => {
+      "worklet";
+      finish(success);
+    });
   const rotate = Gesture.Rotation()
     .enabled(!!change && selected)
     .hitSlop(96)
@@ -121,7 +147,17 @@ export function InteractiveText({
         rotationOrigin.value + (event.rotation * 180) / Math.PI,
       );
     })
-    .onEnd(finish);
+    .onEnd((_, success) => {
+      "worklet";
+      finish(success);
+    });
+  const hold = Gesture.LongPress()
+    .enabled(!!change && selected)
+    .minDuration(500)
+    .onEnd((_, success) => {
+      "worklet";
+      if (success) scheduleOnRN(setCrop, true);
+    });
   const tap = Gesture.Tap()
     .enabled(!!onSelect)
     .hitSlop(8)
@@ -130,11 +166,12 @@ export function InteractiveText({
       if (success) scheduleOnRN(select);
     });
   const style = useAnimatedStyle(() => ({
+    opacity: motion?.alpha ?? 1,
     transform: [
       { translateX: (x.value - 0.5) * width },
-      { translateY: (y.value - 0.5) * height },
-      { rotate: angle.value + "deg" },
-      { scale: scale.value },
+      { translateY: (y.value - 0.5 + (motion?.dy ?? 0)) * height },
+      { rotate: angle.value + (motion?.rotation ?? 0) + "deg" },
+      { scale: scale.value * (motion?.scale ?? 1) },
     ],
   }));
   const vertical = useAnimatedStyle(() => ({
@@ -148,21 +185,37 @@ export function InteractiveText({
     fontFamily: doc.font ?? "sans-serif",
     padding: 4 * ratio,
   };
+  const cropping = crop && selected && !!change;
+  const zoom = Math.min(
+    4,
+    (width * 0.8) / Math.max(size.width, 1),
+    (height * 0.62) / Math.max(size.height, 1),
+  );
   const renderLabel = (cropped: boolean) => (
     <Animated.View
+      onLayout={
+        change
+          ? (e) => {
+              const { width, height } = e.nativeEvent.layout;
+              measure({ width, height });
+            }
+          : undefined
+      }
       style={[
         styles.label,
-        frame
-          ? {
-              opacity: frame.alpha,
-              transform: [
-                { translateX: (initialX - 0.5) * width },
-                { translateY: (initialY - 0.5) * height + frame.y * ratio },
-                { rotate: initialAngle + "deg" },
-                { scale: initialScale * frame.scale },
-              ],
-            }
-          : style,
+        cropping
+          ? { transform: [{ scale: zoom }] }
+          : frame
+            ? {
+                opacity: frame.alpha,
+                transform: [
+                  { translateX: (initialX - 0.5) * width },
+                  { translateY: (initialY - 0.5) * height + frame.y * ratio },
+                  { rotate: initialAngle + "deg" },
+                  { scale: initialScale * frame.scale },
+                ],
+              }
+            : style,
         {
           backgroundColor:
             cropped || doc.background === false ? "transparent" : "#000C",
@@ -182,7 +235,10 @@ export function InteractiveText({
           {doc.caption}
         </Text>
       )}
-      <CaptionContent cropped={cropped} doc={doc}>
+      <CaptionContent
+        cropped={cropped}
+        doc={cropping && draft ? { ...doc, frameCrop: draft } : doc}
+      >
         {doc.stroke &&
           [
             [-1, 0],
@@ -242,7 +298,45 @@ export function InteractiveText({
       )}
     </Animated.View>
   );
-  const caption = renderLabel(!!doc.frameCrop);
+  const caption = renderLabel(!!doc.frameCrop || !!(cropping && draft));
+  if (cropping && change)
+    return (
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          styles.center,
+          { backgroundColor: "#100819da", zIndex: 10 },
+        ]}
+      >
+        {caption}
+        <View
+          style={{
+            position: "absolute",
+            width: size.width * zoom,
+            height: size.height * zoom,
+          }}
+        >
+          <CropHandles
+            crop={draft ?? doc.frameCrop}
+            preview={preview}
+            commit={(frameCrop) => change({ frameCrop })}
+          />
+        </View>
+        <View style={{ position: "absolute", bottom: 4, flexDirection: "row" }}>
+          <Pressable onPress={() => change({ frameCrop: undefined })}>
+            <Text style={styles.action}>Reset</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setCrop(false);
+              preview(undefined);
+            }}
+          >
+            <Text style={styles.action}>Selesai</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
   return (
     <View
       pointerEvents={change || onSelect ? "box-none" : "none"}
@@ -262,7 +356,7 @@ export function InteractiveText({
       )}
       {change || onSelect ? (
         <GestureDetector
-          gesture={Gesture.Simultaneous(pan, pinch, rotate, tap)}
+          gesture={Gesture.Simultaneous(pan, pinch, rotate, tap, hold)}
         >
           {caption}
         </GestureDetector>
@@ -301,6 +395,7 @@ function CaptionContent({
 }
 
 const styles = StyleSheet.create({
+  action: { padding: 10, color: "white", fontWeight: "bold" },
   center: { justifyContent: "center", alignItems: "center" },
   label: { maxWidth: "92%", borderRadius: 5 },
   text: { fontWeight: "900", textAlign: "center", includeFontPadding: false },

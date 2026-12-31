@@ -1,5 +1,6 @@
 import { joinSchema } from "./joins.ts";
 import { effectsSchema } from "./effects.ts";
+import { layerMotionSchema } from "./layer-motion.ts";
 import { animationSchema } from "./subtitle-animation.ts";
 import { vodReference } from "./vod.ts";
 import { transcriptSchema } from "./transcript.ts";
@@ -75,6 +76,7 @@ export const templateSchema = z.strictObject({
 });
 
 const layerSchema = z.object({
+  layerMotion: layerMotionSchema.optional(),
   timing: z.literal("output").optional(),
   ...captionFields,
   caption: z.string().max(80),
@@ -88,6 +90,7 @@ export const imageKey = z.string().regex(/^image:[a-zA-Z0-9_-]{1,96}\.png$/);
 const picture = z
   .object({
     uri: imageKey,
+    layerMotion: layerMotionSchema.optional(),
     frameCrop,
     start: z.int().nonnegative(),
     end: z.int().positive(),
@@ -120,6 +123,7 @@ const transform = pose.extend({
     .optional(),
 });
 const motion = {
+  layerMotion: layerMotionSchema.optional(),
   camera: cameraSchema.optional(),
   grade: gradeSchema.optional(),
   speed: z
@@ -214,6 +218,8 @@ export const projectSchema = z
           .object({
             ...part,
             ...pipFields,
+            facecam: frameCrop,
+            layerMotion: layerMotionSchema.optional(),
             grade: gradeSchema.optional(),
             offset: z.int().nonnegative(),
             transform,

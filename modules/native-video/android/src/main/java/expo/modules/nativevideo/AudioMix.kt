@@ -51,8 +51,13 @@ internal class AudioMix(json: JSONObject, private val outputDurationMs: Long) {
       volume, levels?.getLong("fadeIn") ?: 0L, levels?.getLong("fadeOut") ?: 0L,
       duration, start, duckFor
     )
-    if (envelope.bypass) return emptyList()
-    return listOf(LevelProcessor(envelope, offset))
+    return buildList {
+      if (volume > 0.0) levels?.optJSONObject("sound")?.let {
+        val settings = SoundSettings.parse(it)
+        if (settings.active) add(SoundProcessor(settings))
+      }
+      if (!envelope.bypass) add(LevelProcessor(envelope, offset))
+    }
   }
 
   fun tracks(): List<EditedMediaItemSequence> = inputs.map { (track, span, voice) ->

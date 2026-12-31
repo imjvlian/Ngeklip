@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   gesturePose,
+  canvasHandles,
+  handlePose,
   adjustCrop,
   whole,
   canvasPatch,
@@ -11,6 +13,52 @@ import { centered } from "../src/video-layers.ts";
 import { projectSchema, initialStyle, demo } from "../src/clip.ts";
 const doc = { ...initialStyle, uri: demo, start: 0, end: 1000, duration: 1000 };
 const point = (x, y) => ({ x, y });
+test("Corner handles respect rotation and crop and stay reachable for zoomed video", () => {
+  const handles = canvasHandles(centered, 1, 200, 300, {
+    ...whole,
+    right: 0.75,
+  });
+  assert.deepEqual(handles[0], { x: 150, y: 250, mode: "scale" });
+  const turned = canvasHandles({ ...centered, rotation: 90 }, 1, 200, 300, {
+    ...whole,
+    right: 0.75,
+  });
+  assert.equal(turned[0].x, 14);
+  assert.equal(turned[0].y, 200);
+  const full = canvasHandles({ ...centered, scale: 3 }, 9 / 16, 200, 300);
+  assert.ok(
+    full.every((p) => p.x >= 14 && p.x <= 186 && p.y >= 14 && p.y <= 286),
+  );
+});
+test("Dragging scale and rotation handles maintains the selected layer centre", () => {
+  const pose = { ...centered, rotation: 170 };
+  assert.deepEqual(
+    handlePose(pose, "scale", point(75, 100), point(100, 100), 100, 200, false),
+    { ...pose, scale: 2 },
+  );
+  assert.equal(
+    handlePose(pose, "scale", point(75, 100), point(100, 100), 100, 200, true)
+      .scale,
+    1,
+  );
+  const next = handlePose(
+    pose,
+    "rotate",
+    point(75, 100),
+    point(50, 125),
+    100,
+    200,
+    false,
+  );
+  assert.deepEqual(next, { ...pose, rotation: -100 });
+  const video = {
+    ...doc,
+    transform: { ...pose, end: { ...pose, rotation: 160 } },
+  };
+  const t = { group: "primary", index: 0 };
+  const layer = canvasLayer(video, t, 0);
+  assert.equal(canvasPatch(video, t, layer, next).transform.end.rotation, -110);
+});
 test("canvas gestures preserve the pinch pivot on a vertical frame and honor layer bounds", () => {
   const scale = gesturePose(
     centered,

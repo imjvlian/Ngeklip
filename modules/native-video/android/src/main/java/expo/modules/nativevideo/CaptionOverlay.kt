@@ -14,7 +14,7 @@ import androidx.media3.effect.CanvasOverlay
 import org.json.JSONObject
 import kotlin.math.ceil
 
-internal class Caption(json: JSONObject) {
+internal class Caption(json: JSONObject, private val motion: LayerMotion? = null) {
   val outputTiming = json.optString("timing") == "output"
   val start = json.getLong("start")
   val end = json.getLong("end")
@@ -38,6 +38,14 @@ internal class Caption(json: JSONObject) {
   private val font = json.optString("font", "sans-serif")
   private var cachedWidth = 0
   private var layout: StaticLayout? = null
+  private var animation: Keyframe? = null
+
+  fun update(timeMs: Long): Boolean {
+    val next = motion?.at(timeMs-start, end-start, start) ?: return false
+    if (next == animation) return false
+    animation = next
+    return true
+  }
 
   init {
     require(start >= 0 && end > start && text.length <= 80)
@@ -77,13 +85,14 @@ internal class Caption(json: JSONObject) {
     val lines = checkNotNull(layout)
     val paint = lines.paint
     canvas.save()
-    canvas.translate(x * canvas.width, y * canvas.height + (frame?.y ?: 0f) * unit)
-    canvas.rotate(rotation)
-    val zoom = scale * (frame?.scale ?: 1f)
+    val dy = (animation?.y ?: .5f) - .5f
+    canvas.translate(x * canvas.width, (y+dy) * canvas.height + (frame?.y ?: 0f) * unit)
+    canvas.rotate(rotation + (animation?.rotation ?: 0f))
+    val zoom = scale * (frame?.scale ?: 1f) * (animation?.scale ?: 1f)
     canvas.scale(zoom, zoom)
     crop?.clip(canvas, lines.width / 2f + 4 * unit, lines.height / 2f + 4 * unit)
     canvas.translate(-lines.width / 2f, -lines.height / 2f)
-    val alpha = frame?.alpha ?: 1f
+    val alpha = (frame?.alpha ?: 1f) * (animation?.opacity ?: 1f)
     paint.style = Paint.Style.FILL
     paint.clearShadowLayer()
     if (background) {
@@ -143,6 +152,7 @@ internal class CaptionOverlay(
     layers.forEachIndexed { index, layer ->
       val timestamp = if (layer.outputTiming) outputMs else time
       val show = timestamp >= layer.start && timestamp < layer.end
+      if (show && layer.update(timestamp)) changed = true
       if (visible[index] != show) changed = true
       visible[index] = show
     }

@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from "expo";
 import type { ProjectDocument } from "../clip";
 import { localFile } from "../gallery";
 import { clipErrors, downloadClips, type Result } from "../youtube-clips";
+import { detectFacecam } from "../facecam-import";
 import { fetch } from "expo/fetch";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Image, Keyboard, Text, TextInput, View } from "react-native";
@@ -103,7 +104,16 @@ export function YouTubeSource({
         },
         () => job.current !== id,
       );
-      openDownload(project);
+      setProgress("Memeriksa facecam di perangkat…");
+      const prepared = await detectFacecam(project);
+      if (!mounted.current || job.current !== id) {
+        for (const clip of [project, ...(project.clips ?? [])]) {
+          const file = localFile(clip.uri);
+          if (file.exists) file.delete();
+        }
+        return;
+      }
+      openDownload(prepared);
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
       if (mounted.current)

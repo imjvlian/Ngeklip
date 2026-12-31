@@ -441,14 +441,16 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] 23B · Uji penyimpanan, urungkan dan ulangi, batas waktu, pemindahan klip, kecepatan dan pengelompokan pintasan ketika timeline padat di JavaScript.
 - [ ] 23B · Jalankan tes Kotlin dan bandingkan pratinjau dengan ekspor MP4 setelah build Android berikutnya, termasuk klip pendek, PiP, pemutaran berturut-turut dan video dengan perubahan kecepatan.
 - [x] 23C · Implementasi 17 preset efek video, intensitas, urutan, trek waktu, pratinjau Android 13+ dan ekspor MP4. Tes logika proyek dan timeline lulus.
-- [ ] Verifikasi 23C pada build gabungan setelah 23D. Bandingkan pratinjau dan MP4 untuk efek bertumpuk, batas waktu, dan sambungan klip.
-- [ ] 23D · Animasi masuk, keluar dan berulang untuk lapisan.
+- [x] Build gabungan hingga 23H lulus typecheck, 257 tes JavaScript dan 119 tes Kotlin. APK uji arm64 memuat bundle lokal dan tanda tangannya terverifikasi.
+- [ ] Bandingkan pratinjau dan MP4 di HP untuk efek bertumpuk, batas waktu, dan sambungan klip.
+- [x] 23D · Animasi masuk, keluar dan berulang untuk video, PiP, gambar dan teks manual. Durasi dan intensitas per fase.
 - [x] 23E · Katalog contoh pada poster Senja, favorit lokal, urutan dan salin preset serta intensitas antarblok tanpa mengubah waktunya.
-- [ ] 23F · Efek audio, pengurangan bising dan animasi mengikuti ketukan.
+- [x] 23F · Lima efek audio per trek, dua tingkat peredam bising dan animasi mengikuti penanda ketukan.
+- [ ] Uji di HP kesesuaian animasi dan campuran audio dengan MP4, terutama setelah seek, perubahan kecepatan dan pergantian klip.
 
 ### 23G · Atur setiap lapisan visual langsung di kanvas
 
-- [ ] Sediakan kontrol posisi, skala dan crop untuk semua lapisan visual, termasuk video utama, PiP, duplikat video, gambar, teks, stiker dan aset lainnya.
+- [x] Sediakan posisi, skala dan crop untuk video utama, klip tambahan, PiP, duplikat, gambar termasuk aset stiker PNG, dan teks manual. Pegangan sudut dan rotasi untuk video serta gambar. Tekan lama untuk crop teks.
 - [x] Geser lapisan video atau gambar yang dipilih dengan satu jari untuk mengatur posisinya di pratinjau.
 - [x] Cubit atau rentangkan dua jari untuk memperkecil atau memperbesar lapisan dengan pusat skala di antara kedua jari.
 - [x] Tambahkan alat Crop visual untuk menarik sisi atau sudut area potong video dan gambar. Pertahankan kontrol crop simetris di Bingkai. Sediakan crop teks manual di panel Gaya.
@@ -457,10 +459,10 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### 23H · Dua lapisan otomatis untuk klip gaming dengan facecam
 
-- [ ] Saat impor, deteksi apakah video berisi gameplay dengan facecam. Jika terdeteksi, langsung buka editor dengan dua lapisan visual yang sinkron di timeline.
-- [ ] Gunakan gameplay sebagai lapisan utama dan potongan area facecam sebagai lapisan kedua. Izinkan pengguna mengatur posisi, skala dan crop masing-masing secara terpisah.
-- [ ] Gunakan satu sumber video tanpa mengubah file asli. Putar audio sekali dan periksa agar facecam tidak tampil ganda dalam komposisi awal.
-- [ ] Pertahankan impor biasa jika facecam tidak terdeteksi. Sediakan koreksi area facecam dan pilihan kembali ke satu lapisan jika deteksi keliru.
+- [x] Deteksi lokal saat impor satu rentang MP4 lanskap dari galeri atau unduhan YouTube di Android 8.1+. Buka dua lapisan saat wajah kecil stabil di sudut dan adegan memenuhi kriteria gerakan dan detail.
+- [x] Gunakan gameplay sebagai lapisan utama dan potongan area facecam sebagai PiP. Posisi, skala dan crop bisa diatur terpisah.
+- [x] Gunakan satu file, audio utama saja, dan abaikan kandidat yang tumpang tindih dengan bagian tengah gameplay pada komposisi awal.
+- [x] Pertahankan impor biasa jika tidak terdeteksi, dengan koreksi area facecam dan pilihan kembali ke satu lapisan.
 - [ ] Uji facecam di berbagai sudut, gameplay tanpa facecam dan video non-gaming. Periksa sinkronisasi setelah proyek dibuka ulang dan diekspor.
 
 ### Referensi UI untuk tahap 23 · ClearCut

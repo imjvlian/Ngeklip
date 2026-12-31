@@ -2,6 +2,7 @@ import { animationPlan, subtitleFrame } from "../subtitle-animation";
 import { currentSubtitles, subtitleIndex } from "../subtitles";
 import { memo, useMemo } from "react";
 import { captionRange } from "../tracks";
+import { layerFrame, layerBeats, type LayerFrame } from "../layer-motion";
 import { outputDuration, primaryToOutput } from "../video-layers";
 import { usePosition } from "./use-position";
 import type { VideoPlayer } from "expo-video";
@@ -23,6 +24,7 @@ type Props = {
 };
 
 const TextItem = memo(function TextItem({
+  motion,
   layer,
   layers,
   active,
@@ -31,10 +33,12 @@ const TextItem = memo(function TextItem({
   editing,
 }: Pick<Props, "layers" | "active" | "select" | "change"> & {
   layer: TextLayer;
+  motion?: LayerFrame;
   editing: boolean;
 }) {
   return (
     <CaptionOverlay
+      motion={motion}
       doc={layer}
       selected={editing && layer.id === active?.id}
       onSelect={editing ? () => select(layer.id) : undefined}
@@ -72,6 +76,7 @@ export function TextOverlays({
     extra ?? primaryToOutput(doc, sourceTime),
   );
   const track = useMemo(() => currentSubtitles(doc), [doc]);
+  const beats = useMemo(() => layerBeats(doc), [doc]);
   const plan = useMemo(
     () => animationPlan(doc),
     [doc.subtitles, doc.audio, doc.transcript],
@@ -91,8 +96,20 @@ export function TextOverlays({
               : -1;
         if (now < layer.start || now >= layer.end || !layer.caption)
           return null;
+        const range = layer.layerMotion && captionRange(doc, layer);
         return (
           <TextItem
+            motion={
+              range &&
+              layer.layerMotion &&
+              layerFrame(
+                layer.layerMotion,
+                outputTime,
+                range.start,
+                Math.min(outputDuration(doc), range.end),
+                beats,
+              )
+            }
             key={layer.id}
             layer={layer}
             layers={layers}

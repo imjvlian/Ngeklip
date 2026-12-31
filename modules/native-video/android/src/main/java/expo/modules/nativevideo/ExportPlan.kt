@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.DefaultVideoFrameProcessor
+import androidx.media3.effect.Crop
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -38,7 +39,7 @@ private fun JSONObject.sourceUri(): Uri {
 }
 
 @UnstableApi
-internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?, val style: PipStyle)
+internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?, val style: PipStyle, val facecam: FrameCrop? = null)
 
 private class RangeSpeed(private val rates: List<Rate>, private val offset: Long, private val length: Long) : SpeedProvider {
   override fun getSpeed(timeUs: Long): Float =
@@ -51,12 +52,12 @@ private class RangeSpeed(private val rates: List<Rate>, private val offset: Long
 }
 
 @UnstableApi
-private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<ClipRange>) {
+private class VideoPart(json: JSONObject, val offset: Long, val ranges: List<ClipRange>, beats: LongArray) {
   val uri = json.sourceUri()
   val fit = json.getString("fit")
   val color = json.colorEffect()
   val fade = json.optString("transition") == "fade"
-  val motion = VideoMotion(json.optJSONObject("transform"))
+  val motion = VideoMotion(json.optJSONObject("transform"), json.layerMotion(beats), offset)
   val speed = SpeedMap(ranges.sumOf { it.duration }, json.rows("rates").map {
     Rate(it.getLong("start"), it.getDouble("rate"))
   }.ifEmpty { listOf(Rate(0, 1.0)) })
@@ -87,10 +88,13 @@ internal class ExportPlan(json: JSONObject) {
   }
   private val segments = joinAdjacent(json.rows("segments").map { it.range() }
     .ifEmpty { listOf(json.range()) })
+  private val beats = json.optJSONArray("layerBeats")?.let { a ->
+    LongArray(a.length()) { a.getLong(it) }
+  } ?: longArrayOf()
   private val parts = buildList {
     var offset = 0L
     fun append(source: JSONObject, ranges: List<ClipRange>) {
-      val part = VideoPart(source, offset, ranges)
+      val part = VideoPart(source, offset, ranges, beats)
       add(part)
       offset += part.duration
     }
@@ -101,15 +105,16 @@ internal class ExportPlan(json: JSONObject) {
   private val mix = AudioMix(json, duration)
   private val joins = json.rows("joins").map(::JoinWindow)
   private val visualEffects = videoEffects(json.optJSONArray("effects"))
-  private val images = json.rows("images").map { PictureLayer(it) }
+  private val images = json.rows("images").map { PictureLayer(it, it.layerMotion(beats)) }
   private val subtitles = json.optJSONObject("subtitles")?.let { SubtitleTrack(it) }
   private val captions = json.rows("layers")
     .filter { it.getString("caption").isNotBlank() }
-    .map { Caption(it) }
+    .map { Caption(it, it.layerMotion(beats)) }
   // Media3 draws video inputs back to front, first input on top.
   private val overlays = json.rows("pip").asReversed().mapNotNull {
     val span = OverlaySpan(it.getLong("offset"), it.range()).clipped(duration) ?: return@mapNotNull null
-    PictureInPicture(it.sourceUri(), span, VideoMotion(it.optJSONObject("transform")), it.colorEffect(), it.pipStyle())
+    val motion = VideoMotion(it.optJSONObject("transform"), it.layerMotion(beats), span.offset)
+    PictureInPicture(it.sourceUri(), span, motion, it.colorEffect(), it.pipStyle(), it.optJSONObject("facecam")?.let(::FrameCrop))
   }
 
   init {
@@ -171,7 +176,7 @@ internal class ExportPlan(json: JSONObject) {
           effects.add(MatrixTransformation { place })
         }
 
-        if (part.motion.from != Keyframe() || part.motion.to != null || part.motion.points.isNotEmpty()) {
+        if (part.motion.animation != null || part.motion.from != Keyframe() || part.motion.to != null || part.motion.points.isNotEmpty()) {
           effects.add(FrameMotion(part.motion, part.duration, part.offset))
         }
         if (part.fade || part.motion.hasOpacity) effects.add(FadeToBlack(part.offset, part.duration, part.fade, part.motion))
@@ -194,7 +199,11 @@ internal class ExportPlan(json: JSONObject) {
     sequence.addItem(
       EditedMediaItem.Builder(media(pip.uri, pip.span.source))
         .setRemoveAudio(true)
-        .setEffects(Effects(emptyList(), framing("cover", pip.motion).apply { pip.color?.let { add(0, it) } }))
+        .setEffects(Effects(emptyList(), framing(if (pip.facecam == null) "cover" else "contain", pip.motion).apply {
+          // Crop in source coordinates before the 9:16 presentation loses the corners.
+          pip.facecam?.let { add(0, Crop(2f*it.left-1f, 2f*it.right-1f, 1f-2f*it.bottom, 1f-2f*it.top)) }
+          pip.color?.let { add(0, it) }
+        }))
         .build()
     )
     val remaining = duration - pip.span.offset - pip.span.source.duration
@@ -204,7 +213,7 @@ internal class ExportPlan(json: JSONObject) {
 
   fun composition(): Composition {
     val effects = mutableListOf<Effect>(GlEffect { _, _ -> FrameLimiter(fps) })
-    val blend = overlays.any { it.style.active || it.motion.frameCrop != null }
+    val blend = overlays.any { it.style.active || it.motion.frameCrop != null || it.facecam != null }
     if (blend) effects.add(GlEffect { _, hdr -> PipBlend(width, overlays, hdr) })
     if (subtitles != null || captions.isNotEmpty() || images.isNotEmpty()) {
       effects.add(OverlayEffect(listOf(CaptionOverlay(captions, SegmentClock(segments, parts.first().speed), images, subtitles))))

@@ -15,13 +15,23 @@ import javax.net.ssl.HttpsURLConnection
 class NativeVideoModule : Module() {
   private val exporter = ExportJob.engine
   private val voice = VoiceCapture()
+  private val sound = SoundPreview()
   private val vod = YoutubeRanges()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
+    AsyncFunction("scanFacecam") Coroutine { key: String, start: Double, end: Double ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      withContext(Dispatchers.IO) { scanFacecam(context, key, start.toLong(), end.toLong()) }
+    }
     Constant("supportsMultitrack") { true }
-    OnActivityEntersBackground { voice.pause() }
-    OnActivityEntersForeground { voice.resume() }
-    OnDestroy { voice.pause(); vod.cancel() }
+    Constant("supportsSound") { true }
+    AsyncFunction("syncSound") { id: String, uri: String, settings: String, time: Double, rate: Double, gain: Double, playing: Boolean ->
+      sound.sync(requireNotNull(appContext.reactContext).applicationContext, id, uri, settings, time.toLong(), rate.toFloat(), gain.toFloat(), playing)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("releaseSound") { id: String -> sound.release(id) }.runOnQueue(Queues.MAIN)
+    OnActivityEntersBackground { voice.pause(); sound.setForeground(false) }
+    OnActivityEntersForeground { voice.resume(); sound.setForeground(true) }
+    OnDestroy { voice.pause(); sound.setForeground(false); vod.cancel() }
     Constant("supportsYtDlp") { vod.enabled }
     AsyncFunction("cancelYoutube") { id: String -> vod.cancel(id) }
     AsyncFunction("youtubeSignals") Coroutine { id: String, video: String, language: String ->
@@ -50,6 +60,7 @@ class NativeVideoModule : Module() {
     Constant("supportsPipBlend") { true }
     Constant("supportsColor") { true }
     Constant("supportsVideoEffects") { true }
+    Constant("supportsLayerMotion") { true }
     Constant("supportsEffectPreview") { android.os.Build.VERSION.SDK_INT >= 33 }
     Constant("supportsJoins") { true }
     View(ColorVideoView::class) {

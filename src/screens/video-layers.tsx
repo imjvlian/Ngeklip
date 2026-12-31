@@ -56,8 +56,15 @@ import {
   type Transition,
 } from "../video-layers";
 import { Button, useAppearance } from "./ui";
+import { FacecamControls, FacecamWindow } from "./facecam";
 
-type PreviewProps = { doc: Montage; time: number; playing: boolean };
+import { hasLayerMotion, layerFrame, type LayerFrame } from "../layer-motion";
+type PreviewProps = {
+  doc: Montage;
+  time: number;
+  playing: boolean;
+  beats: number[];
+};
 type ClockCallbacks = {
   volume?: number;
   onTime?: (timeMs: number) => void;
@@ -65,6 +72,7 @@ type ClockCallbacks = {
   onError?: (message: string) => void;
 };
 type TransformProps = {
+  frame?: LayerFrame;
   camera?: Camera;
   sourceMs?: number;
   pip?: PipStyle;
@@ -76,6 +84,7 @@ type TransformProps = {
 };
 
 export function PrimaryTransform({
+  frame,
   camera,
   sourceMs = 0,
   pip,
@@ -85,7 +94,16 @@ export function PrimaryTransform({
   duration,
   children,
 }: TransformProps) {
-  const pose = poseAt(transform, time, duration);
+  const base = poseAt(transform, time, duration);
+  const pose = frame
+    ? {
+        ...base,
+        scale: base.scale * frame.scale,
+        rotation: base.rotation + frame.rotation,
+        y: Math.min(1, Math.max(0, base.y + frame.dy)),
+        opacity: (base.opacity ?? 1) * frame.alpha,
+      }
+    : base;
   const box = maskBox(pip ?? {});
   const plan = useMemo(() => cameraPlan(camera), [camera]);
   const shift = cameraAt(plan, sourceMs);
@@ -268,13 +286,15 @@ function AuxiliaryVideo({
         grade={clip.grade}
         cutout={"offset" in clip ? clip.cutout : undefined}
       >
-        <VideoView
-          player={player}
-          contentFit={"fit" in clip ? clip.fit : "cover"}
-          style={StyleSheet.absoluteFill}
-          surfaceType="textureView"
-          nativeControls={false}
-        />
+        <FacecamWindow crop={"offset" in clip ? clip.facecam : undefined}>
+          <VideoView
+            player={player}
+            contentFit={"fit" in clip ? clip.fit : "cover"}
+            style={StyleSheet.absoluteFill}
+            surfaceType="textureView"
+            nativeControls={false}
+          />
+        </FacecamWindow>
       </ColorVideo>
       {status === "loading" && (
         <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
@@ -284,6 +304,7 @@ function AuxiliaryVideo({
 }
 
 export function AppendedPreview({
+  beats,
   doc,
   time,
   playing,
@@ -303,6 +324,10 @@ export function AppendedPreview({
     >
       <PrimaryTransform
         camera={activeCamera(clip)}
+        frame={
+          clip.layerMotion &&
+          layerFrame(clip.layerMotion, time, offset, offset + duration, beats)
+        }
         sourceMs={sourceMs}
         transform={clip.transform}
         transition={clip.transition}
@@ -312,6 +337,7 @@ export function AppendedPreview({
         <AuxiliaryVideo
           key={index + ":" + clip.uri}
           animatedCaptions={
+            hasLayerMotion(doc) ||
             !!doc.effects?.some((e) => e.intensity > 0) ||
             !!doc.subtitles?.animation ||
             !!clip.entry ||
@@ -334,7 +360,7 @@ export function AppendedPreview({
   );
 }
 
-export function Pips({ doc, time, playing }: PreviewProps) {
+export function Pips({ doc, time, playing, beats }: PreviewProps) {
   return (
     <>
       {doc.pip?.map((clip, index) => {
@@ -344,9 +370,25 @@ export function Pips({ doc, time, playing }: PreviewProps) {
           <PrimaryTransform
             key={index + ":" + clip.uri}
             pip={clip}
+            frame={
+              clip.layerMotion &&
+              layerFrame(
+                clip.layerMotion,
+                time,
+                clip.offset,
+                Math.min(
+                  outputDuration(doc),
+                  clip.offset + clip.end - clip.start,
+                ),
+                beats,
+              )
+            }
             transform={clip.transform}
             time={time - clip.offset}
-            duration={clip.end - clip.start}
+            duration={Math.min(
+              outputDuration(doc) - clip.offset,
+              clip.end - clip.start,
+            )}
           >
             <AuxiliaryVideo
               clip={clip}
@@ -706,7 +748,7 @@ export function VideoLayers({
     } else if (!overlay) change(patch);
   }
 
-  function editPip(patch: PipStyle) {
+  function editPip(patch: PipStyle & Pick<Pip, "facecam">) {
     change({
       pip: pip.map((item, i) => (i === index ? { ...item, ...patch } : item)),
     });
@@ -875,12 +917,20 @@ export function VideoLayers({
         {pip.map((_, i) => (
           <Button
             key={"pip" + i}
-            label={"PiP " + (i + 1)}
+            label={pip[i].facecam ? "Facecam" : "PiP " + (i + 1)}
             active={group === "pip" && index === i}
             onPress={() => select({ group: "pip", index: i })}
           />
         ))}
       </ScrollView>
+      {overlay?.facecam && (section === "Susun" || section === "Bingkai") && (
+        <FacecamControls
+          crop={overlay.facecam}
+          change={(facecam) => editPip({ facecam })}
+          remove={remove}
+          only={pip.length === 1}
+        />
+      )}
       {section === "Susun" && (
         <>
           <View style={[s.row, styles.wrap]}>

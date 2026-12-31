@@ -1,5 +1,6 @@
 import type { ProjectDocument } from "./clip";
 import { normalizeTrim } from "./timeline.ts";
+import { followFacecamTrim } from "./facecam.ts";
 
 type History = {
   past: ProjectDocument[];
@@ -33,7 +34,7 @@ export function editorHistory(state: History, event: Action): History {
     case "edit": {
       const patch = normalizeTrim(doc, event.patch);
       return {
-        doc: { ...doc, ...patch },
+        doc: followFacecamTrim(doc, patch),
         past: [...past.slice(-39), doc],
         future: [],
       };

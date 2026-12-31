@@ -20,6 +20,7 @@ export type Transform = Pose & {
 };
 export type Transition = "none" | "fade";
 type VideoStyle = {
+  layerMotion?: import("./layer-motion").LayerMotion;
   camera?: Camera;
   grade?: Grade;
   speed?: Speed;
@@ -35,6 +36,8 @@ export type ExtraClip = VideoStyle & {
   fit: "cover" | "contain";
 };
 export type Pip = PipStyle & {
+  facecam?: FrameCrop;
+  layerMotion?: import("./layer-motion").LayerMotion;
   grade?: Grade;
   uri: string;
   start: number;
@@ -57,6 +60,7 @@ export const inset: Transform = { ...centered, x: 0.74, y: 0.25, scale: 0.38 };
 export function needsPreviewClock(doc: ProjectDocument) {
   return Boolean(
     activeCamera(doc) ||
+    doc.layerMotion ||
     doc.effects?.some((e) => e.intensity > 0) ||
     doc.transform?.end ||
     doc.transform?.points?.length ||
@@ -67,6 +71,7 @@ export function needsPreviewClock(doc: ProjectDocument) {
     doc.images?.length ||
     doc.audio?.track ||
     doc.audio?.tracks?.length ||
+    doc.audio?.source.sound ||
     doc.audio?.source.fadeIn ||
     doc.audio?.source.fadeOut,
   );

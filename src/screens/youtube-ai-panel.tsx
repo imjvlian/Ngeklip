@@ -1,4 +1,5 @@
 import { MomentList } from "./moment-list";
+import { detectFacecam } from "../facecam-import";
 import { LinkModelSwitch } from "./link-model-switch";
 import { providerLabel } from "../analysis-routing";
 import { AnalysisFallback } from "./analysis-fallback";
@@ -298,6 +299,7 @@ export function YoutubeAiPanel({
           },
         );
         await importMoments(result, selected, {
+          prepare: detectFacecam,
           stopped: () => !active(),
           get: (m, i) => {
             show("Menyiapkan proyek " + (i + 1) + "/" + selected.length + "…");

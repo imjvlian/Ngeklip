@@ -284,6 +284,20 @@ Ketuk grup aktif untuk kembali ke timeline. Pilih blok video, PiP atau gambar un
 
 Ketuk blok subtitle untuk mengoreksi kalimat. Geser bagian tengah untuk mengatur posisi waktu atau tarik tepinya untuk memangkas durasi. Saat magnet aktif, garis bantu menunjukkan pertemuan tepi klip dengan penanda. Perbesar timeline untuk memilih frasa pendek.
 
+Pegangan sudut pada video dan gambar mengatur skala dengan satu jari. Tarik ↻ untuk memutar. Untuk crop langsung di kanvas, tekan lama teks manual terpilih, tarik batasnya lalu ketuk **Selesai**. Setiap gerakan selesai bisa diurungkan satu kali.
+
+### Facecam saat impor
+
+Saat mengimpor satu MP4 lokal dari galeri atau klip unduhan YouTube, Ngeklip memeriksa lima frame di perangkat. Deteksi memerlukan Android 8.1+, video lanskap selebar minimal 480 piksel, durasi minimal 1,5 detik dan satu rentang berkelanjutan. Wajah kecil yang stabil di sudut serta detail dan gerakan di tengah gambar menjadi petunjuk gameplay. Deteksi ini bisa keliru atau melewatkan wajah.
+
+Jika cocok, editor membuka video utama dengan potongan tengah dan satu PiP **Facecam** dari file yang sama. Hanya video utama yang menyumbang audio. Pilih Facecam di **Klip → Susun** atau **Visual → Bingkai** untuk mengoreksi area sumber atau **Kembali ke satu lapisan**. Trim sederhana mengikuti video utama selama rentangnya masih terhubung. Setelah perubahan kecepatan atau pemotongan beberapa bagian, periksa ulang sinkronisasi PiP.
+
+### Animasi lapisan dan audio
+
+Di **Visual → Efek → Animasi lapisan**, pilih video, PiP, gambar atau teks manual. Gabungkan fase **Masuk**, **Keluar** dan **Ulang** dengan durasi 0,1–3 detik serta intensitas 10–100%. Pada lapisan pendek, waktu masuk dan keluar dipersingkat secara proporsional. Untuk gerakan mengikuti musik, tampilkan penanda di **Audio → Beat** lalu pilih **Ulang → Ketukan**. Penanda berasal dari trek pertama yang terdengar dan memiliki penanda aktif.
+
+Di **Audio → Mixer**, atur Jernih, Bas, Telepon, Gema atau Ruang beserta intensitas per trek. **Redam bising** mengurangi dengung rendah dan suara pelan saat jeda. Mulai dari Ringan agar ucapan lembut tetap terdengar.
+
 ### Efek video
 
 Buka **Visual → Efek**, arahkan posisi putar, lalu pilih preset untuk melihat contoh pada poster Senja di perangkat yang mendukung pratinjau. Ketuk bintang untuk menyimpan favorit di perangkat atau **Terapkan** untuk menambahkan blok. Geser blok pada trek efek untuk memindahkannya atau tarik tepinya untuk mengubah durasi. Panel efek juga mengatur intensitas dan urutan penerapan. Efek pertama dalam daftar diproses lebih dulu.

@@ -2,6 +2,8 @@ import { SubtitleAnimations } from "./subtitle-animations";
 import { transitionPlan } from "../joins";
 import { EffectsPanel } from "./effects-panel";
 import { renderEffects } from "../effects";
+import { hasLayerMotion, layerFrame, layerBeats } from "../layer-motion";
+import { MotionPanel } from "./motion-panel";
 import { CanvasTools } from "./canvas-tools";
 import {
   manualTools,
@@ -21,6 +23,7 @@ import { PicturePanel, Pictures } from "./pictures";
 import type { Target } from "./video-layers";
 import { AudioPanel, AudioPreview } from "./audio-panel";
 import { audioTracks, sourceGain } from "../audio";
+import { filtered } from "./sound-preview";
 import {
   VideoLayers,
   PrimaryTransform,
@@ -229,6 +232,7 @@ export default function Editor({
   const audioIndex = music.findIndex((t) => t.uri === audioUri);
   const [imageIndex, setImageIndex] = useState(0);
   const [requestedEffect, selectEffect] = useState(0);
+  const [motionTarget, setMotionTarget] = useState<string | null>(null);
   const effectIndex = Math.max(
     0,
     Math.min(requestedEffect, (doc.effects?.length ?? 0) - 1),
@@ -281,6 +285,7 @@ export default function Editor({
     },
   );
   const analyzed =
+    hasLayerMotion(doc) ||
     !!doc.effects?.some((e) => e.intensity > 0) ||
     !!activeCamera(doc) ||
     !!doc.subtitles?.animation ||
@@ -635,7 +640,7 @@ export default function Editor({
                       audioUri,
                       selected:
                         tab === "Efek"
-                          ? "effects" + effectIndex
+                          ? (motionTarget ?? "effects" + effectIndex)
                           : tab === "Subtitle"
                             ? "subtitles" + cueIndex
                             : tab === "Audio"
@@ -651,7 +656,23 @@ export default function Editor({
                                     : undefined,
                       open: ({ group, index }, reveal = true) => {
                         if (group === "effects") {
+                          setMotionTarget(null);
                           selectEffect(index);
+                          choose("Efek", reveal);
+                        } else if (
+                          tab === "Efek" &&
+                          motionTarget &&
+                          [
+                            "primary",
+                            "clips",
+                            "pip",
+                            "images",
+                            "text",
+                          ].includes(group)
+                        ) {
+                          setMotionTarget(
+                            group + (group === "primary" ? 0 : index),
+                          );
                           choose("Efek", reveal);
                         } else if (group === "subtitles") {
                           setCueIndex(index);
@@ -734,6 +755,8 @@ export default function Editor({
                       )}
                       {tab === "Efek" && (
                         <EffectTools
+                          motionTarget={motionTarget}
+                          setMotionTarget={setMotionTarget}
                           doc={doc}
                           player={player}
                           extra={appended ? extra : null}
@@ -903,16 +926,46 @@ export default function Editor({
 }
 
 function EffectTools({
+  motionTarget,
+  setMotionTarget,
   player,
   extra,
   ...props
 }: Omit<React.ComponentProps<typeof EffectsPanel>, "now"> & {
+  motionTarget: string | null;
+  setMotionTarget: (target: string | null) => void;
   player: ReturnType<typeof useVideoPlayer>;
   extra: number | null;
 }) {
-  const now = usePosition(player, extra === null);
+  const { s } = useAppearance();
+  const now = usePosition(player, extra === null && !motionTarget);
   return (
-    <EffectsPanel {...props} now={extra ?? primaryToOutput(props.doc, now)} />
+    <>
+      <View style={s.row}>
+        <Button
+          label="Efek video"
+          active={!motionTarget}
+          onPress={() => setMotionTarget(null)}
+        />
+        <Button
+          label="Animasi lapisan"
+          active={!!motionTarget}
+          onPress={() => setMotionTarget(motionTarget ?? "primary0")}
+        />
+      </View>
+      {motionTarget ? (
+        <MotionPanel
+          {...props}
+          target={motionTarget}
+          choose={setMotionTarget}
+        />
+      ) : (
+        <EffectsPanel
+          {...props}
+          now={extra ?? primaryToOutput(props.doc, now)}
+        />
+      )}
+    </>
   );
 }
 
@@ -1171,6 +1224,7 @@ function PreviewVideo({
   const time = extra ?? primaryToOutput(doc, now);
   const playing = extra === null ? isPlaying : playingExtra;
   const joins = useMemo(() => transitionPlan(doc), [doc]);
+  const beats = useMemo(() => layerBeats(doc), [doc]);
   const effects = useMemo(
     () => renderEffects(doc.effects, outputDuration(doc)),
     [doc],
@@ -1187,6 +1241,10 @@ function PreviewVideo({
       >
         <PrimaryTransform
           camera={activeCamera(doc)}
+          frame={
+            doc.layerMotion &&
+            layerFrame(doc.layerMotion, time, 0, primaryDuration(doc), beats)
+          }
           sourceMs={now}
           transform={doc.transform}
           transition={doc.transition}
@@ -1199,7 +1257,12 @@ function PreviewVideo({
         </PrimaryTransform>
         {extra !== null && (
           <AppendedPreview
-            volume={sourceGain(doc.audio, time, outputDuration(doc))}
+            beats={beats}
+            volume={
+              filtered(doc.audio?.source)
+                ? 0
+                : sourceGain(doc.audio, time, outputDuration(doc))
+            }
             doc={doc}
             time={time}
             playing={playing}
@@ -1210,8 +1273,8 @@ function PreviewVideo({
         )}
       </ColorVideo>
       <AudioPreview doc={doc} player={player} time={time} playing={playing} />
-      <Pips doc={doc} time={time} playing={playing} />
-      <Pictures doc={doc} time={time} />
+      <Pips doc={doc} time={time} playing={playing} beats={beats} />
+      <Pictures doc={doc} time={time} beats={beats} />
     </>
   );
 }

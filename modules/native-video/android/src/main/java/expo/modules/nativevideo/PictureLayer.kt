@@ -9,7 +9,7 @@ import android.net.Uri
 import org.json.JSONObject
 
 // Share the caption canvas. Keep only active images decoded, at most once per interval.
-internal class PictureLayer(json: JSONObject) {
+internal class PictureLayer(json: JSONObject, private val motion: LayerMotion? = null) {
   private val path = requireNotNull(Uri.parse(json.getString("uri")).path)
   private val start = json.getLong("start")
   private val end = json.getLong("end")
@@ -20,10 +20,14 @@ internal class PictureLayer(json: JSONObject) {
   private val crop = json.optJSONObject("frameCrop")?.let(::FrameCrop)
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
   private var bitmap: Bitmap? = null
+  private var frame: Keyframe? = null
 
   fun update(timeMs: Long): Boolean {
     val show = timeMs in start until end
-    if (show == (bitmap != null)) return false
+    val next = if (show) motion?.at(timeMs-start, end-start, start) else null
+    val changed = frame != next
+    frame = next
+    if (show == (bitmap != null)) return changed
     if (show) {
       bitmap = requireNotNull(BitmapFactory.decodeFile(path))
     } else {
@@ -38,8 +42,14 @@ internal class PictureLayer(json: JSONObject) {
     val w = width * canvas.width / 2
     val h = w * image.height / image.width
     canvas.save()
-    canvas.translate(x * canvas.width, y * canvas.height)
-    canvas.rotate(rotation)
+    val step = frame
+    val dy = (step?.y ?: .5f) - .5f
+    canvas.translate(x * canvas.width, (y + dy) * canvas.height)
+    canvas.rotate(rotation + (step?.rotation ?: 0f))
+    if (step != null) {
+      canvas.scale(step.scale, step.scale)
+      paint.alpha = (255 * step.opacity).toInt()
+    }
     crop?.clip(canvas, w, h)
     canvas.drawBitmap(image, null, RectF(-w, -h, w, h), paint)
     canvas.restore()

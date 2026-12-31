@@ -35,13 +35,13 @@ internal fun JSONObject.keyframe() = Keyframe(
   optDouble("opacity", 1.0).toFloat()
 )
 
-internal class VideoMotion(transform: JSONObject?) {
+internal class VideoMotion(transform: JSONObject?, val animation: LayerMotion? = null, private val offset: Long = 0) {
   val from = transform?.keyframe() ?: Keyframe()
   val to = transform?.optJSONObject("end")?.keyframe()
   val points = transform?.optJSONArray("points")?.let { array ->
     List(array.length()) { array.getJSONObject(it).run { getInt("at") to keyframe() } }
   }.orEmpty()
-  val hasOpacity = from.opacity != 1f || (to?.opacity ?: 1f) != 1f || points.any { it.second.opacity != 1f }
+  val hasOpacity = animation?.fades == true || from.opacity != 1f || (to?.opacity ?: 1f) != 1f || points.any { it.second.opacity != 1f }
   val crop = transform?.optDouble("crop", 0.0)?.toFloat() ?: 0f
   val frameCrop = transform?.optJSONObject("frameCrop")?.let(::FrameCrop)
 
@@ -50,8 +50,16 @@ internal class VideoMotion(transform: JSONObject?) {
     require(crop in 0f..0.4f)
   }
 
-  fun at(elapsedMs: Long, durationMs: Long) =
-    interpolatePoints(from, points, to, elapsedMs * 100f / durationMs)
+  fun at(elapsedMs: Long, durationMs: Long): Keyframe {
+    val base = interpolatePoints(from, points, to, elapsedMs * 100f / durationMs)
+    val frame = animation?.at(elapsedMs, durationMs, offset) ?: return base
+    return base.copy(
+      y = (base.y + frame.y - .5f).coerceIn(0f, 1f),
+      rotation = base.rotation + frame.rotation,
+      scale = base.scale * frame.scale,
+      opacity = base.opacity * frame.opacity
+    )
+  }
 }
 
 @UnstableApi

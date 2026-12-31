@@ -567,6 +567,7 @@ export async function importMoments(
   indices: number[],
   ops: {
     get: (moment: Moment, index: number) => Promise<Result>;
+    prepare?: (doc: ProjectDocument) => Promise<ProjectDocument>;
     remove: (uri: string) => void;
     stopped: () => boolean;
     save: (sql: string, params: (number | string)[]) => Promise<void>;
@@ -593,7 +594,8 @@ export async function importMoments(
         ops.stopped,
       );
       files.push(doc.uri);
-      const clip = captionedProject(doc, transcript, m, plan.analysis);
+      const prepared = ops.prepare ? await ops.prepare(doc) : doc;
+      const clip = captionedProject(prepared, transcript, m, plan.analysis);
       params.push(m.hook, JSON.stringify({ ...clip, outputMs: clip.end }), now);
     }
     if (ops.stopped()) throw new FlowError("cancelled");

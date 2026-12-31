@@ -126,8 +126,16 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
     setBufferAttribute("position", floatArrayOf(-1f,-1f,1f,-1f,-1f,1f,1f,1f),2)
     layers.forEachIndexed { i, layer ->
       val crop = layer.motion.frameCrop
-      setFloatsUniform("window$i", if (crop == null) floatArrayOf(-1f,-1f,1f,1f) else
-        floatArrayOf(crop.left-.5f,.5f-crop.bottom,crop.right-.5f,.5f-crop.top))
+      val window = if (crop == null) floatArrayOf(-1f,-1f,1f,1f) else
+        floatArrayOf(crop.left-.5f,.5f-crop.bottom,crop.right-.5f,.5f-crop.top)
+      if (layer.facecam != null) {
+        // A 4:3 camera occupies 27/64 of the 9:16 tile before manual zoom.
+        // Keep letterboxing transparent even after resetting the frame crop.
+        val half = (27f/128f) / (1f-2f*layer.motion.crop)
+        window[1] = maxOf(window[1], -half)
+        window[3] = minOf(window[3], half)
+      }
+      setFloatsUniform("window$i", window)
       val key = layer.style.cutout
       if (key != null && !key.person) {
         setFloatsUniform("key$i", key.rgb)

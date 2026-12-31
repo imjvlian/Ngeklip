@@ -10,6 +10,10 @@ import type { VideoPlayer } from "expo-video";
 import type { FrameCrop, ProjectDocument } from "../clip";
 import {
   canvasLayer,
+  canvasHandles,
+  handlePose,
+  type Handle,
+  whole,
   canvasPatch,
   gesturePose,
   type Point,
@@ -39,7 +43,7 @@ export function CanvasTools({
   children,
 }: Props) {
   const now = usePosition(player, !!target && extra === null);
-  const time = target ? extra ?? primaryToOutput(doc, now) : 0;
+  const time = target ? (extra ?? primaryToOutput(doc, now)) : 0;
   const layer = target && canvasLayer(doc, target, time);
   const id = target?.group + ":" + target?.index;
   const [cropMode, setCropMode] = useState("");
@@ -50,6 +54,7 @@ export function CanvasTools({
     pose: Pose;
     from: Point[];
     next?: Pose;
+    mode?: Handle;
     id: string;
   } | null>(null);
   const crop = !!layer && id === cropMode;
@@ -87,6 +92,11 @@ export function CanvasTools({
   }
   const w = (pose?.scale ?? 1) * width,
     h = w / aspect;
+  const rect = liveCrop ?? whole;
+  const handles =
+    pose && !crop && width && height
+      ? canvasHandles(pose, aspect, width, height, rect)
+      : [];
   return (
     <>
       {children(preview)}
@@ -120,12 +130,31 @@ export function CanvasTools({
                 ) : (
                   <View
                     style={[
-                      StyleSheet.absoluteFill,
+                      {
+                        position: "absolute",
+                        left: rect.left * w,
+                        top: rect.top * h,
+                        width: (rect.right - rect.left) * w,
+                        height: (rect.bottom - rect.top) * h,
+                      },
                       { borderWidth: 1, borderColor: "#ff76b5" },
                     ]}
                   />
                 )}
               </View>
+              {handles.map((p, i) => (
+                <View
+                  key={i}
+                  pointerEvents="none"
+                  style={[styles.handle, { left: p.x - 12, top: p.y - 12 }]}
+                >
+                  <Text
+                    style={{ fontSize: 16, fontWeight: "bold", color: "#fff" }}
+                  >
+                    {p.mode === "rotate" ? "↻" : i === 3 ? "↗" : "↘"}
+                  </Text>
+                </View>
+              ))}
               {!crop && (
                 <View
                   style={StyleSheet.absoluteFill}
@@ -133,7 +162,16 @@ export function CanvasTools({
                   onStartShouldSetResponder={() => true}
                   onResponderGrant={(e) => {
                     pause();
-                    start.current = { pose: layer.pose, from: points(e), id };
+                    const from = points(e);
+                    if (!from.length) return;
+                    const mode =
+                      from.length === 1
+                        ? handles.find(
+                            (p) =>
+                              Math.hypot(from[0].x - p.x, from[0].y - p.y) < 17,
+                          )?.mode
+                        : undefined;
+                    start.current = { pose: layer.pose, from, id, mode };
                   }}
                   onResponderMove={(e) => {
                     const s = start.current;
@@ -141,18 +179,22 @@ export function CanvasTools({
                     const to = points(e);
                     if (!to.length) return;
                     if (to.length !== s.from.length) {
+                      s.mode = undefined;
                       s.from = to;
                       s.pose = s.next ?? s.pose;
                       return;
                     }
-                    s.next = gesturePose(
-                      s.pose,
-                      s.from,
-                      to,
-                      width,
-                      height,
-                      image,
-                    );
+                    s.next = s.mode
+                      ? handlePose(
+                          s.pose,
+                          s.mode,
+                          s.from[0],
+                          to[0],
+                          width,
+                          height,
+                          image,
+                        )
+                      : gesturePose(s.pose, s.from, to, width, height, image);
                     setDrag({ id, pose: s.next });
                   }}
                   onResponderRelease={() => {
@@ -199,6 +241,17 @@ export function CanvasTools({
   );
 }
 const styles = StyleSheet.create({
+  handle: {
+    position: "absolute",
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#201529ed",
+    borderRadius: 12,
+    borderColor: "#ff76b5",
+    borderWidth: 1,
+  },
   actions: {
     position: "absolute",
     bottom: 6,

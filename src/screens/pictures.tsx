@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, useMemo } from "react";
+import { layerFrame, type LayerFrame } from "../layer-motion";
 import { Text, View } from "react-native";
 import { Image } from "expo-image";
 import { CropWindow } from "./crop-window";
@@ -8,7 +9,14 @@ import { moveItem, outputDuration } from "../video-layers";
 import { Adjust } from "./video-layers";
 import { Button, useAppearance } from "./ui";
 
-const PictureView = memo(function PictureView({ p }: { p: Picture }) {
+const PictureView = memo(function PictureView({
+  p,
+  frame,
+}: {
+  p: Picture;
+  frame?: LayerFrame;
+}) {
+  const source = useMemo(() => ({ uri: imageFile(p.uri).uri }), [p.uri]);
   return (
     <View
       pointerEvents="none"
@@ -17,13 +25,17 @@ const PictureView = memo(function PictureView({ p }: { p: Picture }) {
         width: `${p.width * 100}%`,
         aspectRatio: p.aspect,
         left: `${(p.x - p.width / 2) * 100}%`,
-        top: `${(p.y - (p.width * 9) / 32 / p.aspect) * 100}%`,
-        transform: [{ rotate: `${p.rotation}deg` }],
+        top: `${(p.y + (frame?.dy ?? 0) - (p.width * 9) / 32 / p.aspect) * 100}%`,
+        opacity: frame?.alpha ?? 1,
+        transform: [
+          { rotate: `${p.rotation + (frame?.rotation ?? 0)}deg` },
+          { scale: frame?.scale ?? 1 },
+        ],
       }}
     >
       <CropWindow crop={p.frameCrop}>
         <Image
-          source={{ uri: imageFile(p.uri).uri }}
+          source={source}
           contentFit="contain"
           cachePolicy="none"
           style={{ width: "100%", height: "100%" }}
@@ -34,17 +46,32 @@ const PictureView = memo(function PictureView({ p }: { p: Picture }) {
 });
 
 export function Pictures({
+  beats,
   doc,
   time,
 }: {
   doc: ProjectDocument;
   time: number;
+  beats: number[];
 }) {
   return (
     <>
       {doc.images?.map((p, i) =>
         time >= p.start && time < p.end ? (
-          <PictureView key={p.uri + i} p={p} />
+          <PictureView
+            key={p.uri + i}
+            p={p}
+            frame={
+              p.layerMotion &&
+              layerFrame(
+                p.layerMotion,
+                time,
+                p.start,
+                Math.min(outputDuration(doc), p.end),
+                beats,
+              )
+            }
+          />
         ) : null,
       )}
     </>

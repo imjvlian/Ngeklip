@@ -81,6 +81,7 @@ function sliceVideo(doc: ProjectDocument, start: number, end: number) {
       grade,
       camera,
       transition,
+      layerMotion: source.layerMotion,
       start: ranges[0].start,
       end: ranges[ranges.length - 1].end,
       segments: ranges.length > 1 ? ranges : undefined,

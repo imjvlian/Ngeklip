@@ -27,6 +27,9 @@ import {
 import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
 import { VoiceRecorder } from "./voice-recorder";
+import { canProcessSound, filtered, SoundPreview } from "./sound-preview";
+import { soundClock } from "../sound-clock";
+import { dry, soundPresets, type SoundPreset, type Sound } from "../audio";
 
 function TrackPlayer({
   audio,
@@ -88,28 +91,58 @@ export function AudioPreview({
   playing: boolean;
 }) {
   const duration = outputDuration(doc);
-  const volume = sourceGain(doc.audio, time, duration);
+  const gain = sourceGain(doc.audio, time, duration);
+  const source = filtered(doc.audio?.source) ? soundClock(doc, time) : null;
+  const volume = source ? 0 : gain;
   useEffect(() => {
     player.volume = volume;
   }, [player, volume]);
   const audio = doc.audio;
   if (!audio) return null;
   // Prepare shortly before each entry without holding decoders for distant clips.
-  return audioTracks(audio).map((track) =>
-    !track.muted &&
-    track.volume > 0 &&
-    track.start < duration &&
-    time >= track.start - 1000 &&
-    time < track.start + trackLength(track) ? (
-      <TrackPlayer
-        key={track.uri}
-        audio={audio}
-        track={track}
-        time={time}
-        duration={duration}
-        playing={playing}
-      />
-    ) : null,
+  return (
+    <>
+      {source && (
+        <SoundPreview
+          key={source.uri}
+          slot="video"
+          {...source}
+          gain={gain}
+          levels={audio.source}
+          playing={playing && time < duration}
+        />
+      )}
+      {audioTracks(audio).map((track) =>
+        !track.muted &&
+        track.volume > 0 &&
+        track.start < duration &&
+        time >= track.start - 1000 &&
+        time < track.start + trackLength(track) &&
+        time < duration ? (
+          filtered(track) ? (
+            <SoundPreview
+              key={track.uri}
+              slot={track.uri}
+              uri={track.uri}
+              rate={1}
+              gain={trackGain(audio, track, time, duration)}
+              position={(track.inPoint ?? 0) + Math.max(0, time - track.start)}
+              playing={playing && time >= track.start}
+              levels={track}
+            />
+          ) : (
+            <TrackPlayer
+              key={track.uri}
+              audio={audio}
+              track={track}
+              time={time}
+              duration={duration}
+              playing={playing}
+            />
+          )
+        ) : null,
+      )}
+    </>
   );
 }
 
@@ -122,6 +155,13 @@ function Mixer({
 }) {
   const { s } = useAppearance();
   const volume = Math.round(value.volume * 100);
+  const fx = value.sound ?? dry;
+  function setSound(patch: Partial<Sound>) {
+    const next = { ...fx, ...patch };
+    update({
+      sound: next.preset === "clean" && next.noise === "off" ? undefined : next,
+    });
+  }
   return (
     <>
       <View style={s.row}>
@@ -142,6 +182,53 @@ function Mixer({
           onPress={() => update({ volume: Math.min(100, volume + 10) / 100 })}
         />
       </View>
+      <Text style={s.label}>Efek audio</Text>
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        {(Object.keys(soundPresets) as SoundPreset[]).map((preset) => (
+          <Button
+            key={preset}
+            label={soundPresets[preset]}
+            active={preset === fx.preset}
+            onPress={() => setSound({ preset })}
+          />
+        ))}
+      </View>
+      {fx.preset !== "clean" && (
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          <Text style={s.hint}>Intensitas</Text>
+          {[0, 25, 50, 75, 100].map((pct) => (
+            <Button
+              key={pct}
+              label={pct + "%"}
+              active={fx.mix === pct / 100}
+              onPress={() => setSound({ mix: pct / 100 })}
+            />
+          ))}
+        </View>
+      )}
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <Text style={s.hint}>Redam bising</Text>
+        {(["off", "soft", "strong"] as const).map((noise, i) => (
+          <Button
+            key={noise}
+            label={["Mati", "Ringan", "Kuat"][i]}
+            active={noise === fx.noise}
+            onPress={() => setSound({ noise })}
+          />
+        ))}
+      </View>
+      {!canProcessSound ? (
+        <Text style={s.hint}>
+          Perbarui APK untuk mendengar dan mengekspor efek audio.
+        </Text>
+      ) : (
+        fx.noise !== "off" && (
+          <Text style={s.hint}>
+            Meredam dengung rendah dan bising saat jeda. Pilih Ringan bila suara
+            pelan ikut melemah.
+          </Text>
+        )
+      )}
       {(["fadeIn", "fadeOut"] as const).map((key) => (
         <View key={key} style={[s.row, { flexWrap: "wrap" }]}>
           <Text style={s.hint}>
@@ -235,6 +322,7 @@ export function AudioPanel({
       ...added,
       ...(previous && {
         kind: previous.kind,
+        sound: previous.sound,
         volume: previous.volume,
         muted: previous.muted,
         fadeIn: previous.fadeIn,

@@ -16,6 +16,81 @@ export type Target = {
   index: number;
 };
 export type Point = { x: number; y: number };
+export type Handle = "scale" | "rotate";
+export function handlePose(
+  pose: Pose,
+  mode: Handle,
+  from: Point,
+  to: Point,
+  width: number,
+  height: number,
+  image: boolean,
+): Pose {
+  const cx = pose.x * width,
+    cy = pose.y * height;
+  const dx = from.x - cx,
+    dy = from.y - cy;
+  const sx = to.x - cx,
+    sy = to.y - cy;
+  const radius = Math.hypot(dx, dy);
+  if (radius < 4) return pose;
+  if (mode === "scale")
+    return {
+      ...pose,
+      scale: clamp(
+        (pose.scale * Math.hypot(sx, sy)) / radius,
+        image ? 0.05 : 0.1,
+        image ? 1 : 4,
+      ),
+    };
+  if (Math.hypot(sx, sy) < 4) return pose;
+  return {
+    ...pose,
+    rotation: wrapAngle(
+      pose.rotation +
+        (180 / Math.PI) * (Math.atan2(sy, sx) - Math.atan2(dy, dx)),
+    ),
+  };
+}
+
+// Project the visible crop into canvas coordinates. Keep handles reachable
+// when a scaled layer extends beyond the viewport.
+export function canvasHandles(
+  pose: Pose,
+  aspect: number,
+  width: number,
+  height: number,
+  crop: FrameCrop = whole,
+) {
+  const angle = (pose.rotation * Math.PI) / 180;
+  const w = width * pose.scale;
+  function project(x: number, y: number, mode: Handle) {
+    const dx = (x - 0.5) * w,
+      dy = ((y - 0.5) * w) / aspect;
+    return {
+      mode,
+      x: clamp(
+        pose.x * width + dx * Math.cos(angle) - dy * Math.sin(angle),
+        14,
+        width - 14,
+      ),
+      y: clamp(
+        pose.y * height + dx * Math.sin(angle) + dy * Math.cos(angle),
+        14,
+        height - 14,
+      ),
+    };
+  }
+  return [
+    project(crop.right, crop.bottom, "scale"),
+    project(crop.right, crop.top, "rotate"),
+    project(crop.left, crop.top, "scale"),
+    project(crop.left, crop.bottom, "scale"),
+  ].filter(
+    (p, i, arr) =>
+      !arr.slice(0, i).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 34),
+  );
+}
 export const whole: FrameCrop = { left: 0, right: 1, top: 0, bottom: 1 };
 const clamp = (v: number, min = 0, max = 1) => Math.max(min, Math.min(max, v));
 export function adjustCrop(
@@ -152,7 +227,10 @@ export function canvasPatch(
     x: clamp(p.x + (pose.x - base.x)),
     y: clamp(p.y + (pose.y - base.y)),
     scale: clamp(p.scale * (pose.scale / base.scale), 0.1, 4),
-    rotation: clamp(p.rotation + (pose.rotation - base.rotation), -180, 180),
+    rotation:
+      pose.rotation === base.rotation
+        ? p.rotation
+        : wrapAngle(p.rotation + (pose.rotation - base.rotation)),
   });
   const transform: Transform = isolate
     ? { ...pose, crop: original.crop, frameCrop: crop }

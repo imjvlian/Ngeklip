@@ -1,6 +1,27 @@
 import { z } from "zod";
 
+export const soundPresets = {
+  clean: "Asli",
+  clarity: "Jernih",
+  bass: "Bas",
+  phone: "Telepon",
+  echo: "Gema",
+  room: "Ruang",
+} as const;
+export type SoundPreset = keyof typeof soundPresets;
+const soundSchema = z.object({
+  preset: z.enum(Object.keys(soundPresets) as SoundPreset[]),
+  mix: z.number().min(0).max(1),
+  noise: z.enum(["off", "soft", "strong"]),
+});
+export type Sound = z.infer<typeof soundSchema>;
+export const dry: Sound = { preset: "clean", mix: 0.75, noise: "off" };
+export function processesSound(levels?: Levels) {
+  const fx = levels?.sound;
+  return !!fx && (fx.noise !== "off" || (fx.preset !== "clean" && fx.mix > 0));
+}
 const levelSchema = z.object({
+  sound: soundSchema.optional(),
   volume: z.number().min(0).max(1),
   muted: z.boolean(),
   fadeIn: z.int().min(0).max(30000),
