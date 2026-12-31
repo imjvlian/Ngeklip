@@ -41,6 +41,13 @@ const effectSchema = z
   .refine((e) => e.start < e.end);
 export type VideoEffect = z.infer<typeof effectSchema>;
 
+export function pasteAttributes(
+  target: VideoEffect,
+  source: VideoEffect,
+): VideoEffect {
+  return { ...target, kind: source.kind, intensity: source.intensity };
+}
+
 export function validStack(list: readonly VideoEffect[]) {
   if (list.length > 32) return false;
   // Overlap can only increase at a start. End times are exclusive.

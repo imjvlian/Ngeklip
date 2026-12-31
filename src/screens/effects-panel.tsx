@@ -1,16 +1,18 @@
-import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { useState, useEffect } from "react";
+import { Alert, Image, Pressable, Text, View } from "react-native";
+import { usePreferences } from "../preferences-store";
 import { clock, type ProjectDocument } from "../clip";
 import {
   addEffect,
   categories,
   effectNames,
+  pasteAttributes,
   validStack,
   type EffectKind,
   type VideoEffect,
 } from "../effects";
 import { moveItem, outputDuration } from "../video-layers";
-import { canPreviewEffects } from "./color-video";
+import { ColorVideo, canPreviewEffects } from "./color-video";
 import { Tool } from "./editor-tools";
 import { Button, useAppearance } from "./ui";
 import { Adjust } from "./video-layers";
@@ -26,7 +28,7 @@ type Props = {
   pause: () => void;
 };
 
-const tabs = ["Intensitas", "Waktu", "Urutan"] as const;
+const tabs = ["Intensitas", "Waktu", "Urutan", "Salin"] as const;
 type Tab = (typeof tabs)[number] | "Tambah";
 
 // Keep the category and preset grids readable within the editor's narrow card.
@@ -77,6 +79,40 @@ function Choice({
   );
 }
 
+// Play one user-requested sample on the bundled poster, without a second video decoder.
+function EffectSample({ kind }: { kind: EffectKind }) {
+  const [effects] = useState(() => addEffect([], kind, 0, 2000)!);
+  const [ms, tick] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const elapsed = Date.now() - start;
+      tick(Math.min(effects[0].end - 1, elapsed));
+      if (elapsed >= effects[0].end) clearInterval(timer);
+    }, 50);
+    return () => clearInterval(timer);
+  }, [effects]);
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        height: 120,
+        aspectRatio: 9 / 16,
+        alignSelf: "center",
+        overflow: "hidden",
+        borderRadius: 8,
+      }}
+    >
+      <ColorVideo effects={effects} time={ms}>
+        <Image
+          source={require("../../assets/senja.jpg")}
+          style={{ width: "100%", height: "100%" }}
+        />
+      </ColorVideo>
+    </View>
+  );
+}
+
 export function EffectsPanel({
   doc,
   change,
@@ -90,6 +126,13 @@ export function EffectsPanel({
   const { s } = useAppearance();
   const [tab, setTab] = useState<Tab>("Intensitas");
   const [category, browse] = useState(0);
+  const [sample, preview] = useState<{ kind: EffectKind; run: number }>();
+  const [copied, copy] = useState<VideoEffect>();
+  const favorites = usePreferences((s) => s.values.favoriteEffects);
+  const save = usePreferences((s) => s.save);
+  const groups = [...categories, { name: "★ Favorit", kinds: favorites }];
+  const chosen = sample?.kind;
+  const starred = !!chosen && favorites.includes(chosen);
   const list = doc.effects ?? [];
   const i = Math.max(0, Math.min(list.length - 1, index));
   const item = list[i];
@@ -113,6 +156,7 @@ export function EffectsPanel({
     pause();
     change({ effects });
     select(n);
+    preview(undefined);
     setTab("Intensitas");
     seek(effects[n].start);
   }
@@ -175,30 +219,81 @@ export function EffectsPanel({
           )}
         </View>
         <View style={row}>
-          {categories.map((c, n) => (
+          {groups.map((c, n) => (
             <Choice
               key={c.name}
               title={c.name}
               active={n === category}
-              onPress={() => browse(n)}
+              onPress={() => {
+                browse(n);
+                preview(undefined);
+              }}
             />
           ))}
         </View>
-        {categories[category].kinds.some(flashing) && lightWarning}
+        {groups[category].kinds.some(flashing) && lightWarning}
+        {!groups[category].kinds.length && (
+          <Text style={s.hint}>
+            Pilih preset lalu ketuk bintang untuk menyimpannya di sini.
+          </Text>
+        )}
         <View style={row}>
-          {categories[category].kinds.map((kind) => (
+          {groups[category].kinds.map((kind) => (
             <Choice
               key={kind}
-              title={effectNames[kind]}
-              disabled={!duration || list.length >= 32}
-              onPress={() => insert(kind)}
+              title={(favorites.includes(kind) ? "★ " : "") + effectNames[kind]}
+              active={chosen === kind}
+              onPress={() => {
+                pause();
+                preview({ kind, run: (sample?.run ?? 0) + 1 });
+              }}
             />
           ))}
         </View>
+        {sample && chosen && (
+          <View style={s.row}>
+            {canPreviewEffects && (
+              <EffectSample key={sample.run} kind={chosen} />
+            )}
+            <View style={{ flex: 1, gap: 4 }}>
+              <View style={s.row}>
+                <Text style={[s.label, { flex: 1 }]}>
+                  {effectNames[chosen]}
+                </Text>
+                <Tool
+                  name={starred ? "star" : "star-outline"}
+                  active={starred}
+                  label={starred ? "Hapus dari favorit" : "Simpan ke favorit"}
+                  onPress={() => {
+                    const ok = save({
+                      favoriteEffects: starred
+                        ? favorites.filter((k) => k !== chosen)
+                        : [chosen, ...favorites],
+                    });
+                    if (ok && starred && category === categories.length)
+                      preview(undefined);
+                  }}
+                />
+                {canPreviewEffects && (
+                  <Tool
+                    name="refresh"
+                    label="Ulang contoh"
+                    onPress={() => preview({ ...sample, run: sample.run + 1 })}
+                  />
+                )}
+              </View>
+              <Button
+                label="Terapkan"
+                disabled={!duration || list.length >= 32}
+                onPress={() => insert(chosen)}
+              />
+            </View>
+          </View>
+        )}
         <Text style={s.hint}>
           {list.length >= 32
             ? "Batas 32 efek tercapai. Hapus satu efek untuk menambah lagi."
-            : "Ketuk efek untuk menambahkannya di posisi putar. Efek berlaku pada video utama dan klip tambahan."}
+            : "Pilih preset, lalu terapkan di posisi putar. Efek berlaku pada video utama dan klip tambahan."}
         </Text>
         {warning}
       </>
@@ -332,6 +427,28 @@ export function EffectsPanel({
                   onPress={() => update({ start: 0, end: duration }, at)}
                 />
               </View>
+            </>
+          )}
+          {tab === "Salin" && (
+            <>
+              <View style={row}>
+                <Choice title="Salin atribut" onPress={() => copy(item)} />
+                <Choice
+                  title="Tempel di sini"
+                  disabled={!copied}
+                  onPress={() =>
+                    copied && update(pasteAttributes(item, copied), item.start)
+                  }
+                />
+              </View>
+              <Text style={s.hint}>
+                {copied
+                  ? effectNames[copied.kind] +
+                    " · " +
+                    Math.round(copied.intensity * 100) +
+                    "% disalin. Pilih blok tujuan dengan panah lalu tempel."
+                  : "Salin preset dan intensitas tanpa mengubah waktu atau urutan efek tujuan."}
+              </Text>
             </>
           )}
           {tab === "Urutan" && (

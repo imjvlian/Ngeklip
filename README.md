@@ -286,7 +286,9 @@ Ketuk blok subtitle untuk mengoreksi kalimat. Geser bagian tengah untuk mengatur
 
 ### Efek video
 
-Buka **Visual → Efek**, arahkan posisi putar, lalu pilih preset. Geser blok pada trek efek untuk memindahkannya atau tarik tepinya untuk mengubah durasi. Panel efek juga mengatur intensitas dan urutan penerapan. Efek pertama dalam daftar diproses lebih dulu.
+Buka **Visual → Efek**, arahkan posisi putar, lalu pilih preset untuk melihat contoh pada poster Senja di perangkat yang mendukung pratinjau. Ketuk bintang untuk menyimpan favorit di perangkat atau **Terapkan** untuk menambahkan blok. Geser blok pada trek efek untuk memindahkannya atau tarik tepinya untuk mengubah durasi. Panel efek juga mengatur intensitas dan urutan penerapan. Efek pertama dalam daftar diproses lebih dulu.
+
+Di **Salin**, pilih **Salin atribut**, pindah ke blok lain dengan panah dan ketuk **Tempel di sini**. Preset dan intensitas diganti dalam satu langkah. Waktu dan urutan blok tujuan tetap.
 
 | Kategori | Preset |
 | --- | --- |

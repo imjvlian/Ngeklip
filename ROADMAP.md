@@ -443,7 +443,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] 23C · Implementasi 17 preset efek video, intensitas, urutan, trek waktu, pratinjau Android 13+ dan ekspor MP4. Tes logika proyek dan timeline lulus.
 - [ ] Verifikasi 23C pada build gabungan setelah 23D. Bandingkan pratinjau dan MP4 untuk efek bertumpuk, batas waktu, dan sambungan klip.
 - [ ] 23D · Animasi masuk, keluar dan berulang untuk lapisan.
-- [ ] 23E · Katalog pratinjau efek, favorit, urutan dan penyalinan atribut.
+- [x] 23E · Katalog contoh pada poster Senja, favorit lokal, urutan dan salin preset serta intensitas antarblok tanpa mengubah waktunya.
 - [ ] 23F · Efek audio, pengurangan bising dan animasi mengikuti ketukan.
 
 ### 23G · Atur setiap lapisan visual langsung di kanvas

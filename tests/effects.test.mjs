@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { pasteAttributes } from "../src/effects.ts";
+import { readPreferences } from "../src/preferences.ts";
 import {
   addEffect,
   categories,
@@ -12,6 +14,26 @@ import { initialHistory, editorHistory } from "../src/history.ts";
 import { speechPlan } from "../src/transcript.ts";
 
 const block = { kind: "grain", start: 0, end: 1000, intensity: 0.5 };
+test("Copy preset and intensity while preserving the target interval", () => {
+  const source = { ...block, kind: "shake", intensity: 0.8 };
+  const target = { ...block, start: 500, end: 3000 };
+  assert.deepEqual(pasteAttributes(target, source), {
+    ...target,
+    kind: "shake",
+    intensity: 0.8,
+  });
+  assert.equal(target.kind, "grain");
+});
+test("Favorite presets persist in order, unknown IDs do not erase profile settings", () => {
+  const read = (favoriteEffects) =>
+    readPreferences(JSON.stringify({ favoriteEffects, displayName: "Nara" }));
+  assert.deepEqual(read(["bars", "blur", "bars"]).favoriteEffects, [
+    "bars",
+    "blur",
+  ]);
+  assert.deepEqual(read(["unknown"]).favoriteEffects, []);
+  assert.equal(read(["unknown"]).displayName, "Nara");
+});
 test("Every preset is available once and survives validation", () => {
   const kinds = categories.flatMap((c) => c.kinds);
   assert.equal(kinds.length, 17);

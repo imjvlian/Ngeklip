@@ -1,6 +1,11 @@
 import { z } from "zod";
+import { effectNames, type EffectKind } from "./effects.ts";
 
 export const preferences = z.strictObject({
+  favoriteEffects: z
+    .array(z.enum(Object.keys(effectNames) as EffectKind[]))
+    .transform((items) => Array.from(new Set(items)))
+    .catch([]),
   bio: z.string().trim().max(140).catch(""),
   displayName: z.string().trim().min(1).max(40).catch("Pengguna lokal"),
   preview: z.enum(["Hemat", "Seimbang", "Lancar"]).catch("Seimbang"),
