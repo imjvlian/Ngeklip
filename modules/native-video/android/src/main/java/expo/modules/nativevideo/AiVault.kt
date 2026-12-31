@@ -64,6 +64,17 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
     } catch (_: Exception) { "locked" }
   }
 
+  fun prepareTransfer(account: String, code: ByteArray): String = synchronized(lock) {
+    val token = decrypt()
+    try { KeyTransfer.seal(token,account,provider,code) } finally { token.fill(0) }
+  }
+
+  fun receiveTransfer(account: String, code: ByteArray, data: String) = synchronized(lock) {
+    check(status()=="empty")
+    val token = KeyTransfer.open(data,account,provider,code)
+    try { save(token) } finally { token.fill(0) }
+  }
+
   fun remove() = synchronized(lock) {
     val ks = store
     if (ks.containsAlias(alias)) ks.deleteEntry(alias)

@@ -26,7 +26,7 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Lulus pemeriksaan tipe, [tes otomatis](tests/clip.test.mjs), bundel Android dan build APK debug ARM64.
 - [ ] Pasang build pengembangan pada perangkat uji dan verifikasi panggilan Kotlin serta migrasi setelah pembaruan.
 - [ ] Lengkapi skema §8, migrasi proyek lama, repositori data, dan pengelolaan state editor dengan Zustand.
-- [ ] Siapkan lingkungan Supabase dan pisahkan kredensial dari repo.
+- [x] Siapkan lingkungan Supabase dan pisahkan kredensial dari repo.
 - [ ] Jalankan pemeriksaan tipe, tes dan build Android di CI.
 
 ### Beranda
@@ -491,6 +491,8 @@ Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree
 
 - [x] 25A · Fondasi katalog JSON berversi, pencarian, favorit, pratinjau sesuai permintaan, salinan offline dan verifikasi ukuran serta SHA-256.
 - [x] 25B · Siapkan 192 kandidat SFX lokal, halaman kurasi dan pembuat paket rilis dengan pemeriksaan data hak penggunaan. Delapan efek bawaan tetap tersedia.
+- [x] Akun uji · Supabase Auth email dan kata sandi, sesi SecureStore, transfer manual terenkripsi antar-HP, RLS, kedaluwarsa 10 menit dan pembatalan. Uji dua sesi dengan data sintetis.
+- [ ] Akun uji · Verifikasi pendaftaran lewat email dan transfer kunci dummy pada dua HP Android. Periksa kode salah, buka ulang dan hapus salinan lokal.
 - [ ] 25C · Kurasi audio dan hak distribusi. Pilih paket beta pertama berisi 24 SFX dan 6 musik. Target bertahap 200 SFX termasuk efek bawaan dan 30 musik latar. Hitung hanya aset yang lolos.
 - [ ] 25D · Hubungkan URL HTTPS penyimpanan publik, terbitkan paket yang disetujui dan uji pembaruan serta penarikan aset. Simpan bukti lisensi internal terpisah.
 - [ ] 25E · Uji editor 23–25 di HP kelas menengah, termasuk Auto Reframe, facecam, GIF, audio offline, proyek lama dan ekspor. Perbaiki masalah yang menghambat beta.

@@ -21,11 +21,74 @@ class AiCredentialsModule : Module() {
   private val speech = java.util.concurrent.atomic.AtomicReference<SpeechJob?>()
   private var dialog: AlertDialog? = null
   private val worker = Executors.newSingleThreadExecutor()
+  private var pendingCode: ByteArray? = null
+  private fun forgetCode() { pendingCode?.fill(0); pendingCode = null }
 
   private val modelJob = java.util.concurrent.atomic.AtomicReference<java.util.concurrent.atomic.AtomicBoolean?>()
 
   override fun definition() = ModuleDefinition {
     Name("AiCredentials")
+    AsyncFunction("sealTransfer") { id: String, account: String, promise: Promise ->
+      forgetCode()
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      val code = KeyTransfer.newCode()
+      pendingCode = code.copyOf()
+      worker.execute {
+        val payload = runCatching {
+          AiVault(context,requireNotNull(AiProvider.find(id))).prepareTransfer(account,code)
+        }.getOrNull()
+        code.fill(0)
+        promise.resolve(payload)
+      }
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("clearTransferCode") { forgetCode() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("displayTransfer") { dark: Boolean, promise: Promise ->
+      val code = pendingCode
+      val activity = appContext.currentActivity
+      if (code == null || activity == null || activity.isFinishing || dialog != null) {
+        forgetCode()
+        promise.resolve(false)
+      } else {
+        val text = KeyTransfer.hex(code).uppercase().chunked(4).joinToString(" ")
+        forgetCode()
+        val prompt = AlertDialog.Builder(activity, if(dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert)
+          .setTitle("Kode transfer pribadi")
+          .setMessage("$text\n\nPada HP kedua, masuk ke akun yang sama dan pilih Terima untuk penyedia yang sama. Berlaku 10 menit sejak dikirim. Jangan bagikan kode ini.")
+          .setPositiveButton("Tutup",null).create()
+        dialog=prompt
+        prompt.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val hide = Runnable { if (prompt.isShowing) prompt.dismiss() }
+        val view = prompt.window?.decorView
+        prompt.setOnDismissListener {
+          view?.removeCallbacks(hide)
+          prompt.setMessage("")
+          dialog=null
+          promise.resolve(true)
+        }
+        prompt.show()
+        prompt.findViewById<android.widget.TextView>(android.R.id.message)?.typeface=android.graphics.Typeface.MONOSPACE
+        view?.postDelayed(hide,600000L)
+      }
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("enterTransfer") { id: String, dark: Boolean, promise: Promise ->
+      forgetCode()
+      showPrompt(AiProvider.find(id),dark,promise,true)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("receiveTransfer") { id: String, account: String, data: String, promise: Promise ->
+      val code=pendingCode
+      pendingCode=null
+      val context=appContext.reactContext?.applicationContext
+      if (code==null || context==null) {
+        code?.fill(0)
+        promise.resolve(false)
+      } else worker.execute {
+        val ok=try {
+          AiVault(context,requireNotNull(AiProvider.find(id))).receiveTransfer(account,code,data)
+          true
+        } catch(_:Exception) { false } finally { code.fill(0) }
+        promise.resolve(ok)
+      }
+    }.runOnQueue(Queues.MAIN)
     Constant("workspaceCatalog") { true }
     Function("modelProgress") { LocalSpeech.progress }
     Function("stopModel") { modelJob.get()?.set(true) }
@@ -132,15 +195,16 @@ class AiCredentialsModule : Module() {
     AsyncFunction("prompt") { id: String, dark: Boolean, promise: Promise ->
       showPrompt(AiProvider.find(id), dark, promise)
     }.runOnQueue(Queues.MAIN)
-    OnActivityEntersBackground { dialog?.dismiss() }
+    OnActivityEntersBackground { forgetCode(); dialog?.dismiss() }
     OnDestroy {
+      forgetCode()
       dialog?.dismiss()
       speech.get()?.cancel()
       worker.shutdown()
     }
   }
 
-  private fun showPrompt(provider: AiProvider?, dark: Boolean, promise: Promise) {
+  private fun showPrompt(provider: AiProvider?, dark: Boolean, promise: Promise, receiving: Boolean = false) {
     val activity = appContext.currentActivity
     if (provider == null || activity == null || activity.isFinishing || dialog != null) {
       promise.resolve("failed")
@@ -149,7 +213,7 @@ class AiCredentialsModule : Module() {
     val builder = AlertDialog.Builder(activity, if (dark) android.R.style.Theme_Material_Dialog_Alert
       else android.R.style.Theme_Material_Light_Dialog_Alert)
     val input = EditText(builder.context).apply {
-      hint = "API key"
+      hint = if(receiving) "Kode transfer" else "API key"
       setSingleLine(true)
       inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or
         InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -164,13 +228,14 @@ class AiCredentialsModule : Module() {
     val margin = (24 * activity.resources.displayMetrics.density).toInt()
     var submitted = false
     val prompt = builder.setTitle(provider.label)
-      .setMessage(if (provider.id.startsWith("custom:"))
+      .setMessage(if(receiving) "Masukkan 32 karakter kode dari HP asal. Kunci akan disimpan lokal untuk ${provider.checkUrl} dan tetap tersedia setelah keluar akun. Hanya lanjutkan pada HP pribadi."
+        else if (provider.id.startsWith("custom:"))
         "Tujuan uji koneksi\n" + provider.checkUrl +
           "\n\nGunakan hanya kunci khusus layanan ini. Periksa alamat sebelum menyimpan."
         else "Masukkan kunci pribadi untuk " + provider.label +
         ". Kunci disimpan terenkripsi di perangkat ini. Uji koneksi dilakukan terpisah.")
       .setNegativeButton("Batal", null)
-      .setPositiveButton("Simpan", null)
+      .setPositiveButton(if(receiving)"Terima" else "Simpan", null)
       .create()
     prompt.setView(input, margin, 0, margin, 0)
     dialog = prompt
@@ -182,7 +247,18 @@ class AiCredentialsModule : Module() {
     }
     prompt.show()
     prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-      if (!validToken(input.text)) {
+      if (receiving && !submitted) {
+        val code = runCatching { KeyTransfer.readCode(input.text) }.getOrNull()
+        if(code==null) {
+          input.error="Masukkan 32 karakter kode transfer."
+          return@setOnClickListener
+        }
+        submitted=true
+        input.text.clear()
+        prompt.dismiss()
+        pendingCode=code
+        promise.resolve("ready")
+      } else if (!validToken(input.text)) {
         input.error = "Gunakan 8–1024 karakter tanpa spasi."
       } else if (!submitted) {
         submitted = true

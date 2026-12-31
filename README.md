@@ -44,9 +44,20 @@ Ketuk avatar di Beranda atau kartu profil di Pengaturan. Edit nama dan bio lokal
 
 Level kreator dihitung dari jumlah proyek tersimpan. Pemula mulai dari 0, Perintis 3, Kreator 10, Editor 25, dan Maestro 50. Duplikat ikut dihitung. Menghapus proyek dapat menurunkan level. Level ini tidak menentukan hak akses Supporter.
 
+### Akun dan transfer kunci antar-HP
+
+1. Buka **Profil → Buat akun**, konfirmasi email lalu masuk di kedua HP pribadi. Jika halaman tujuan setelah konfirmasi tidak terbuka, kembali ke aplikasi dan coba masuk.
+2. Di HP asal, buka **Pengaturan → Penyedia AI**, buka penyedia dengan kunci tersimpan dan ketuk **Kirim ke HP lain**. Biarkan dialog kode terbuka. Untuk tes pertama gunakan kunci dummy minimal 8 karakter tanpa spasi.
+3. Di HP tujuan, pilih penyedia yang sama tanpa kunci tersimpan. Untuk penyedia kustom, masukkan Base URL yang sama. Ketuk **Terima dari HP lain** lalu masukkan kode 32 karakter. Jangan bagikan kode ini. Tidak ada uji koneksi otomatis.
+4. Untuk membatalkan transfer aktif, buka **Profil → Batalkan transfer**. Transfer baru menggantikan yang lama. Keluar akun, mengganti kunci atau menghapusnya di satu HP tidak mencabut salinan di HP lain. Hapus kunci lokal secara terpisah sebelum berganti pengguna.
+
+Android membuat kode acak 128 bit per transfer dan mengenkripsi kunci dengan AES-GCM yang terikat ke akun dan penyedia. Supabase menyimpan paket terenkripsi hingga dihapus setelah penerimaan atau dibatalkan. RLS membatasi pembacaan ke pemilik selama 10 menit. Tugas terjadwal membersihkan paket kedaluwarsa setiap menit. Kode tetap di dialog Android dan sesi akun disimpan melalui SecureStore. Profil, media, proyek dan pengaturan model tetap lokal.
+
+Untuk build sendiri, salin `.env.example` ke `.env.local`, isi URL proyek HTTPS dan publishable key Supabase. Jangan masukkan kredensial admin ke variabel publik. Terapkan migrasi di `supabase/migrations` pada proyek yang dituju dan jalankan uji transaksi di `supabase/tests/key_transfers.sql`. Tanpa konfigurasi, editor tetap bisa dipakai secara lokal.
+
 ## Pengaturan
 
-- Ubah nama profil lokal dan tema tanpa akun. Koneksi akun dan pembelian belum aktif.
+- Ubah nama profil lokal dan tema tanpa akun. Pembelian belum aktif.
 
 ### Penyedia AI di Android
 
@@ -363,12 +374,12 @@ Karaoke dan Sorot kata memakai waktu per kata saat teks cocok dengan transkrip. 
 
 | Bagian | Sudah dibuat | Pekerjaan berikutnya |
 | --- | --- | --- |
-| Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap, CI, Supabase dan penyimpanan kredensial |
+| Fondasi | Router, SQLite dan migrasi awal, modul Kotlin | Skema lengkap dan CI |
 | Sumber media | Demo, impor galeri, pemeriksaan MP4 dan preview | Uji galeri di HP, HLS non-DRM, metadata lengkap, segmen sesuai timestamp dan cache |
 | Render | Media3, H.264/AAC, layanan latar depan, pembatalan, ekspor ulang dan MediaStore | Pengujian lintas perangkat, fallback FFmpeg, antrean serial dan pemulihan dari titik terakhir |
 | Editor | Teks bertiming, gestur, split, zoom, simpan otomatis, undo/redo, timeline multisumber, teks lintas klip, multiklip, PiP dengan masker, blend mode, chroma key dan pemisahan orang, gambar, audio multitrack, rekam narasi, ducking, Beat Sync, transisi pudar, kurva kecepatan, keyframe multipoin, pelacakan titik, stabilisasi translasi, filter dan koreksi warna | Uji enam trek bersamaan dan sinkronisasi video panjang |
 | AI | Kunci pribadi, pilihan model, simulasi biaya, transkripsi bertiming video lokal, navigasi teks, Auto Caption hingga ekspor dan pembuatan proyek dari momen pilihan | Verifikasi penyedia dengan kunci aktif |
-| Komunitas | Katalog dan interaksi demo lokal | Autentikasi, publikasi, sinkronisasi dan moderasi melalui Supabase |
+| Komunitas | Katalog dan interaksi demo lokal | Publikasi, sinkronisasi dan moderasi melalui Supabase |
 | Monetisasi dan rilis | [Rencana Clipper dan Nova](docs/MONETISASI.md) serta [riset pustaka kreator](docs/PUSTAKA-KREATOR.md) | Iklan pascaekspor, keanggotaan, pembelian supporter, pengujian dan rilis |
 | YouTube VOD | Metadata oEmbed, pilihan rentang, MP4 lokal dan impor momen AI dengan yt-dlp di debug dan rilis | Uji alur lengkap dengan penyedia AI nyata |
 

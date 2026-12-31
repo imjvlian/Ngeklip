@@ -23,6 +23,7 @@
       "expo-router",
       "expo-system-ui",
       "expo-sqlite",
+      "expo-secure-store",
       "expo-video",
       [
         "expo-image-picker",

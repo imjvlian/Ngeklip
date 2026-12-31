@@ -1,3 +1,4 @@
+import { AccountPanel } from "../screens/account-panel";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
@@ -296,7 +297,7 @@ export default function Profile() {
           >
             {displayName}
           </Text>
-          <Text style={s.hint}>Profil lokal · Gratis</Text>
+          <Text style={s.hint}>Profil perangkat · Gratis</Text>
           {!!bio && (
             <Text
               style={[
@@ -330,6 +331,7 @@ export default function Profile() {
             ))}
           </View>
         </View>
+        <AccountPanel />
         <Button
           icon="layers-outline"
           label="Template Saya"
@@ -368,20 +370,7 @@ export default function Profile() {
             </View>
           ))}
         </View>
-        <Text style={s.label}>Akses akun</Text>
         <View style={s.card}>
-          <View style={s.row}>
-            <Ionicons
-              name="phone-portrait-outline"
-              color={colors.accent}
-              size={21}
-            />
-            <Text style={s.label}>Mode lokal · Belum masuk</Text>
-          </View>
-          <Text style={s.hint}>
-            Proyek dan profil belum disinkronkan ke akun online. Menghapus data
-            aplikasi dapat menghilangkan proyek lokal.
-          </Text>
           <View style={s.row}>
             <Ionicons name="diamond-outline" size={21} color={colors.accent} />
             <Text style={s.label}>Supporter</Text>

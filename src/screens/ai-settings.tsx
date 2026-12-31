@@ -1,3 +1,6 @@
+import { account, useAccount, transferPort } from "../account";
+import { transfer, type TransferNative } from "../key-transfer";
+import { router } from "expo-router";
 import { limitMessage, type LimitInfo } from "../ai-limit";
 import { ModelSettings } from "./model-settings";
 import {
@@ -78,17 +81,26 @@ const messages = {
   failed: "Koneksi belum dapat diverifikasi.",
 };
 type Result = keyof typeof messages;
-const native = requireOptionalNativeModule<{
-  workspaceCatalog?: boolean;
-  models?: (id: string, task: Task) => Promise<LimitInfo & { models: Model[] }>;
-  customStatus?: (id: string) => Promise<Status | "invalid">;
-  statuses: () => Promise<Record<Id, Status>>;
-  prompt: (id: Id, dark: boolean) => Promise<"saved" | "cancelled" | "failed">;
-  check: (id: Id) => Promise<Result>;
-  remove: (id: Id) => Promise<void>;
-}>("AiCredentials");
+const native = requireOptionalNativeModule<
+  TransferNative & {
+    workspaceCatalog?: boolean;
+    models?: (
+      id: string,
+      task: Task,
+    ) => Promise<LimitInfo & { models: Model[] }>;
+    customStatus?: (id: string) => Promise<Status | "invalid">;
+    statuses: () => Promise<Record<Id, Status>>;
+    prompt: (
+      id: Id,
+      dark: boolean,
+    ) => Promise<"saved" | "cancelled" | "failed">;
+    check: (id: Id) => Promise<Result>;
+    remove: (id: Id) => Promise<void>;
+  }
+>("AiCredentials");
 
 export function AiSettings() {
+  const user = useAccount((state) => state.user);
   const { s, scheme, colors } = useAppearance();
   const [choices, setChoices] = useState<ModelPreferences>({});
   const [custom, setCustom] = useState<CustomProvider[]>([]);
@@ -277,8 +289,9 @@ export function AiSettings() {
   return (
     <>
       <Text style={s.hint}>
-        Opsional. Kunci pribadi disimpan terenkripsi di perangkat ini dan tidak
-        dikirim ke server Ngeklip. Editor tetap berfungsi tanpa AI.
+        Kunci disimpan terenkripsi di HP. Hanya saat kamu memilih Kirim, salinan
+        terenkripsi disimpan sementara di server. Editor tetap berfungsi tanpa
+        AI.
       </Text>
       {service.models ? (
         <ModelSettings
@@ -400,6 +413,58 @@ export function AiSettings() {
                   {detail} Saat diuji, kunci dikirim langsung ke {host} tanpa
                   audio, video, atau transkrip.
                 </Text>
+                {account &&
+                  typeof service.sealTransfer === "function" &&
+                  (saved || state === "empty") &&
+                  (user ? (
+                    <>
+                      <Text style={s.hint}>
+                        Transfer pribadi · {user.email}
+                        {isCustom
+                          ? " · Gunakan Base URL yang sama di kedua HP."
+                          : ""}
+                      </Text>
+                      <Button
+                        disabled={!!busy}
+                        label={
+                          saved ? "Kirim ke HP lain" : "Terima dari HP lain"
+                        }
+                        onPress={() => {
+                          const start = () =>
+                            void run("Memproses transfer…", async () => {
+                              const result = await transfer(
+                                service,
+                                transferPort(user.id),
+                                user.id,
+                                id,
+                                scheme === "dark",
+                                saved,
+                              );
+                              if (result) Alert.alert("Transfer kunci", result);
+                              await refresh();
+                            });
+                          if (saved)
+                            Alert.alert(
+                              "Kirim kunci " + name + "?",
+                              "Transfer baru menggantikan transfer aktif akun " +
+                                user.email +
+                                ". Masukkan kode hanya di HP pribadi dalam 10 menit. Kunci di HP ini tetap ada.",
+                              [
+                                { text: "Batal", style: "cancel" },
+                                { text: "Kirim", onPress: start },
+                              ],
+                            );
+                          else start();
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <Button
+                      disabled={!!busy}
+                      label="Masuk untuk transfer kunci"
+                      onPress={() => router.push("/profile")}
+                    />
+                  ))}
                 {saved && (
                   <Button
                     label="Uji koneksi"
