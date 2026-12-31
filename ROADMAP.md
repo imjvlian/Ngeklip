@@ -423,11 +423,13 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] 23E · Katalog pratinjau efek, favorit, urutan dan penyalinan atribut.
 - [ ] 23F · Efek audio, pengurangan bising dan animasi mengikuti ketukan.
 
-### 23G · Atur video langsung di kanvas
+### 23G · Atur setiap lapisan visual langsung di kanvas
 
-- [ ] Geser video yang dipilih dengan satu jari untuk mengatur posisinya di pratinjau.
-- [ ] Cubit atau rentangkan dua jari untuk memperkecil atau memperbesar video dengan pusat skala di antara kedua jari.
-- [ ] Tambahkan alat Crop visual agar pengguna bisa menarik sisi atau sudut area potong secara bebas. Pertahankan kontrol crop simetris di Bingkai.
+- [ ] Sediakan kontrol posisi, skala dan crop untuk semua lapisan visual, termasuk video utama, PiP, duplikat video, gambar, teks, stiker dan aset lainnya.
+- [ ] Geser lapisan yang dipilih dengan satu jari untuk mengatur posisinya di pratinjau.
+- [ ] Cubit atau rentangkan dua jari untuk memperkecil atau memperbesar lapisan dengan pusat skala di antara kedua jari.
+- [ ] Tambahkan alat Crop visual untuk menarik sisi atau sudut area potong lapisan secara bebas. Pertahankan kontrol crop simetris di Bingkai.
+- [ ] Simpan perubahan per lapisan. Pastikan mengubah duplikat tidak memengaruhi lapisan asli atau duplikat lain meskipun sumber medianya sama.
 - [ ] Uji di HP bahwa posisi, skala dan area potong tetap sesuai setelah urungkan, ulangi, buka ulang proyek dan ekspor.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
