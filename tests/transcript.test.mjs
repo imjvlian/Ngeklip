@@ -1,3 +1,9 @@
+import {
+  freeSpeechRoutes,
+  runSpeech,
+  speechSession,
+} from "../src/speech-routing.ts";
+import { openCodeId } from "../src/ai-models.ts";
 import { describeModel } from "../src/ai-models.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -149,5 +155,114 @@ test("chat audio chunks retain the source timeline and use the selected workspac
   assert.equal(
     speechDestination({ provider: "openrouter", model: "a", audioChat: true }),
     "https://openrouter.ai/api/v1/responses",
+  );
+});
+
+const audioModel = (id) => ({
+  id,
+  input: ["audio", "text"],
+  output: ["text"],
+  prompt: 0,
+  completion: 0,
+  audioCharge: "zero",
+});
+test("free speech requires audio input, confirmed prices and excludes unverified routes", () => {
+  const model = audioModel(
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  );
+  const catalogs = [
+    {
+      provider: "openrouter",
+      models: [
+        model,
+        { ...audioModel("text"), input: ["text"] },
+        { ...audioModel("paid"), audioCharge: "paid" },
+        { ...audioModel("unknown"), audioCharge: "unknown" },
+        { ...audioModel("workspace"), route: "custom/conn_1" },
+      ],
+    },
+  ];
+  assert.deepEqual(
+    freeSpeechRoutes(catalogs).map((r) => r.choice.model),
+    [model.id],
+  );
+});
+test("free speech retries only failed audio and resumes on the last working route", async () => {
+  const routes = freeSpeechRoutes([
+    { provider: "openrouter", models: [audioModel("test/free:free")] },
+    { provider: openCodeId, models: [audioModel("test-free")] },
+  ]);
+  const plan = speechPlan(doc, true);
+  const session = speechSession(plan.timeline, plan.parts);
+  const sent = [];
+  const run = () =>
+    runSpeech(
+      session,
+      routes,
+      true,
+      "id",
+      async (raw) => {
+        const r = JSON.parse(raw);
+        assert.ok(r.audioChat && r.freeOnly);
+        sent.push([r.provider, r.start, r.end]);
+        if (sent.length === 2) return { status: "speechOverlap" };
+        if (sent.length === 4) return { status: "network" };
+        return {
+          status: "ok",
+          timing: "segment",
+          rows: [{ start: 0, end: 500, text: "hello" }],
+        };
+      },
+      () => true,
+      () => {},
+    );
+  assert.equal((await run()).status, "network");
+  assert.equal(session.completed, 2);
+  assert.equal((await run()).status, "ok");
+  assert.deepEqual(sent[1].slice(1), sent[2].slice(1));
+  assert.deepEqual(sent[3], sent[4]);
+  assert.ok(sent.slice(2).every(([p]) => p === openCodeId));
+  assert.equal(session.cues.length, plan.parts.length);
+});
+test("split on truncated output preserves timeline offsets and honors cancellation", async () => {
+  const route = freeSpeechRoutes([
+    {
+      provider: "openrouter",
+      models: [
+        { ...audioModel("split:free"), methods: ["structured_outputs"] },
+      ],
+    },
+  ]);
+  const part = speechPlan(doc, true).parts[0];
+  const state = speechSession("split", [part]);
+  let count = 0;
+  const run = (active) =>
+    runSpeech(
+      state,
+      route,
+      true,
+      "id",
+      async (raw) => {
+        assert.equal(JSON.parse(raw).structured, true);
+        return ++count === 1
+          ? { status: "speechTruncated" }
+          : { status: "ok", rows: [{ start: 0, end: 500, text: "hello" }] };
+      },
+      () => active,
+      () => {},
+    );
+  assert.equal((await run(false)).status, "cancelled");
+  assert.equal(count, 0);
+  assert.equal((await run(true)).status, "ok");
+  assert.equal(state.cues.length, 2);
+  assert.deepEqual(
+    state.cues[1],
+    timedCues(part, [
+      {
+        start: Math.floor((part.end - part.start) / 2),
+        end: Math.floor((part.end - part.start) / 2) + 500,
+        text: "hello",
+      },
+    ])[0],
   );
 });

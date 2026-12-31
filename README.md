@@ -182,6 +182,12 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 
 ## Transkripsi otomatis di Android
 
+Di editor, buka **AI → Transkripsi otomatis**. Ketiga mode bisa memakai audio asli klip.
+
+- **Lokal** memakai Whisper Tiny di HP. Pilih Indonesia atau deteksi bahasa, lalu ketuk **Transkripsi di HP**. Unduhan awal model sekitar 32 MB. Setelah model tersedia, transkripsi bisa berjalan tanpa internet. Periksa ejaan dan waktu sebelum membuat subtitle.
+- **Auto Free** mencari hingga tiga model audio bertarif nol di OpenRouter dan OpenCode langsung. Periksa daftar tujuan dan ketentuan model sebelum menyetujui pengiriman. Model yang berhasil dipakai lagi hingga gagal. Saat melanjutkan di panel yang sama dengan timeline yang sama, bagian yang berhasil dapat digunakan kembali selama sesi masih aktif.
+- **Manual** memakai model pilihanmu. Ikuti langkah berikut untuk menyiapkannya.
+
 1. Di **Pengaturan → Penyedia AI**, simpan kunci pribadi dan pilih model transkripsi bertiming. Pemilih mengurutkan model sesuai tugas dalam satu penyedia, dimulai dari tarif nol. Rekomendasi memakai petunjuk seperti dukungan penanda waktu dan keluaran terstruktur. Kualitas bahasa Indonesia belum diukur. **Kuota Gratis** menunjukkan opsi paket, bukan saldo tersisa. **Langganan** menandai jalur Go.
 2. Buka proyek yang memakai MP4 lokal dari galeri, atur potongan dan kecepatan, lalu pilih **AI → Periksa model**. Tahap ini memeriksa ketersediaan model tanpa mengirim audio. Untuk layanan kustom, periksa alamat katalog sebelum melanjutkan.
 3. Periksa alamat tujuan, model, durasi sumber, jumlah bagian dan estimasi biaya jika tersedia. Suara asli video utama dan klip tambahan yang dipertahankan akan dikirim sebelum efek kecepatan dan volume, termasuk sumber yang dibisukan. Musik, rekaman narasi tambahan, PiP dan gambar tidak dikirim. OpenRouter dapat meneruskan audio ke penyedia model.

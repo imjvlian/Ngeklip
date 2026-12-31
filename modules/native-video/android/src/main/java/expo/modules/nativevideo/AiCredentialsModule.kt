@@ -25,6 +25,24 @@ class AiCredentialsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AiCredentials")
     Constant("workspaceCatalog") { true }
+    AsyncFunction("speechModel") Coroutine { download: Boolean ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) { LocalSpeech.prepare(context, download) }
+    }
+    AsyncFunction("localWav") Coroutine { source: String, start: Long, end: Long ->
+      val context = requireNotNull(appContext.reactContext)
+      withContext(Dispatchers.IO) {
+        val bytes = speechAudio(context,source,start,end) {}
+        if (bytes == null) "" else {
+          val temp = java.io.File.createTempFile("ngeklip-speech-", ".wav", context.cacheDir)
+          try {
+            temp.writeBytes(bytes)
+            temp.absolutePath
+          } catch (e: Exception) { temp.delete(); throw e }
+          finally { bytes.fill(0) }
+        }
+      }
+    }
     AsyncFunction("statuses") Coroutine { ->
       val context = requireNotNull(appContext.reactContext)
       withContext(Dispatchers.IO) {
@@ -85,7 +103,7 @@ class AiCredentialsModule : Module() {
           val route = spec.optString("route", "")
           val chat = if (spec.optBoolean("audioChat")) AudioChat(provider,spec.getString("model"),route,
             spec.optString("protocol",""),spec.optBoolean("nimAudio"),spec.optBoolean("freeOnly"),
-            spec.getLong("end") - spec.getLong("start")) else null
+            spec.getLong("end") - spec.getLong("start"), spec.optBoolean("structured")) else null
           require(spec.getString("destination") == (chat?.endpoint ?: speechEndpoint(provider, route)))
           val wav = speechAudio(context, spec.getString("uri"), spec.getLong("start"),
             spec.getLong("end"), job::checkActive)

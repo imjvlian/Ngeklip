@@ -14,6 +14,8 @@ class AudioChatTest {
 
   @Test fun routesAudioAndCapsFreeRequests() {
     val body = router.body("TEST")
+    assertFalse(body.has("text"))
+    assertTrue(router.copy(structured=true).body("TEST").getJSONObject("text").getJSONObject("format").getBoolean("strict"))
     assertEquals("https://openrouter.ai/api/v1/responses",router.endpoint)
     assertFalse(body.getJSONObject("provider").getBoolean("allow_fallbacks"))
     assertEquals(0,body.getJSONObject("provider").getJSONObject("max_price").getInt("completion"))
@@ -38,6 +40,25 @@ class AudioChatTest {
         first.replace("120","-1"),first.replace("Hai","dummy"),first.replace("800","120"))) {
       assertTrue(runCatching { router.parse(result(bad),"dummy") }.isFailure)
     }
+  }
+
+  @Test fun recoverWrappersAndExplicitTimingWithoutGuessingUnits() {
+    val row = """{"start_ms":"120","end":"0.850s","text":"Hai"}"""
+    val reply = result(row)
+    val expected = router.parse(result("""{"start":120,"end":850,"text":"Hai"}"""),"dummy")
+    assertEquals(expected,router.checkedParse(reply,"dummy"))
+    fun read(raw:String): Map<String,Any> {
+      reply.getJSONArray("output").getJSONObject(0).getJSONArray("content").getJSONObject(0).put("text",raw)
+      return router.checkedParse(reply,"dummy")
+    }
+    assertEquals(expected,read("Berikut transkrip:\n```JSON\n[$row]\n```"))
+    assertEquals("speechNoTiming",read("Hai")["status"])
+    assertEquals("speechRange",read("["+row.replace("120","20001")+"]")["status"])
+    assertEquals("speechOverlap",read("[$row,$row]")["status"])
+    assertEquals("speechUnit",read("["+row.replace("0.850s","0.850")+"]")["status"])
+    assertEquals("speechFormat",read("["+row.replace("Hai","dummy")+"]")["status"])
+    val truncated = JSONObject("""{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"}}""")
+    assertEquals("speechTruncated",router.checkedParse(truncated,"dummy")["status"])
   }
 
   @Test fun workspacePreservesWavAndSeparateAudioFees() {

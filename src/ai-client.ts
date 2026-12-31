@@ -3,6 +3,8 @@ import { requireOptionalNativeModule } from "expo";
 import { openCodeId, type Model } from "./ai-models";
 export const api = requireOptionalNativeModule<{
   workspaceCatalog?: boolean;
+  speechModel?: (download: boolean) => Promise<string>;
+  localWav?: (uri: string, start: number, end: number) => Promise<string>;
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;
   models: (id: string, job: string) => Promise<LimitInfo & { models: Model[] }>;
@@ -39,6 +41,16 @@ export const errors: Record<string, string> = {
   unavailable: "Penyedia sedang bermasalah.",
   failed: "Permintaan AI gagal tanpa rincian dari penyedia. Coba model lain.",
   response: "Jawaban penyedia tidak dapat dibaca. Coba model lain.",
+  speechTruncated: "Jawaban transkripsi terpotong karena batas keluaran model.",
+  speechProvider: "Penyedia gagal memproses audio. Coba lagi nanti.",
+  speechEmpty: "Model tidak mengembalikan teks transkripsi yang lengkap.",
+  speechFormat: "Struktur segmen atau teks transkrip tidak dapat dibaca.",
+  speechNoTiming:
+    "Jawaban tidak memuat daftar segmen dengan waktu. Pilih model transkripsi bertiming.",
+  speechUnit: "Waktu segmen tidak tersedia atau satuannya tidak jelas.",
+  speechRange: "Waktu segmen terbalik atau di luar durasi bagian audio.",
+  speechOverlap: "Waktu antarsegmen tumpang tindih atau urutannya salah.",
+  speechTimeline: "Waktu segmen tidak cocok dengan linimasa proyek.",
   momentJson: "Format jawaban AI tidak dapat dibaca sebagai daftar momen.",
   momentFields:
     "Isi rekomendasi tidak lengkap atau skor dan nomor baris tidak valid.",

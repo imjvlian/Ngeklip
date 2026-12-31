@@ -319,6 +319,7 @@ export async function analyzeLink(
           JSON.stringify({
             ...transcription,
             nimAudio: nimAudio(transcription, speech),
+            structured: speech.methods?.includes("structured_outputs") === true,
             id: job.id,
             destination: speechUrl,
             timing,

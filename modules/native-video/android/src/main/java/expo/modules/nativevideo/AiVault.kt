@@ -104,7 +104,7 @@ internal class AiVault(context: Context, private val provider: AiProvider) {
         val secret = String(token, Charsets.US_ASCII)
         val body = chat.body(android.util.Base64.encodeToString(wav,android.util.Base64.NO_WRAP)).toString().toByteArray()
         try {
-          job.post(provider,chat.endpoint,secret,"application/json",body) { chat.parse(it,secret) }
+          job.post(provider,chat.endpoint,secret,"application/json",body) { chat.checkedParse(it,secret) }
         } finally { body.fill(0) }
       }
     } finally { token.fill(0) }

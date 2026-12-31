@@ -281,6 +281,11 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Tahap 20C · Transkripsi otomatis
 
+- [x] Tambahkan mode lokal Whisper Tiny dan pilihan bahasa Indonesia atau deteksi otomatis.
+- [x] Uji lewat UI OPPO CPH2387. Whisper Tiny memproses audio asli 49,839 detik dalam tiga bagian dan menyimpan 27 segmen tanpa tumpang tindih. Berkas WAV sementara terhapus. Uji online Nemotron Free memakai suara sintetis 16,613 detik dan menghasilkan enam segmen.
+- [x] Tambahkan Auto Free untuk audio dengan persetujuan tujuan, prioritas model terakhir yang berhasil dan pemulihan per bagian selama sesi.
+- [x] Bedakan respons terpotong, teks kosong, format jawaban dan kesalahan waktu. Uji pembacaan beberapa format waktu dalam respons chat audio.
+
 - [x] Ekstrak audio asli MP4 lokal di Android per bagian hingga 60 detik, mengikuti rentang utama dan klip tambahan. Jangan sertakan video, musik tambahan, PiP atau rekaman terpisah.
 - [x] Periksa ulang model sebelum meminta persetujuan. Tampilkan alamat tujuan, durasi, jumlah bagian, peringatan untuk sumber bisu, tarif bila tersedia dan penerusan audio oleh OpenRouter.
 - [x] Sediakan permintaan transkripsi dengan kunci lokal untuk Groq, OpenAI, OpenRouter, Gemini Transcribe 1 dan layanan kompatibel. Hentikan pengulangan otomatis HTTP 429, tolak pengalihan dan sediakan pembatalan.

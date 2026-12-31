@@ -1,3 +1,12 @@
+import { localSpeech } from "../local-speech";
+import {
+  freeSpeechRoutes,
+  runSpeech,
+  speechSession,
+  type SpeechRoute,
+  type SpeechSession,
+} from "../speech-routing";
+import { providerLabel } from "../analysis-routing";
 import { limitMessage } from "../ai-limit";
 import { openCodeId, usesAudioChat, audioNotice } from "../ai-models";
 import { SubtitleControls } from "./subtitle-controls";
@@ -22,11 +31,8 @@ import {
   speechEstimate,
   speechPlan,
   transcriptSchema,
-  timedCues,
   phrases,
   speechDestination,
-  nimAudio,
-  type Cue,
 } from "../transcript";
 import { Button, useAppearance } from "./ui";
 
@@ -45,23 +51,45 @@ type Props = {
 };
 export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   const { s, colors } = useAppearance();
-  const [choice] = useState(preference);
+  const [manual] = useState(preference);
+  const [auto, setAuto] = useState(!manual);
+  const [local, setLocal] = useState(false);
+  const [language, setLanguage] = useState("id");
+  const halt = useRef<(() => Promise<void>) | undefined>(undefined);
+  const [routes, setRoutes] = useState<SpeechRoute[]>([]);
+  const [activeModel, setActiveModel] = useState("");
+  const session = useRef<SpeechSession | null>(null);
+  const choice = auto ? routes[0]?.choice : manual;
+  function switchMode(value: boolean) {
+    setAuto(value);
+    setLocal(false);
+    setRoutes([]);
+    setError("");
+    approve(false);
+  }
   const [stage, setStage] = useState<
     "idle" | "checking" | "consent" | "sending"
   >("idle");
   const [approved, approve] = useState(false);
   const [model, setModel] = useState<Model>();
   const [error, setError] = useState("");
-  const [progress, setProgress] = useState(0);
   const [page, setPage] = useState(0);
   const current = useRef("");
   const plan = useMemo(() => {
     try {
-      return speechPlan(doc, choice?.audioChat);
+      return speechPlan(doc, local || auto || choice?.audioChat);
     } catch {
       return null;
     }
-  }, [doc, choice?.audioChat]);
+  }, [doc, local, auto, choice?.audioChat]);
+  const sessionKey = plan
+    ? JSON.stringify([plan.timeline, plan.parts.length, auto, local])
+    : "";
+  useEffect(() => {
+    if (session.current?.timeline !== sessionKey) session.current = null;
+  }, [sessionKey]);
+  const pending =
+    session.current?.timeline === sessionKey ? session.current : null;
   const rows = useMemo(
     () => phrases(doc.transcript?.cues ?? []),
     [doc.transcript],
@@ -80,12 +108,15 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   function stop() {
     const id = current.current;
     current.current = "";
-    if (id) void api?.cancelSpeech(id).catch(() => {});
+    if (halt.current) void halt.current().catch(() => {});
+    halt.current = undefined;
+    if (id && !id.startsWith("local-"))
+      void api?.cancelSpeech(id).catch(() => {});
   }
   function cancel() {
     stop();
     setStage("idle");
-    if (stage === "sending")
+    if (stage === "sending" && !local)
       setError(
         "Dibatalkan. Bagian yang sudah dikirim mungkin tetap dikenakan biaya.",
       );
@@ -93,10 +124,13 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "background" && current.current) {
+        const idLocal = current.current.startsWith("local-");
         stop();
         setStage("idle");
         setError(
-          "Transkripsi dihentikan karena aplikasi ditinggalkan. Bagian yang sudah terkirim mungkin ditagih.",
+          idLocal
+            ? "Transkripsi lokal dihentikan."
+            : "Transkripsi dihentikan karena aplikasi ditinggalkan. Bagian yang sudah terkirim mungkin ditagih.",
         );
       }
     });
@@ -120,8 +154,50 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
             "Transkripsi belum berhasil. Periksa penyedia dan coba lagi."),
     );
   }
+  async function runLocal() {
+    if (current.current || !plan || !ready) return;
+    const id = "local-" + Date.now();
+    current.current = id;
+    const active = () => current.current === id;
+    pause();
+    setError("");
+    setActiveModel("Memeriksa model lokal…");
+    setStage("sending");
+    try {
+      const transcript = await localSpeech(
+        plan,
+        language,
+        active,
+        (msg, abort) => {
+          if (active()) {
+            halt.current = abort;
+            setActiveModel(msg);
+          }
+        },
+      );
+      if (active() && transcript) {
+        change({ transcript });
+        setPage(0);
+      }
+    } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      if (active())
+        setError(
+          code === "download"
+            ? "Model belum berhasil diunduh atau diverifikasi. Periksa koneksi dan ruang penyimpanan."
+            : (errors[code] ??
+                "Transkripsi lokal gagal. Periksa audio atau perbarui aplikasi."),
+        );
+    } finally {
+      if (active()) {
+        current.current = "";
+        halt.current = undefined;
+        setStage("idle");
+      }
+    }
+  }
   async function check() {
-    if (!api?.transcribe || !choice || !ready || current.current) return;
+    if (!api?.transcribe || !ready || current.current) return;
     pause();
     setError("");
     approve(false);
@@ -130,6 +206,42 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     current.current = id;
     setStage("checking");
     try {
+      if (auto) {
+        setRoutes([]);
+        const catalogs = [];
+        let failed = false;
+        for (const p of ["openrouter", openCodeId]) {
+          if (current.current !== id) return;
+          try {
+            const status =
+              p === openCodeId
+                ? await api.customStatus(p)
+                : (await api.statuses())[p];
+            if (status !== "saved") continue;
+            const r = await accountModels(p, "transcription");
+            if (r.status === "ok")
+              catalogs.push({ provider: p, models: r.models });
+            else failed = true;
+          } catch {
+            failed = true;
+          }
+        }
+        if (current.current !== id) return;
+        const options = freeSpeechRoutes(catalogs);
+        if (!options.length)
+          return fail(
+            id,
+            "noFree",
+            failed
+              ? "Katalog audio belum berhasil dimuat. Coba lagi."
+              : "Tidak ada model audio gratis yang terverifikasi dan siap. Periksa koneksi AI atau coba lagi nanti.",
+          );
+        setRoutes(options);
+        setModel(options[0].model);
+        setStage("consent");
+        return;
+      }
+      if (!choice) return fail(id, "missing");
       const state = provider.startsWith("custom:")
         ? await api.customStatus(provider)
         : (await api.statuses())[provider];
@@ -183,72 +295,75 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     )
       return;
     sending.current = true;
-    setProgress(0);
+    setActiveModel("");
     setStage("sending");
-    const cues: Cue[] = [];
-    const timing =
-      model.methods?.includes("segment") && !model.methods.includes("word")
-        ? "segment"
-        : "word";
-    const kinds = new Set<"word" | "segment" | undefined>();
-    let budget = 0;
+    const state = pending ?? speechSession(sessionKey, plan.parts);
+    session.current = state;
+    let partNumber = state.completed + 1;
     try {
-      for (const [index, part] of plan.parts.entries()) {
-        if (current.current !== id) return;
-        setProgress(index + 1);
-        const response = await api.transcribe(
-          JSON.stringify({
-            id,
-            provider,
-            route: choice.route,
-            protocol: choice.protocol,
-            freeOnly: choice.freeOnly,
-            audioChat: choice.audioChat,
-            nimAudio: nimAudio(choice, model),
-            model: model.id,
-            destination: url,
-            timing,
-            uri: part.uri,
-            start: part.start,
-            end: part.end,
-          }),
-        );
-        if (current.current !== id) return;
-        if (response.status === "silent") continue;
-        if (response.status !== "ok")
-          return fail(
-            id,
-            response.status,
-            response.status === "limited"
-              ? limitMessage(response, "Transkripsi audio")
-              : undefined,
+      const result = await runSpeech(
+        state,
+        auto ? routes : [{ choice, model }],
+        auto,
+        id,
+        (raw) => api!.transcribe!(raw),
+        () => current.current === id,
+        (n, total, r) => {
+          partNumber = n;
+          setActiveModel(
+            providerLabel(r.choice.provider) +
+              " · " +
+              r.model.id +
+              " · " +
+              n +
+              "/" +
+              total,
           );
-        const batch = timedCues(part, response.rows);
-        if (batch.length) kinds.add(response.timing);
-        budget += JSON.stringify(batch).length;
-        if (cues.length + batch.length > 40000 || budget > 550000)
-          return fail(id, "large");
-        cues.push(...batch);
+        },
+      );
+      if (current.current !== id) return;
+      if (result.status !== "ok") {
+        if (result.status === "silent") session.current = null;
+        const label = "Bagian " + partNumber + "/" + state.parts.length;
+        return fail(
+          id,
+          result.status,
+          result.status === "limited"
+            ? limitMessage(result, label)
+            : result.status === "credit" || !errors[result.status]
+              ? undefined
+              : label + " · " + errors[result.status],
+        );
       }
-      if (!cues.length) return fail(id, "silent");
+      const via = Array.from(state.via.values());
       const transcript = transcriptSchema.parse({
-        provider,
-        model: model.id,
+        provider: via.length === 1 ? via[0].provider : "Auto Free",
+        model:
+          via.length === 1
+            ? via[0].model
+            : via
+                .map((c) => c.model)
+                .join(", ")
+                .slice(0, 192),
         duration: plan.duration,
         timeline: plan.timeline,
-        timing: kinds.has(undefined)
+        timing: state.kinds.has(undefined)
           ? undefined
-          : kinds.size > 1
+          : state.kinds.size > 1
             ? "mixed"
-            : [...kinds][0],
-        cues,
+            : [...state.kinds][0],
+        cues: state.cues,
       });
       change({ transcript });
+      session.current = null;
       setPage(0);
       setStage("idle");
       current.current = "";
     } catch {
-      fail(id, "response");
+      fail(
+        id,
+        state.completed === state.parts.length ? "speechTimeline" : "failed",
+      );
     } finally {
       sending.current = false;
     }
@@ -256,6 +371,38 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   return (
     <>
       <Text style={s.label}>Transkripsi otomatis</Text>
+      {ready && api?.transcribe && (
+        <View style={s.row}>
+          <Button
+            label="Lokal"
+            active={local}
+            disabled={stage !== "idle"}
+            onPress={() => {
+              setLocal(true);
+              setError("");
+              approve(false);
+            }}
+          />
+          <Button
+            label="Auto Free"
+            active={auto && !local}
+            disabled={stage !== "idle"}
+            onPress={() => switchMode(true)}
+          />
+          <Button
+            label="Manual"
+            active={!auto && !local}
+            disabled={stage !== "idle"}
+            onPress={() => switchMode(false)}
+          />
+        </View>
+      )}
+      {pending && pending.completed > 0 && (
+        <Text style={s.hint}>
+          {pending.completed}/{pending.parts.length} bagian tersimpan sementara
+          selama panel terbuka. Lanjutkan dari bagian berikutnya.
+        </Text>
+      )}
       {!api?.transcribe ? (
         <Text style={s.hint}>Perbarui APK Android untuk transkripsi.</Text>
       ) : !plan ? (
@@ -265,6 +412,47 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
           Gunakan video utama dan klip tambahan dari galeri. Demo Senja tidak
           memiliki trek suara.
         </Text>
+      ) : local ? (
+        <>
+          <Text style={s.hint}>
+            Whisper Tiny · Unduh model 32 MB sekali. Audio tetap di HP. Hasil
+            menggantikan transkrip lama jika berhasil.
+          </Text>
+          <View style={s.row}>
+            <Button
+              label="Indonesia"
+              active={language === "id"}
+              onPress={() => setLanguage("id")}
+            />
+            <Button
+              label="Deteksi bahasa"
+              active={language === "auto"}
+              onPress={() => setLanguage("auto")}
+            />
+          </View>
+          <Button
+            active
+            label="Transkripsi di HP"
+            disabled={stage !== "idle"}
+            onPress={() => void runLocal()}
+          />
+        </>
+      ) : auto ? (
+        <>
+          <Text style={s.hint}>
+            Cek model audio gratis langsung dari OpenRouter dan OpenCode. Audio
+            hanya dikirim setelah persetujuan.
+          </Text>
+
+          <Button
+            active
+            label={
+              pending?.completed ? "Periksa dan lanjutkan" : "Periksa Auto Free"
+            }
+            disabled={stage !== "idle"}
+            onPress={() => void check()}
+          />
+        </>
       ) : !choice ? (
         <Text style={s.hint}>
           Pilih model transkripsi dan tambahkan kunci melalui Pengaturan →
@@ -279,11 +467,14 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
           <Text style={s.hint}>
             Periksa katalog{" "}
             {provider.startsWith("custom:") ? provider.slice(7) : provider}{" "}
-            untuk mengecek model dan tarif. Audio belum dikirim.
+            untuk mengecek model dan tarif. Pemeriksaan ini tidak mengirim
+            audio.
           </Text>
           <Button
             icon="mic-outline"
-            label="Periksa model"
+            label={
+              pending?.completed ? "Periksa dan lanjutkan" : "Periksa model"
+            }
             active
             disabled={stage !== "idle"}
             onPress={() => {
@@ -417,8 +608,30 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                     ? "Memproses audio"
                     : "Memeriksa model…"}
               </Text>
-              <Text style={s.label}>{choice?.model}</Text>
-              <Text style={s.hint}>{url}</Text>
+              {local ? (
+                <Text style={s.hint}>Whisper Tiny · Audio tetap di HP</Text>
+              ) : auto ? (
+                <>
+                  <Text style={s.label}>Auto Free</Text>
+                  {routes.map((r) => (
+                    <Text style={s.hint} key={r.choice.provider + r.model.id}>
+                      {providerLabel(r.choice.provider)} · {r.model.id}
+                    </Text>
+                  ))}
+                  {stage === "consent" && (
+                    <Text style={s.hint}>
+                      Model yang berhasil dipakai lagi. Jika gagal, bagian yang
+                      sama dapat dikirim ke model lain di daftar ini. Bagian
+                      terpotong bisa dibagi ulang.
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Text style={s.label}>{choice?.model}</Text>
+                  <Text style={s.hint}>{url}</Text>
+                </>
+              )}
               {stage === "consent" && (
                 <>
                   <Text style={s.hint}>
@@ -427,7 +640,11 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                     yang dibisukan. Video, PiP, musik tambahan dan narasi
                     terpisah tetap di perangkat.
                   </Text>
-                  {provider === "openrouter" && (
+                  {(provider === "openrouter" ||
+                    (auto &&
+                      routes.some(
+                        (r) => r.choice.provider === "openrouter",
+                      ))) && (
                     <Text style={s.hint}>
                       OpenRouter dapat meneruskan audio ke penyedia model.
                     </Text>
@@ -436,7 +653,15 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                     {clock(plan.ms)} · {plan.parts.length} bagian · WAV mono 16
                     kHz
                   </Text>
-                  {choice?.audioChat && (
+                  {auto && routes.some((r) => r.choice.audioChat) && (
+                    <Text style={s.hint}>
+                      {audioNotice(
+                        routes.find((r) => /nemotron/i.test(r.model.id))?.model
+                          .id ?? "",
+                      )}
+                    </Text>
+                  )}
+                  {!auto && choice?.audioChat && (
                     <Text style={s.hint}>{audioNotice(choice.model)}</Text>
                   )}
                   <Text style={s.hint}>
@@ -459,7 +684,8 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                       trackColor={{ true: colors.accent }}
                     />
                     <Text style={[s.label, { flex: 1 }]}>
-                      Saya mengizinkan pengiriman audio ke penyedia ini.
+                      Saya mengizinkan pengiriman audio ke penyedia yang
+                      tercantum.
                     </Text>
                   </View>
                   <Button
@@ -472,8 +698,9 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
               )}
               {stage === "sending" && (
                 <Text style={s.hint}>
-                  Bagian {progress} dari {plan.parts.length}. Bagian yang sudah
-                  dikirim tidak bisa ditarik kembali.
+                  {activeModel || "Menyiapkan audio"}
+                  {!local &&
+                    ". Bagian yang sudah dikirim tidak bisa ditarik kembali."}
                 </Text>
               )}
               <Button label="Batal" onPress={cancel} />
