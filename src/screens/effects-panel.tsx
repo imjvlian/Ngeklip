@@ -195,8 +195,8 @@ export function EffectsPanel({
 
   const warning = !canPreviewEffects && (
     <Text style={s.hint}>
-      Pratinjau efek memerlukan Android 13 atau lebih baru dan APK 23C. Ekspor
-      efek memerlukan APK 23C.
+      Pratinjau efek memerlukan Android 13 atau lebih baru dan Ngeklip versi
+      terbaru.
     </Text>
   );
   const lightWarning = (

@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ratio: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     paddingVertical: 3,
     paddingHorizontal: 6,

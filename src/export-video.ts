@@ -1,3 +1,4 @@
+import { UserMessage } from "./user-message";
 import { animationPlan } from "./subtitle-animation";
 import { currentSubtitles } from "./subtitles";
 import { audioTracks, processesSound } from "./audio";
@@ -70,43 +71,49 @@ export async function startExport(
   settings: ExportSettings,
 ) {
   if (!engine?.startExport)
-    throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
+    throw new UserMessage("Gunakan Ngeklip di Android untuk mengekspor video.");
   const doc = projectSchema.parse(project);
   if (
     !engine.scanSpeakers &&
     [doc, ...(doc.clips ?? [])].some((c) => activeCamera(c)?.mode === "speaker")
   )
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor bingkai pembicara.");
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor bingkai pembicara.",
+    );
   const joins = transitionPlan(doc);
   if (hasLayerMotion(doc) && !engine.supportsLayerMotion)
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor animasi lapisan.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor animasi lapisan.");
   const total = outputDuration(doc);
   const effects = renderEffects(doc.effects, outputDuration(doc));
   if (effects.length && !engine.supportsVideoEffects)
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor efek video.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor efek video.");
   if (joins.length && !engine.supportsJoins)
-    throw Error("Perbarui APK Ngeklip untuk mengekspor transisi antarklip.");
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor transisi antarklip.",
+    );
   if (doc.subtitles && !currentSubtitles(doc))
-    throw new Error(
+    throw new UserMessage(
       "Waktu subtitle berubah. Buat ulang atau hapus subtitle di Teks → Subtitle.",
     );
   if (doc.subtitles?.animation && !engine.supportsAnimatedSubtitles)
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor animasi subtitle.");
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor animasi subtitle.",
+    );
   if (doc.subtitles && !engine.supportsSubtitles)
-    throw new Error("Perbarui APK Ngeklip untuk ekspor subtitle.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor subtitle.");
   if (!engine.analyzeMotion && [doc, ...(doc.clips ?? [])].some(activeCamera))
-    throw new Error(
-      "Perbarui APK Ngeklip untuk mengekspor pelacakan atau stabilisasi.",
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor pelacakan atau stabilisasi.",
     );
   if (!engine.supportsCutout && doc.pip?.some((clip) => clip.cutout))
-    throw new Error(
-      "Perbarui APK Ngeklip untuk mengekspor PiP dengan latar yang dihapus.",
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor PiP dengan latar yang dihapus.",
     );
   if (!engine.scanFacecam && doc.pip?.some((clip) => clip.facecam))
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor facecam.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor facecam.");
   if (!engine.supportsPipBlend && doc.pip?.some(hasPipEffect))
-    throw new Error(
-      "Perbarui APK Ngeklip untuk mengekspor masker dan blend mode PiP.",
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor masker dan blend mode PiP.",
     );
   if (
     !engine.supportsColor &&
@@ -114,7 +121,7 @@ export async function startExport(
       colorValues(c.grade),
     )
   ) {
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor filter warna.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor filter warna.");
   }
   if (
     !engine.supportsMotionSpeed &&
@@ -126,8 +133,8 @@ export async function startExport(
           t?.end?.opacity !== undefined,
       ))
   )
-    throw new Error(
-      "Perbarui APK Ngeklip untuk mengekspor kecepatan dan keyframe baru.",
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor kecepatan dan keyframe baru.",
     );
   const tracks = audioTracks(doc.audio);
   if (
@@ -136,27 +143,29 @@ export async function startExport(
       (t) => t && !t.muted && t.volume && processesSound(t),
     )
   )
-    throw new Error("Perbarui APK Ngeklip untuk mengekspor efek audio.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor efek audio.");
   if (!engine.supportsMultitrack && (tracks.length > 1 || doc.audio?.ducking))
-    throw new Error(
-      "Perbarui APK Ngeklip untuk mengekspor beberapa trek atau ducking.",
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor beberapa trek atau ducking.",
     );
   if (
     !engine.supportsOutputTiming &&
     (doc.layers?.some((l) => l.timing === "output") ||
       tracks.some((t) => t.inPoint || t.outPoint))
   )
-    throw new Error(
-      "Perbarui build Android untuk mengekspor teks lintas klip dan potongan musik.",
+    throw new UserMessage(
+      "Perbarui Ngeklip untuk mengekspor teks lintas klip dan potongan musik.",
     );
   if (doc.images?.length && !engine.supportsImages)
-    throw new Error("Perbarui build Android untuk mengekspor gambar.");
+    throw new UserMessage("Perbarui Ngeklip untuk mengekspor gambar.");
   const images = doc.images?.map((p) => {
     if (p.sprite && !engine.creatorImage)
-      throw new Error("Perbarui APK untuk mengekspor GIF.");
+      throw new UserMessage("Perbarui Ngeklip untuk mengekspor GIF.");
     const file = imageFile(p.uri);
     if (!file.exists)
-      throw new Error("Gambar tidak ditemukan. Impor ulang di tab Gambar.");
+      throw new UserMessage(
+        "Gambar tidak ditemukan. Impor ulang di tab Gambar.",
+      );
     return { ...p, uri: file.uri, end: Math.min(total, p.end) };
   });
   if (Platform.OS === "android" && Platform.Version >= 33) {
@@ -169,7 +178,7 @@ export async function startExport(
       PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
     );
     if (permission !== "granted")
-      throw new Error(
+      throw new UserMessage(
         "Izinkan penyimpanan agar video bisa disimpan ke galeri.",
       );
   }
@@ -178,7 +187,7 @@ export async function startExport(
       const asset = await Asset.fromModule(
         require("../assets/senja.mp4"),
       ).downloadAsync();
-      if (!asset.localUri) throw new Error("Video Senja gagal dimuat.");
+      if (!asset.localUri) throw new UserMessage("Video Senja gagal dimuat.");
       uri = asset.localUri;
     } else if (localSource.safeParse(uri).success) uri = playbackSource(uri);
     return uri;

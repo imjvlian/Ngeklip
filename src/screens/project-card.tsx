@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     backgroundColor: "#100C19DC",
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   gridRatio: { position: "absolute", top: 8, left: 6, maxWidth: "48%" },

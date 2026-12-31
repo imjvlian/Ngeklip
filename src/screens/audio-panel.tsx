@@ -1,3 +1,4 @@
+import { userMessage } from "../user-message";
 import type { Section } from "../editor-groups";
 import { alignJoins, beatCuts, visibleBeats } from "../beats";
 import { useEffect, useRef, useState } from "react";
@@ -220,7 +221,7 @@ function Mixer({
       </View>
       {!canProcessSound ? (
         <Text style={s.hint}>
-          Perbarui APK untuk mendengar dan mengekspor efek audio.
+          Perbarui Ngeklip untuk mendengar dan mengekspor efek audio.
         </Text>
       ) : (
         fx.noise !== "off" && (
@@ -379,9 +380,7 @@ export function AudioPanel({
     } catch (e) {
       if (mounted.current)
         setError(
-          e instanceof Error && e.message.startsWith("Perbarui")
-            ? e.message
-            : "Ketukan tidak dapat dibaca. Periksa salinan audio.",
+          userMessage(e, "Ketukan tidak dapat dibaca. Periksa salinan audio."),
         );
     } finally {
       if (mounted.current) setBusy(false);

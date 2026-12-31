@@ -54,17 +54,24 @@ function styles(colors: typeof palettes.dark) {
     },
     title: {
       fontSize: 25,
+      lineHeight: 32,
       fontWeight: "900",
       color: colors.text,
       letterSpacing: -0.8,
     },
     section: {
       fontSize: 18,
+      lineHeight: 24,
       fontWeight: "800",
       color: colors.text,
       letterSpacing: -0.4,
     },
-    label: { color: colors.text, fontWeight: "700", fontSize: 15 },
+    label: {
+      color: colors.text,
+      fontWeight: "700",
+      fontSize: 15,
+      lineHeight: 21,
+    },
     hint: { color: colors.muted, fontSize: 13, lineHeight: 20 },
     input: {
       color: colors.text,
@@ -75,8 +82,13 @@ function styles(colors: typeof palettes.dark) {
       borderRadius: 12,
       padding: 14,
     },
-    error: { color: colors.error, lineHeight: 20 },
-    time: { fontVariant: ["tabular-nums"], color: colors.text, fontSize: 13 },
+    error: { color: colors.error, fontSize: 14, lineHeight: 21 },
+    time: {
+      fontVariant: ["tabular-nums"],
+      color: colors.text,
+      fontSize: 13,
+      lineHeight: 18,
+    },
   });
 }
 const sheets = { dark: styles(palettes.dark), light: styles(palettes.light) };
@@ -126,7 +138,8 @@ const ButtonView = memo(function ButtonView({
           flexGrow: 1,
           justifyContent: "center",
           borderRadius: 13,
-          minHeight: 46,
+          minHeight: 48,
+          paddingVertical: 8,
           paddingHorizontal: 9,
           backgroundColor: colors.button,
           overflow: "hidden",
@@ -144,7 +157,18 @@ const ButtonView = memo(function ButtonView({
         />
       )}
       {icon && <Ionicons name={icon} size={17} color={color} />}
-      <Text style={{ color, fontWeight: "700", fontSize: 13 }}>{label}</Text>
+      <Text
+        style={{
+          color,
+          fontWeight: "700",
+          fontSize: 13,
+          lineHeight: 18,
+          flexShrink: 1,
+          textAlign: "center",
+        }}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 });

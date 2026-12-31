@@ -30,5 +30,5 @@ export function limitMessage(reply: LimitInfo, stage: string) {
           (delay < 60 ? delay + " detik" : Math.ceil(delay / 60) + " menit") +
           " sebelum mencoba lagi."
         : " Coba lagi nanti.";
-  return stage + " (429) · " + reason + hint;
+  return stage + " · " + reason + hint;
 }

@@ -45,3 +45,9 @@ def installYt = tasks.register('prepareYoutube') {
   }
 }
 tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn installYt }
+
+def checkReleaseCopy = tasks.register('checkReleaseCopy', Exec) {
+  workingDir rootProject.projectDir.parentFile
+  commandLine 'node', 'scripts/check-release-copy.mjs'
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn checkReleaseCopy }

@@ -28,10 +28,10 @@ export async function accountModels(provider: string, task: string) {
   return api.models(provider, task);
 }
 export const errors: Record<string, string> = {
-  update: "Perbarui APK untuk membaca daftar model workspace.",
+  update: "Perbarui Ngeklip untuk membaca daftar model workspace.",
   invalid: "Permintaan ditolak. Periksa kunci, model dan format audio.",
   denied: "Izin akses model ditolak.",
-  credit: "Penyedia meminta kredit (402). Periksa paket dan kuota akun.",
+  credit: "Penyedia meminta kredit. Periksa paket dan kuota akun.",
   priceChanged:
     "Tarif nol tidak lagi terkonfirmasi. Pilih ulang model sebelum melanjutkan.",
   limited: "Batas permintaan tercapai. Coba lagi nanti.",
@@ -46,17 +46,19 @@ export const errors: Record<string, string> = {
   speechTruncated: "Jawaban transkripsi terpotong karena batas keluaran model.",
   speechProvider: "Penyedia gagal memproses audio. Coba lagi nanti.",
   speechEmpty: "Model tidak mengembalikan teks transkripsi yang lengkap.",
-  speechFormat: "Struktur segmen atau teks transkrip tidak dapat dibaca.",
+  speechFormat:
+    "Sebagian transkrip tidak dapat dibaca. Coba lagi atau pilih model lain.",
   speechNoTiming:
-    "Jawaban tidak memuat daftar segmen dengan waktu. Pilih model transkripsi bertiming.",
+    "Jawaban tidak memuat daftar segmen dengan waktu. Pilih model transkripsi dengan penanda waktu.",
   speechUnit: "Waktu segmen tidak tersedia atau satuannya tidak jelas.",
   speechRange: "Waktu segmen terbalik atau di luar durasi bagian audio.",
   speechOverlap: "Waktu antarsegmen tumpang tindih atau urutannya salah.",
   speechTimeline: "Waktu segmen tidak cocok dengan linimasa proyek.",
   momentJson: "Format jawaban AI tidak dapat dibaca sebagai daftar momen.",
   momentFields:
-    "Isi rekomendasi tidak lengkap atau skor dan nomor baris tidak valid.",
-  momentIds: "AI memilih nomor baris atau rentang waktu di luar caption.",
+    "Rekomendasi klip tidak lengkap. Coba lagi atau pilih model lain.",
+  momentIds:
+    "Waktu klip yang dipilih AI tidak sesuai dengan teks video. Coba lagi.",
   truncated:
     "Jawaban terpotong karena batas keluaran model. Coba Sorotan atau kurangi jumlah klip.",
   refused: "Model menolak permintaan ini.",
@@ -64,8 +66,9 @@ export const errors: Record<string, string> = {
     "Tidak ada model gratis siap pakai di katalog yang dipilih. Tunggu atau ganti penyedia.",
   decode: "Audio MP4 tidak dapat dibaca.",
   busy: "Transkripsi lain masih berlangsung.",
-  silent: "Tidak ada ucapan bertiming. Periksa trek suara dan rentang video.",
+  silent:
+    "Tidak ada ucapan dengan penanda waktu. Periksa trek suara dan rentang video.",
   large: "Transkrip terlalu besar untuk disimpan. Pangkas rentang video.",
   missing:
-    "Model tidak lagi mendukung transkripsi bertiming. Pilih model lain.",
+    "Model tidak lagi mendukung transkripsi dengan penanda waktu. Pilih model lain.",
 };

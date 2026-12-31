@@ -63,7 +63,7 @@ export function MotionControls({ source, pause, apply }: Props) {
     Platform.OS !== "android" ||
     Number(Platform.Version) < 27 ||
     !engine?.scanSpeakers
-      ? "Gunakan APK terbaru di Android 8.1 atau lebih baru."
+      ? "Fitur ini memerlukan Ngeklip terbaru dan Android 8.1 atau lebih baru."
       : !localSource.safeParse(uri).success
         ? "Gunakan MP4 lokal dari galeri atau unduhan."
         : end - start > 120000 || end - start < 500
@@ -100,7 +100,7 @@ export function MotionControls({ source, pause, apply }: Props) {
     }
   }
   const reason = !engine?.analyzeMotion
-    ? "Gunakan APK Ngeklip terbaru untuk menganalisis gerakan."
+    ? "Perbarui Ngeklip untuk menganalisis gerakan."
     : uri !== demo && !localSource.safeParse(uri).success
       ? "Analisis tersedia untuk video lokal dan Senja."
       : end - start > 30000

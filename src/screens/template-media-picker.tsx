@@ -183,7 +183,7 @@ export function TemplateMediaPicker({
                 {media && (
                   <Text style={s.hint}>
                     {media.uri === demo
-                      ? "Demo Senja"
+                      ? "Video contoh Senja"
                       : "name" in media
                         ? media.name
                         : "fileName" in media
@@ -218,7 +218,7 @@ export function TemplateMediaPicker({
                   />
                   {video && (
                     <Button
-                      label="Demo Senja"
+                      label="Video contoh Senja"
                       disabled={busy}
                       onPress={() => choose(i, true)}
                     />

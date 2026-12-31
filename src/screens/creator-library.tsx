@@ -658,7 +658,7 @@ export function ArtLibrary({
           </View>
           {!canCreate && (
             <Text style={s.hint}>
-              Perbarui APK untuk menambahkan stiker, emoji dan GIF.
+              Perbarui Ngeklip untuk menambahkan stiker, emoji dan GIF.
             </Text>
           )}
           {(tab === "Emoji" || tab === "Stiker") && (

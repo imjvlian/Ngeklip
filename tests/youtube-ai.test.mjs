@@ -538,9 +538,7 @@ test("a shared upstream 429 reports the failed batch, preserves progress and sto
     run(),
     (e) =>
       e.message === "limited" &&
-      /Analisis momen 1\/1.*429.*Kapasitas bersama.*1 detik/.test(
-        e.description,
-      ),
+      /Analisis momen 1\/1.*Kapasitas bersama.*1 detik/.test(e.description),
   );
   assert.equal(requests, 1);
   assert.equal(saved.completed, 0);
@@ -976,7 +974,7 @@ test("Auto Free separates locked keys and rate-limited catalogs before reading c
       job,
     ),
     (err) => {
-      assert.match(err.description, /OpenRouter.*429/);
+      assert.match(err.description, /OpenRouter.*Kuota harian habis.*1 menit/);
       assert.match(err.description, /OpenCode.*Kunci/);
       return true;
     },

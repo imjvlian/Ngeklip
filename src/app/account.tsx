@@ -77,7 +77,7 @@ export default function AccountScreen() {
               {account ? (
                 <AuthForm onSuccess={leave} />
               ) : (
-                <Text style={s.label}>Layanan akun belum dikonfigurasi.</Text>
+                <Text style={s.label}>Layanan akun belum tersedia.</Text>
               )}
               <View
                 style={[

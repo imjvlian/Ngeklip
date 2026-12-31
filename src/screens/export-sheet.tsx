@@ -1,3 +1,4 @@
+import { userMessage } from "../user-message";
 import { useEffect, useRef, useState } from "react";
 import { Modal, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -75,11 +76,10 @@ export function ExportSheet({
       setStatus({
         state: "error",
         progress: 0,
-        error:
-          err instanceof Error &&
-          /^(Izinkan|Perbarui build|Gambar tidak ditemukan)/.test(err.message)
-            ? err.message
-            : "Ekspor gagal dimulai. Periksa sumber dan ruang kosong.",
+        error: userMessage(
+          err,
+          "Ekspor gagal dimulai. Periksa sumber dan ruang kosong.",
+        ),
       });
     } finally {
       setStarting(false);
@@ -146,7 +146,7 @@ export function ExportSheet({
           {!available && (
             <Text style={s.hint}>
               Buka proyek di aplikasi Android Ngeklip untuk menyimpan video ke
-              galeri. Modul ekspor tidak tersedia di Expo Go.
+              galeri.
             </Text>
           )}
           {busy && (

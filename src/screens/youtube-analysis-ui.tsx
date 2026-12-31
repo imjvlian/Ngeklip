@@ -63,7 +63,7 @@ export function EstimateCard({
   return (
     <View style={[s.card, { backgroundColor: colors.page, gap: 6 }]}>
       <Text style={s.label}>
-        {sample ? "Simulasi tarif" : "Estimasi biaya video"}
+        {sample ? "Contoh biaya" : "Estimasi biaya video"}
       </Text>
       {!resuming && <Text style={s.hint}>Transkripsi · {usd(speech)}</Text>}
       <Text style={s.hint}>Analisis · {usd(analysis)}</Text>

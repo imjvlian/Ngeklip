@@ -43,13 +43,13 @@ export default function Creator() {
           <Avatar creator={creator} size={76} />
           <Text style={s.title}>{creator.name}</Text>
           <Text style={[s.label, { color: colors.accent }]}>
-            @{creator.id} · Profil demo
+            @{creator.id} · Profil contoh
           </Text>
           <Text style={[s.hint, { textAlign: "center", color: colors.text }]}>
             {creator.bio}
           </Text>
           <Text style={s.hint}>
-            {items.length} template · {likes} suka demo
+            {items.length} template · {likes} suka
           </Text>
         </LinearGradient>
         <Text style={s.hint}>

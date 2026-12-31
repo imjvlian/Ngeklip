@@ -98,7 +98,7 @@ export function StorageSettings() {
         disabled={busy || !stats?.cache}
       />
       <Button
-        label="Kosongkan unduhan demo"
+        label="Hapus unduhan contoh"
         disabled={!activity.downloads.length}
         onPress={() =>
           Alert.alert(

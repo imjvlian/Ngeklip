@@ -47,7 +47,7 @@ export default function Community() {
               fontSize: 12,
             }}
           >
-            Demo lokal
+            Konten contoh
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -96,7 +96,7 @@ export default function Community() {
               <Pressable
                 key={c.id}
                 accessibilityRole="button"
-                accessibilityLabel={"Buka kreator demo " + c.name}
+                accessibilityLabel={"Buka profil contoh " + c.name}
                 onPress={() => creatorProfile(c)}
                 style={{
                   flexGrow: 1,
@@ -158,7 +158,7 @@ export default function Community() {
                 : "Template yang kamu sukai akan muncul di sini."}
             </Text>
             <Button
-              label="Lihat semua template demo"
+              label="Lihat semua template contoh"
               onPress={() => {
                 Keyboard.dismiss();
                 setFilter("Populer");

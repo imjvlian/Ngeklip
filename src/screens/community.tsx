@@ -57,7 +57,7 @@ function Like({ item }: { item: CommunityItem }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={(liked ? "Batal suka " : "Suka ") + item.title}
-      accessibilityHint="Suka demo hanya disimpan di HP ini"
+      accessibilityHint="Tanda suka hanya disimpan di perangkat ini"
       accessibilityState={{ selected: liked }}
       onPress={() => act({ kind: "liked", id: item.id })}
       style={[
@@ -128,7 +128,7 @@ export function CommunityGrid({
                 ) : (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={"Profil demo " + creator.name}
+                    accessibilityLabel={"Profil contoh " + creator.name}
                     onPress={() => creatorProfile(creator)}
                     style={{
                       flexGrow: 1,
@@ -173,7 +173,7 @@ export function CommunityActions({ item }: { item: CommunityItem }) {
           <Avatar creator={creator} />
           <View style={{ flex: 1 }}>
             <Text style={s.label}>{creator.name}</Text>
-            <Text style={s.hint}>@{creator.id} · Demo</Text>
+            <Text style={s.hint}>@{creator.id} · Profil contoh</Text>
           </View>
         </Pressable>
         <Like item={item} />
@@ -193,13 +193,14 @@ export function CommunityActions({ item }: { item: CommunityItem }) {
       <Text style={s.hint}>
         {stored
           ? "Tersedia di Template → Unduhan."
-          : "Unduh untuk menambahkan gaya demo ke koleksi lokal."}{" "}
+          : "Unduh untuk menambahkan gaya contoh ke koleksi lokal."}{" "}
         Suka dan laporan tetap di HP ini. Laporan tidak dikirim ke moderator.
       </Text>
       {reporting &&
         (report ? (
           <Text style={s.hint}>
-            Laporan lokal · {report.reason}. Belum dikirim ke moderator.
+            Alasan laporan · {report.reason}. Laporan hanya tersimpan di
+            perangkat ini.
           </Text>
         ) : (
           <>

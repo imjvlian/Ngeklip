@@ -109,7 +109,9 @@ export default function Settings() {
     privacy: "Data, tautan dan izin sumber",
     help: "Panduan awal dan solusi kendala",
     support: "@devbyjvlian · Dukungan sukarela",
-    about: "Versi " + (Constants.expoConfig?.version ?? "pengembangan"),
+    about: Constants.expoConfig?.version
+      ? "Versi " + Constants.expoConfig.version
+      : "Tentang aplikasi",
   };
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={s.page}>

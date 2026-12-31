@@ -1,3 +1,4 @@
+import { UserMessage } from "../user-message";
 import { editAccountKeys, useAccountKeys } from "../account-keys";
 import { account, useAccount, transferPort } from "../account";
 import { transfer, type TransferNative } from "../key-transfer";
@@ -174,8 +175,8 @@ export function AiSettings({
   if (!native)
     return (
       <Text style={s.hint}>
-        Perbarui APK Android Ngeklip untuk menyimpan kunci API. Editor tetap
-        bisa digunakan tanpa AI.
+        Perbarui Ngeklip untuk menyimpan kunci API. Editor tetap bisa digunakan
+        tanpa AI.
       </Text>
     );
   const service = native;
@@ -228,20 +229,23 @@ export function AiSettings({
       !Object.hasOwn(providers, id) ||
       states[id] !== "saved"
     )
-      throw new Error("Tambahkan kunci penyedia ini di Pengaturan.");
+      throw new UserMessage("Tambahkan kunci penyedia ini di Pengaturan.");
     if ((id === "openrouter" || id === openCodeId) && !service.workspaceCatalog)
-      throw new Error("Perbarui APK untuk membaca katalog workspace.");
+      throw new UserMessage(
+        "Perbarui Ngeklip untuk membaca katalog workspace.",
+      );
     const response = await service.models(id, task).catch(() => null);
-    if (!response) throw new Error("Katalog tidak dapat dimuat. Coba lagi.");
+    if (!response)
+      throw new UserMessage("Katalog tidak dapat dimuat. Coba lagi.");
     if (response.status === "limited")
-      throw new Error(limitMessage(response, "Katalog model"));
+      throw new UserMessage(limitMessage(response, "Katalog model"));
     if (response.status !== "ok") {
       if (response.status === "denied" && id === openCodeId)
-        throw new Error(
+        throw new UserMessage(
           "Workspace menolak akses. Periksa izin Models → Read pada kunci OpenCode.",
         );
       if (response.status === "locked") await refresh().catch(() => {});
-      throw new Error(
+      throw new UserMessage(
         Object.hasOwn(messages, response.status) &&
           response.status !== "verified"
           ? messages[response.status as Result]
@@ -360,9 +364,7 @@ export function AiSettings({
               disabled={!!busy}
             />
           ) : (
-            <Text style={s.hint}>
-              Perbarui APK Android untuk memilih model.
-            </Text>
+            <Text style={s.hint}>Perbarui Ngeklip untuk memilih model.</Text>
           )}
           <Button
             label="Kelola penyedia AI"
@@ -385,7 +387,7 @@ export function AiSettings({
               </Text>
               {(!account || !service.sealTransfer) && (
                 <Text style={s.error}>
-                  Transfer belum tersedia di versi aplikasi ini.
+                  Perbarui Ngeklip untuk memindahkan kunci API.
                 </Text>
               )}
             </>
@@ -721,7 +723,7 @@ export function AiSettings({
             )
           ) : (
             <Text style={s.hint}>
-              Perbarui APK untuk menambahkan penyedia kustom.
+              Perbarui Ngeklip untuk menambahkan penyedia kustom.
             </Text>
           )}
         </>

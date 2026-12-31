@@ -132,7 +132,7 @@ export async function renderAsset(
   kind: "gif" | "emoji" | "sticker",
   value = "",
 ): Promise<PictureAsset | undefined> {
-  if (!native?.creatorImage) throw Error("Perbarui APK.");
+  if (!native?.creatorImage) throw Error("Perbarui Ngeklip.");
   const root = Paths.cache.uri.replace(/\/+$/, "") + "/";
   let temp: File | undefined;
   let png: File | undefined;

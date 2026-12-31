@@ -621,9 +621,7 @@ function CutoutControls({
         />
       </View>
       {!supported ? (
-        <Text style={s.hint}>
-          Gunakan APK Android Ngeklip terbaru untuk menghapus latar PiP.
-        </Text>
+        <Text style={s.hint}>Perbarui Ngeklip untuk menghapus latar PiP.</Text>
       ) : value?.mode === "person" ? (
         <Text style={s.hint}>
           Gunakan video dengan orang sebagai subjek. Ngeklip memisahkan orang

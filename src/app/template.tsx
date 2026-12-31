@@ -300,7 +300,7 @@ function Detail({
                 {owned
                   ? "Template Saya"
                   : shared
-                    ? "Komunitas · Demo"
+                    ? "Komunitas · Contoh"
                     : "Katalog Ngeklip"}{" "}
                 ·{" "}
                 {full

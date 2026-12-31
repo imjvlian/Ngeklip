@@ -1,3 +1,4 @@
+import { userMessage } from "../user-message";
 import { api, errors } from "../ai-client";
 import { modelHealth, recordResult } from "../analysis-routing";
 import { limitMessage } from "../ai-limit";
@@ -187,8 +188,7 @@ export function ModelPicker({
       const items = await load(provider.id);
       setCatalog({ id: provider.id, models: items });
     } catch (e) {
-      const message =
-        e instanceof Error ? e.message : "Daftar model gagal dimuat.";
+      const message = userMessage(e, "Daftar model gagal dimuat. Coba lagi.");
       if (message) {
         setCatalog(undefined);
         setError(message);
@@ -400,7 +400,7 @@ export function ModelPicker({
               color={colors.accent}
             />
             <View style={{ flex: 1 }}>
-              <Text style={s.label}>Simulasi biaya</Text>
+              <Text style={s.label}>Contoh biaya</Text>
               <Text style={s.hint}>
                 {!valid
                   ? "Isi jumlah lebih dari nol"

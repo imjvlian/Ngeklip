@@ -1,3 +1,4 @@
+import { UserMessage } from "../user-message";
 import { useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -84,17 +85,17 @@ export function ModelSettings({
   async function catalog(id: string) {
     const request = ++active.current;
     const provider = providers.find((p) => p.id === id);
-    if (!provider || !task) throw new Error("Penyedia tidak tersedia.");
+    if (!provider || !task) throw new UserMessage("Penyedia tidak tersedia.");
     if (
       !provider.workspaceCatalog &&
       id.startsWith("custom:") &&
       !(await confirmHost(provider.host))
     )
-      throw new Error("");
-    if (request !== active.current) throw new Error("");
+      throw new UserMessage("");
+    if (request !== active.current) throw new UserMessage("");
     latest.current = undefined;
     const models = await load(id, task);
-    if (request !== active.current) throw new Error("");
+    if (request !== active.current) throw new UserMessage("");
     latest.current = { provider: id, models };
     setMissing((old) => {
       const next = { ...old };

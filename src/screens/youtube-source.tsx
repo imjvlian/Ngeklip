@@ -130,9 +130,9 @@ export function YouTubeSource({
   function confirmDownload(snapshot: LocalSelection) {
     const title = metadata?.title ?? "YouTube " + snapshot.ref.providerVideoId;
     Alert.alert(
-      "Ambil klip dengan yt-dlp?",
+      "Ambil klip dari YouTube?",
       title +
-        "\n\nDengan memilih ‘Saya punya izin’, saya menyatakan memiliki hak atau izin untuk mengambil dan membuat klip video ini. HP akan menghubungi YouTube tanpa login. Potongan disimpan sebagai media proyek dan dapat memakai kuota tambahan untuk dekode.",
+        "\n\nDengan memilih ‘Saya punya izin’, saya menyatakan memiliki hak atau izin untuk mengambil dan membuat klip video ini. HP akan menghubungi YouTube tanpa login. Klip disimpan dalam proyek. Pengambilan klip dapat memakai kuota internet tambahan.",
       [
         { text: "Batal", style: "cancel" },
         {
@@ -375,7 +375,7 @@ export function YouTubeSource({
           )}
           {engine?.supportsYtDlp && (
             <>
-              <Text style={s.label}>Ambil dari YouTube · yt-dlp</Text>
+              <Text style={s.label}>Ambil dari YouTube</Text>
               <Text style={s.hint}>
                 Video publik hingga 720p. Maksimal 13 rentang, masing-masing
                 sampai 5 menit. Akses dapat dibatasi oleh YouTube.

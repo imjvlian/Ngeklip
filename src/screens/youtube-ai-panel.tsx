@@ -85,7 +85,7 @@ function problem(e: unknown, stage: number) {
     if (code === "range")
       return "Periksa waktu mulai dan selesai terhadap durasi video.";
     if (code === "captions")
-      return "Caption bertiming tidak tersedia di rentang ini. Coba bahasa lain atau izinkan transkripsi audio.";
+      return "Teks dengan penanda waktu tidak tersedia di rentang ini. Coba bahasa lain atau izinkan transkripsi audio.";
     if (code === "empty") return "Belum ada momen yang bisa diimpor.";
     if (code === "missing")
       return "Pilih ulang model transkripsi dan analisis di Pengaturan.";
@@ -400,7 +400,7 @@ export function YoutubeAiPanel({
           report(
             "Transkripsi · " +
               transcription?.model +
-              " meminta kredit (402). Analisis teks belum dimulai. Cek kuota audio atau pilih penyedia lain.",
+              " meminta kredit. Analisis teks belum dimulai. Cek kuota audio atau pilih penyedia lain.",
           );
         else if (
           active() &&
@@ -410,7 +410,7 @@ export function YoutubeAiPanel({
           report(
             "Analisis teks · " +
               analysis?.model +
-              " ditolak (402). Periksa kuota atau pilih model Gratis.",
+              " memerlukan kredit. Periksa kuota atau pilih model gratis.",
           );
         else
           report(problem(active() ? e : new FlowError("cancelled"), lastStage));
@@ -727,9 +727,7 @@ export function YoutubeAiPanel({
         !native.youtubeAudio ||
         !api?.transcribe ||
         !api.analyzeMoments ? (
-        <Text style={s.hint}>
-          Perbarui aplikasi Android agar dapat menganalisis tautan.
-        </Text>
+        <Text style={s.hint}>Perbarui Ngeklip untuk menganalisis tautan.</Text>
       ) : !analysis || !momentDestination(analysis) ? (
         <>
           <Text style={s.hint}>

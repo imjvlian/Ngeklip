@@ -3,25 +3,26 @@ import { validateRanges, vodReference, type LocalSelection } from "./vod.ts";
 
 export const clipErrors = {
   metadata:
-    "YouTube tidak memberikan metadata video. Periksa akses publik dan koneksi.",
-  rate: "YouTube membatasi permintaan (429). Tunggu sebelum mencoba lagi.",
+    "Informasi video tidak tersedia. Periksa koneksi dan pastikan video dapat diakses publik.",
+  rate: "YouTube membatasi permintaan. Tunggu sebelum mencoba lagi.",
   ytExecutable:
-    "YT01 · Android tidak menyediakan program bawaan. Pasang ulang pembaruan APK lengkap.",
-  ytScript:
-    "YT02 · Gagal menyiapkan yt-dlp dari APK. Periksa ruang penyimpanan.",
-  ytArchive: "YT03 · Paket pustaka YouTube tidak ditemukan dalam APK.",
+    "YouTube tidak dapat dibuka di perangkat ini. Perbarui Ngeklip.",
+  ytScript: "YouTube belum siap. Periksa ruang penyimpanan lalu coba lagi.",
+  ytArchive: "Fitur YouTube tidak tersedia. Perbarui Ngeklip.",
   ytInstall:
-    "YT04 · Pemulihan pustaka YouTube gagal. Periksa ruang penyimpanan.",
-  ytRetry: "YT05 · Modul YouTube tetap gagal dimulai setelah pemulihan.",
-  ytLink: "YT06 · Android tidak bisa memuat dependensi modul YouTube.",
-  runtime: "YT07 · Modul YouTube gagal saat dijalankan di perangkat ini.",
-  bridge: "Android gagal mengirim hasil pembacaan caption ke aplikasi.",
-  payload: "Data caption dari Android tidak dapat dibaca.",
-  disabled: "Perbarui aplikasi Android untuk menggunakan yt-dlp.",
+    "YouTube belum bisa digunakan. Kosongkan ruang penyimpanan lalu coba lagi.",
+  ytRetry: "YouTube belum siap. Tutup dan buka kembali Ngeklip.",
+  ytLink:
+    "Perangkat ini tidak dapat membuka YouTube dari Ngeklip. Gunakan video dari galeri.",
+  runtime:
+    "YouTube berhenti merespons. Coba lagi atau gunakan video dari galeri.",
+  bridge: "Teks YouTube gagal dimuat. Coba lagi.",
+  payload: "Teks YouTube tidak dapat dibaca. Coba bahasa lain.",
+  disabled: "Perbarui Ngeklip untuk mengambil klip dari YouTube.",
   limited: "Pilih maksimal 13 rentang, masing-masing hingga 5 menit.",
   invalid: "Periksa ID dan waktu klip.",
   login: "YouTube meminta login. Pengambilan tanpa akun tidak tersedia.",
-  denied: "YouTube menolak akses media (403). Coba MP4 galeri.",
+  denied: "YouTube menolak akses ke video ini. Pilih video dari galeri.",
   restricted:
     "Akses YouTube dibatasi atau memerlukan login. Gunakan MP4 yang kamu miliki.",
   duration: "Durasi hasil berbeda dari rentang pilihan. Periksa waktu akhir.",
@@ -31,9 +32,9 @@ export const clipErrors = {
   storage: "Proyek gagal disimpan. Periksa ruang penyimpanan lalu coba lagi.",
   space: "Ruang penyimpanan tidak mencukupi.",
   busy: "Pengambilan lain masih berjalan.",
-  ffmpeg: "FFmpeg gagal memotong media ini.",
+  ffmpeg: "Video gagal dipotong. Coba rentang lain.",
   cancelled: "Pengambilan dibatalkan.",
-  failed: "yt-dlp gagal mengambil video. Coba lagi atau gunakan MP4 galeri.",
+  failed: "Video gagal diambil. Coba lagi atau pilih video dari galeri.",
 };
 export type Result = { status: string; uri?: string; duration?: number };
 export function checkSelection({ ref, ranges }: LocalSelection) {

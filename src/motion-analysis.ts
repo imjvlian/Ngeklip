@@ -17,7 +17,7 @@ async function request(
   y: number,
 ) {
   if (!engine?.analyzeMotion)
-    throw new Error("Perbarui APK Ngeklip untuk menganalisis gerakan.");
+    throw new Error("Perbarui Ngeklip untuk menganalisis gerakan.");
   let uri = source.uri;
   if (uri === demo) {
     const asset = await Asset.fromModule(

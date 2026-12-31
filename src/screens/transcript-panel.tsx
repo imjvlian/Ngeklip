@@ -181,7 +181,7 @@ export function TranscriptPanel({
         : code === "credit"
           ? "Transkripsi · " +
             choice?.model +
-            " meminta kredit (402). Tarif analisis teks terpisah."
+            " meminta kredit. Tarif analisis teks terpisah."
           : (errors[code] ??
             "Transkripsi belum berhasil. Periksa penyedia dan coba lagi."),
     );
@@ -501,13 +501,13 @@ export function TranscriptPanel({
         </Text>
       )}
       {!api?.transcribe ? (
-        <Text style={s.hint}>Perbarui APK Android untuk transkripsi.</Text>
+        <Text style={s.hint}>Perbarui Ngeklip untuk transkripsi.</Text>
       ) : !plan ? (
         <Text style={s.error}>Rentang terlalu panjang. Pangkas video.</Text>
       ) : !ready ? (
         <Text style={s.hint}>
-          Gunakan video utama dan klip tambahan dari galeri. Demo Senja tidak
-          memiliki trek suara.
+          Gunakan video utama dan klip tambahan dari galeri. Video contoh Senja
+          tidak memiliki trek suara.
         </Text>
       ) : local ? (
         <>
@@ -684,7 +684,7 @@ export function TranscriptPanel({
                 ? "Waktu per segmen"
                 : doc.transcript.timing === "mixed"
                   ? "Waktu per kata dan segmen"
-                  : "Bertiming"}
+                  : "Dengan penanda waktu"}
           </Text>
           {stale && (
             <Text style={s.error}>

@@ -911,7 +911,7 @@ export default function Editor({
                       : store.saved
                         ? "Tersimpan"
                         : dirty
-                          ? "Menunggu simpan otomatis…"
+                          ? "Menunggu penyimpanan otomatis…"
                           : "Simpan otomatis aktif"}
                   </Text>
                 </ScrollView>

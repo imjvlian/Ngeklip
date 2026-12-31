@@ -110,9 +110,7 @@ export function VoiceRecorder({ disabled, onRecorded, onBusy }: Props) {
   }
 
   if (!native?.startVoice || !native.finishVoice) {
-    return (
-      <Text style={s.hint}>Perbarui APK Ngeklip untuk merekam narasi.</Text>
-    );
+    return <Text style={s.hint}>Perbarui Ngeklip untuk merekam narasi.</Text>;
   }
   return (
     <>

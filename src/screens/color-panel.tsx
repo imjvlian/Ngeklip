@@ -35,8 +35,7 @@ export function ColorPanel({ doc, change, target, select, seek }: Props) {
   if (!canGrade)
     return (
       <Text style={s.hint}>
-        Gunakan APK Android Ngeklip terbaru untuk melihat dan mengekspor filter
-        warna.
+        Perbarui Ngeklip untuk melihat dan mengekspor filter warna.
       </Text>
     );
   const { clips = [], pip = [] } = doc;

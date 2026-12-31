@@ -58,8 +58,8 @@ export function ExportRecovery() {
       {retry && (
         <>
           <Text style={s.hint}>
-            Render ulang dari awal dengan sumber dan pengaturan yang sama.
-            Tautan video memerlukan koneksi internet.
+            Ekspor ulang dari awal dengan video dan pengaturan yang sama. Tautan
+            video memerlukan koneksi internet.
           </Text>
           <Button
             active

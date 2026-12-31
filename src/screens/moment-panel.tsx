@@ -123,7 +123,7 @@ export function MomentPanel({
       return close(
         "Analisis teks · " +
           choice?.model +
-          " ditolak (402). Periksa kuota atau pilih model Gratis.",
+          " memerlukan kredit. Periksa kuota atau pilih model gratis.",
       );
     close(reasons[code] ?? errors[code] ?? "Analisis gagal. Coba lagi nanti.");
   }
@@ -337,9 +337,7 @@ export function MomentPanel({
             </>
           )}
           {!api?.analyzeMoments ? (
-            <Text style={s.hint}>
-              Perbarui APK Android untuk analisis momen.
-            </Text>
+            <Text style={s.hint}>Perbarui Ngeklip untuk analisis momen.</Text>
           ) : !choice || !destination ? (
             <Text style={s.hint}>
               Pilih model analisis momen di Pengaturan → Model AI.

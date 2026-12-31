@@ -129,7 +129,7 @@ export function JoinPanel({
           )}
           {!canPreviewJoins && (
             <Text style={s.hint}>
-              Perbarui APK Android untuk pratinjau dan ekspor efek transisi.
+              Perbarui Ngeklip untuk pratinjau dan ekspor efek transisi.
             </Text>
           )}
           {effect === "blur" &&

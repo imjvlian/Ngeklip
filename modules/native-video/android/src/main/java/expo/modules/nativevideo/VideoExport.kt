@@ -73,7 +73,7 @@ internal class VideoExport {
 
         override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
           if (output !== file) return
-          finish("error", "Ekspor gagal (${exportException.errorCode}). Periksa sumber atau coba 720p.")
+          finish("error", "Ekspor gagal. Periksa video sumber atau coba resolusi 720p.")
         }
       }
       val engine = plan.transformer(context, listener)

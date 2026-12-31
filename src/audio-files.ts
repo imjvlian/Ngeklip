@@ -1,3 +1,4 @@
+import { UserMessage } from "./user-message";
 import { requireOptionalNativeModule } from "expo";
 import { getDocumentAsync } from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
@@ -44,10 +45,10 @@ export async function analyzeBeats(key: string) {
   const uri = audioSource(key);
   if (!uri) throw new Error("Salinan audio tidak ditemukan.");
   if (!native?.inspectAudio)
-    throw new Error("Perbarui APK Ngeklip untuk mendeteksi ketukan.");
+    throw new UserMessage("Perbarui Ngeklip untuk mendeteksi ketukan.");
   const info = await native.inspectAudio(uri, false);
   if (!info.beats)
-    throw new Error("Perbarui APK Ngeklip untuk mendeteksi ketukan.");
+    throw new UserMessage("Perbarui Ngeklip untuk mendeteksi ketukan.");
   return info.beats;
 }
 export function exportAudio(audio?: Audio) {
@@ -76,7 +77,7 @@ async function inspect(file: File, extract: boolean): Promise<Inspection> {
   const uri = localUri(file);
   if (native?.inspectAudio) return native.inspectAudio(uri, extract);
   if (extract)
-    throw new Error("Gunakan build Android Ngeklip untuk mengekstrak audio.");
+    throw new Error("Gunakan Ngeklip di Android untuk mengekstrak audio.");
   // Expo Go can preview and measure imported audio, but has no PCM decoder.
   const player = createVideoPlayer({ uri, contentType: "progressive" });
   try {

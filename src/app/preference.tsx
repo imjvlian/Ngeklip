@@ -188,15 +188,16 @@ export default function Preference() {
               <Text style={s.label}>Data di perangkat</Text>
               <Text style={s.hint}>
                 Ngeklip menyimpan proyek, salinan video impor, nama profil,
-                pilihan tema dan aktivitas demo di perangkat. Hapus proyek di
-                tab Proyek untuk melepaskan salinan video yang tidak dipakai
+                pilihan tema dan aktivitas komunitas di perangkat. Hapus proyek
+                di tab Proyek untuk melepaskan salinan video yang tidak dipakai
                 lagi.
               </Text>
               <Text style={s.label}>Tautan dan komunitas</Text>
               <Text style={s.hint}>
                 Pemutar menghubungi server video saat kamu membuka tautan. URL
                 tersimpan bersama proyek, jadi hindari tautan yang memuat token
-                rahasia. Laporan demo tidak dikirim ke moderator.
+                rahasia. Laporan hanya disimpan di perangkat dan tidak dikirim
+                ke moderator.
               </Text>
               <Text style={s.label}>Izin sumber</Text>
               <Text style={s.hint}>
@@ -238,7 +239,9 @@ export default function Preference() {
           {section === "about" && (
             <>
               <Text style={s.section}>
-                Ngeklip · {Constants.expoConfig?.version ?? "pengembangan"}
+                Ngeklip
+                {Constants.expoConfig?.version &&
+                  " · " + Constants.expoConfig.version}
               </Text>
               <Text style={s.hint}>
                 Studio klip vertikal untuk Android. Komunitas saat ini memakai

@@ -160,7 +160,7 @@ export function TemplateCard({
           : "Kombinasi"
         : "Pribadi"
       : "creator" in item && "category" in item
-        ? "Demo · " + item.category
+        ? "Contoh · " + item.category
         : "Bawaan";
   const summary = "9:16 · " + item.style.position;
   const title = (

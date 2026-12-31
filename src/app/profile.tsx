@@ -219,7 +219,7 @@ function AccountSummary() {
         <Text style={[s.hint, { flex: 1 }]}>
           {account
             ? "Memeriksa sesi akun…"
-            : "Mode lokal · Layanan akun belum dikonfigurasi."}
+            : "Mode lokal · Layanan akun belum tersedia."}
         </Text>
       </View>
     );
@@ -463,7 +463,7 @@ export default function Profile() {
                   })
                 : "–",
             ],
-            ["Template demo disukai", String(liked.length)],
+            ["Template contoh yang disukai", String(liked.length)],
           ].map(([label, value]) => (
             <View key={label} style={s.row}>
               <Text style={[s.hint, { flex: 1 }]}>{label}</Text>

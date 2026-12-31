@@ -11,7 +11,7 @@ async function migrate(db: SQLiteDatabase) {
   );
   const version = row?.user_version ?? 0;
   if (version > migrations.length)
-    throw new Error("Perbarui Ngeklip untuk membuka database ini.");
+    throw new Error("Perbarui Ngeklip untuk membuka proyek di perangkat ini.");
   await db.withTransactionAsync(async () => {
     for (let i = version; i < migrations.length; i++) {
       await db.execAsync(migrations[i] + " PRAGMA user_version = " + (i + 1));

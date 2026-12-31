@@ -71,6 +71,14 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] **UI-08 · OPPO CPH2387.** APK arm64 tanpa Metro. Verifikasi kontrol Profil saya, level, akun, paket dan profil demo Nara Pagi. Pencarian @nara menampilkan dua template dan tetap aktif setelah kembali dari Lampu Kota. Hasil kosong dapat diatur ulang ke enam template Populer. TypeScript, 312 tes JavaScript dan 131 tes Kotlin lulus.
 - [ ] **UI-08 · Verifikasi tambahan.** Cek nama panjang, teks 130%, kedua tema dan mode tanpa akun.
 
+### UI-09 · Tipografi dan bahasa rilis
+
+- [x] Rapikan pesan versi aplikasi, YouTube, ekspor, AI, akun dan komunitas. Tandai profil serta aktivitas contoh secara jelas. Pertahankan informasi biaya, izin dan tujuan pengiriman data.
+- [x] Sesuaikan tinggi baris judul, label dan pesan kesalahan. Tombol bersama memiliki tinggi minimal 48 dp dan label dapat membungkus. Pertahankan ukuran teks yang disusun pengguna pada kanvas.
+- [x] Jalankan `node scripts/check-release-copy.mjs` sebelum pengemasan rilis melalui Gradle. Pemeriksaan mencakup literal TypeScript, JSX, dialog Kotlin dan sumber strings.xml modul video. Teks dari pengguna atau penyedia eksternal tidak tercakup.
+- [x] APK UI-09 arm64 tanpa Metro berhasil dibuat. Pemeriksaan manual paket menemukan 0 dari 25 frasa lama dan 6 dari 6 contoh pengganti. Gradle menjalankan audit sumber, TypeScript lulus, 334 tes JavaScript dan 134 tes Kotlin lulus.
+- [ ] Verifikasi visual APK pada layar kecil dengan kedua tema dan teks 100% serta 130%. Periksa tab, tombol panjang, pesan kesalahan, label proyek dan pembaca layar.
+
 ### Pemeriksaan setiap tahap
 
 - [ ] Bandingkan tampilan sebelum dan sesudah dengan data demo pada layar kecil dan sedang, tema terang dan gelap, serta ukuran teks standar dan 130%. Periksa kontras, label pembaca layar, target sentuh minimal 48 dp dan tombol Kembali Android.
