@@ -1,3 +1,4 @@
+import { joinSchema } from "./joins.ts";
 import { animationSchema } from "./subtitle-animation.ts";
 import { vodReference } from "./vod.ts";
 import { transcriptSchema } from "./transcript.ts";
@@ -197,6 +198,7 @@ export const projectSchema = z
           .object({
             ...part,
             ...motion,
+            entry: joinSchema.optional(),
             fit: z.enum(["contain", "cover"]),
             duration: z.int().positive(),
           })
@@ -226,7 +228,11 @@ export const projectSchema = z
     version: z.literal(1).optional(),
     segments: z
       .array(
-        z.object({ start: z.int().nonnegative(), end: z.int().positive() }),
+        z.object({
+          start: z.int().nonnegative(),
+          end: z.int().positive(),
+          entry: joinSchema.optional(),
+        }),
       )
       .min(1)
       .max(64)

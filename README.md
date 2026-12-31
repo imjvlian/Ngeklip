@@ -284,6 +284,14 @@ Ketuk grup aktif untuk kembali ke timeline. Pilih blok video, PiP atau gambar un
 
 Ketuk blok subtitle untuk mengoreksi kalimat. Geser bagian tengah untuk mengatur posisi waktu atau tarik tepinya untuk memangkas durasi. Saat magnet aktif, garis bantu menunjukkan pertemuan tepi klip dengan penanda. Perbesar timeline untuk memilih frasa pendek.
 
+### Transisi antarklip
+
+Belah video di **Klip → Potong** atau tambah klip di **Klip → Susun**. Ketuk **+** di atas sambungan pada timeline. Ikon di kiri baris transisi membuka sambungan terdekat dari posisi putar. Jika beberapa sambungan berdekatan, perbesar timeline atau gunakan panah di panel transisi.
+
+Pilih Pudar, Larut piksel, Geser, Sapu, Zoom, Kilatan, Buram atau Putar. **Tanpa** menghapus efek. Atur durasi 0,1–2 detik lalu pilih **Terapkan** atau **Terapkan dan putar**. Aktifkan **Semua sambungan** untuk menerapkan satu pengaturan ke seluruh rangkaian. Satu langkah urungkan memulihkan pengaturan sebelumnya.
+
+Efek melekat pada klip yang masuk. Setengah durasi dipakai pada tiap sisi sambungan dan dibatasi separuh panjang klip terpendek setelah pengaturan kecepatan. Larut piksel melewati hitam. Buram memakai zoom dan pudar pada Android sebelum versi 12. Video tidak ditumpuk, sehingga durasi hasil, audio dan waktu subtitle tetap sama. Kontrol pudar di kedua ujung klip tetap tersedia secara terpisah.
+
 ### Animasi subtitle
 
 Gunakan proyek yang sudah memiliki subtitle atau buat subtitle melalui **Teks → Subtitle**. Buka **Teks → Animasi → Galeri**, pilih preset dan tekan **Ulang** untuk memutar contoh. **Terapkan semua** menyimpan gaya ke seluruh trek subtitle. Pilih **Statis** di Gerak untuk menonaktifkan animasi.

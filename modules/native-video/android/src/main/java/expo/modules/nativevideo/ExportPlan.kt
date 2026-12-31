@@ -99,6 +99,7 @@ internal class ExportPlan(json: JSONObject) {
   }
   private val duration = parts.fold(0L) { total, part -> Math.addExact(total, part.duration) }
   private val mix = AudioMix(json, duration)
+  private val joins = json.rows("joins").map(::JoinWindow)
   private val images = json.rows("images").map { PictureLayer(it) }
   private val subtitles = json.optJSONObject("subtitles")?.let { SubtitleTrack(it) }
   private val captions = json.rows("layers")
@@ -112,6 +113,7 @@ internal class ExportPlan(json: JSONObject) {
 
   init {
     require(fps in setOf(24, 30, 60) && bitrate >= 0)
+    require(joins.size <= 75 && joins.zipWithNext().all { (a,b) -> a.cut+a.half <= b.cut-b.half })
   }
 
   private fun media(uri: Uri, range: ClipRange): MediaItem {
@@ -135,6 +137,7 @@ internal class ExportPlan(json: JSONObject) {
 
   private fun mainSequence(): EditedMediaItemSequence {
     val items = parts.flatMap { part ->
+      val activeJoins = joins.filter { it.cut+it.half > part.offset && it.cut-it.half < part.offset+part.duration }
       var sourceOffset = 0L
       part.ranges.map { range ->
         val processors = mix.primaryProcessors(part.offset + part.speed.outputAt(sourceOffset))
@@ -169,6 +172,7 @@ internal class ExportPlan(json: JSONObject) {
           effects.add(FrameMotion(part.motion, part.duration, part.offset))
         }
         if (part.fade || part.motion.hasOpacity) effects.add(FadeToBlack(part.offset, part.duration, part.fade, part.motion))
+        if (activeJoins.isNotEmpty()) effects.add(GlEffect { _, hdr -> JoinProgram(activeJoins,hdr) })
         EditedMediaItem.Builder(media(part.uri, range))
           .apply { if (part.speed.rates.any { it.speed != 1.0 }) setSpeed(rate) }
           .setEffects(Effects(processors, effects))

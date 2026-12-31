@@ -15,6 +15,7 @@ import { playbackSource } from "./gallery";
 import { textLayers } from "./presets";
 import type { Preferences } from "./preferences";
 import { clipDuration, sections } from "./timeline";
+import { transitionPlan } from "./joins";
 
 export type ExportSettings = Pick<
   Preferences,
@@ -31,6 +32,7 @@ export const engine = requireOptionalNativeModule<{
     request: string,
   ) => Promise<{ preview?: string; points?: number[][]; lost?: number }>;
   supportsMultitrack?: boolean;
+  supportsJoins?: boolean;
   supportsCutout?: boolean;
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
@@ -54,9 +56,12 @@ export async function startExport(
   if (!engine?.startExport)
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
+  const joins = transitionPlan(doc);
+  if (joins.length && !engine.supportsJoins)
+    throw Error("Perbarui APK Ngeklip untuk mengekspor transisi antarklip.");
   if (doc.subtitles && !currentSubtitles(doc))
     throw new Error(
-      "Waktu subtitle berubah. Buat ulang atau hapus subtitle di panel AI.",
+      "Waktu subtitle berubah. Buat ulang atau hapus subtitle di Teks → Subtitle.",
     );
   if (doc.subtitles?.animation && !engine.supportsAnimatedSubtitles)
     throw new Error("Perbarui APK Ngeklip untuk mengekspor animasi subtitle.");
@@ -174,6 +179,7 @@ export async function startExport(
       pip,
       transform: doc.transform,
       transition: doc.transition,
+      joins,
       layers: textLayers(doc),
       subtitles: doc.subtitles && {
         style: doc.subtitles.style,

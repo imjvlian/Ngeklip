@@ -27,6 +27,7 @@ type VideoStyle = {
   transition?: Transition;
 };
 export type ExtraClip = VideoStyle & {
+  entry?: import("./joins").Join;
   uri: string;
   start: number;
   end: number;
@@ -59,6 +60,8 @@ export function needsPreviewClock(doc: ProjectDocument) {
     doc.transform?.end ||
     doc.transform?.points?.length ||
     doc.transition === "fade" ||
+    doc.segments?.some((s) => s.entry) ||
+    doc.clips?.[0]?.entry ||
     doc.pip?.length ||
     doc.images?.length ||
     doc.audio?.track ||

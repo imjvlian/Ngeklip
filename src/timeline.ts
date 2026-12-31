@@ -37,7 +37,11 @@ export function dragTime(
   return Math.min(upper, Math.max(lower, ms));
 }
 
-export type Segment = { start: number; end: number };
+export type Segment = {
+  start: number;
+  end: number;
+  entry?: import("./joins").Join;
+};
 type EditedRange = Segment & { segments?: Segment[] };
 
 export function sections(range: EditedRange): Segment[] {
@@ -70,7 +74,7 @@ export function splitAt(range: EditedRange, ms: number) {
   if (index < 0) return null;
   return [
     ...parts.slice(0, index),
-    { start: parts[index].start, end: ms },
+    { ...parts[index], end: ms },
     { start: ms, end: parts[index].end },
     ...parts.slice(index + 1),
   ];
@@ -91,6 +95,7 @@ export function normalizeTrim<T extends object>(
   const end = update.end ?? range.end;
   const segments = range.segments
     .map((part) => ({
+      ...part,
       start: part.start === range.start ? start : Math.max(start, part.start),
       end: part.end === range.end ? end : Math.min(end, part.end),
     }))

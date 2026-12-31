@@ -49,10 +49,17 @@ class NativeVideoModule : Module() {
     Constant("supportsCutout") { true }
     Constant("supportsPipBlend") { true }
     Constant("supportsColor") { true }
+    Constant("supportsJoins") { true }
     View(ColorVideoView::class) {
       GroupView<ColorVideoView> {}
       Prop("cutoutJson") { view: ColorVideoView, json: String -> view.cutoutJson = json }
       Prop("values") { view: ColorVideoView, values: List<Double> -> view.values = values }
+      Prop("joinFrame") { view: ColorVideoView, value: String ->
+        view.joinFrame = value.takeIf { it.isNotEmpty() }?.let {
+          val row = org.json.JSONArray(it)
+          JoinFrame(row.getString(0), row.getDouble(1).toFloat())
+        }
+      }
       // React Native clears layer effects when it applies base props.
       OnViewDidUpdateProps { view -> view.applyGrade() }
     }

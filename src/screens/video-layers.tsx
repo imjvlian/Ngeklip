@@ -311,7 +311,11 @@ export function AppendedPreview({
       >
         <AuxiliaryVideo
           key={index + ":" + clip.uri}
-          animatedCaptions={!!doc.subtitles?.animation}
+          animatedCaptions={
+            !!doc.subtitles?.animation ||
+            !!clip.entry ||
+            !!doc.clips?.[index + 1]?.entry
+          }
           muted={false}
           volume={volume}
           clip={clip}
@@ -1145,13 +1149,17 @@ export function VideoLayers({
             <>
               <Button
                 label={
-                  fade ? "Transisi · Pudar ke hitam" : "Transisi · Tanpa efek"
+                  fade ? "Pudar di kedua ujung · Aktif" : "Pudar di kedua ujung"
                 }
                 active={fade}
                 onPress={() =>
                   editVideo({ transition: fade ? "none" : "fade" })
                 }
               />
+              <Text style={s.hint}>
+                Untuk transisi antarklip, belah video atau tambah klip lalu
+                ketuk + di atas sambungan pada timeline.
+              </Text>
             </>
           )}
         </>

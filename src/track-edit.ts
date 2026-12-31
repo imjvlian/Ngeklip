@@ -81,7 +81,9 @@ export function trimBlock(
     // A video trim closes the gap. Other tracks retain their output coordinates.
     if (primary) {
       if (doc.segments) {
-        const segments = parts.map((p, i) => (i === index ? source : p));
+        const segments = parts.map((p, i) =>
+          i === index ? { ...p, ...source } : p,
+        );
         patch = {
           segments,
           start: Math.min(doc.start, segments[0].start),

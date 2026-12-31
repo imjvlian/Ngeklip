@@ -429,7 +429,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] Sediakan tiga kombinasi gaya, durasi, intensitas, kurva gerak dan warna aksen sesuai efek. Simpan hingga 30 preset pribadi di perangkat tanpa isi subtitle.
 - [x] Uji perhitungan waktu kata, frasa pendek, gerak mundur, emoji, ketukan yang digeser serta proyek lama tanpa animasi.
 - [ ] Bandingkan animasi pratinjau dengan hasil MP4 di HP, termasuk perpindahan klip, keterbacaan dan kelancaran pada perangkat kelas menengah.
-- [ ] 23B · Preset transisi, durasi dan pintasan pada sambungan klip.
+- [x] 23B · Tambahkan delapan preset, durasi 0,1–2 detik, pintasan untuk sambungan hasil belah dan klip tambahan, serta penerapan ke semua sambungan.
+- [x] 23B · Uji penyimpanan, urungkan dan ulangi, batas waktu, pemindahan klip, kecepatan dan pengelompokan pintasan ketika timeline padat di JavaScript.
+- [ ] 23B · Jalankan tes Kotlin dan bandingkan pratinjau dengan ekspor MP4 setelah build Android berikutnya, termasuk klip pendek, PiP, pemutaran berturut-turut dan video dengan perubahan kecepatan.
 - [ ] 23C · Efek video dengan intensitas dan rentang waktu.
 - [ ] 23D · Animasi masuk, keluar dan berulang untuk lapisan.
 - [ ] 23E · Katalog pratinjau efek, favorit, urutan dan penyalinan atribut.

@@ -42,9 +42,22 @@ internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoVi
   var values: List<Double> = emptyList()
 
   var cutoutJson = ""
+  var joinFrame: JoinFrame? = null
+  private val tilePaint = Paint().apply { color = android.graphics.Color.BLACK }
   private val preview = PreviewMask(this)
 
   override fun dispatchDraw(canvas: Canvas) {
+    val frame = joinFrame
+    if (frame != null) {
+      val w = width.toFloat()
+      val h = height.toFloat()
+      val save = canvas.save()
+      frame.before(canvas,w,h)
+      super.dispatchDraw(canvas)
+      canvas.restoreToCount(save)
+      frame.after(canvas,w,h,tilePaint)
+      return
+    }
     val mask = preview.alpha
     if (mask == null) return super.dispatchDraw(canvas)
     val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
@@ -68,9 +81,13 @@ internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoVi
     val key = cutoutJson.takeIf { it.isNotEmpty() }?.let { JSONObject().put("cutout",JSONObject(it)).pipCutout() }
     val chroma = key?.takeIf { !it.person && Build.VERSION.SDK_INT >= 33 }
     preview.update(if (chroma == null) key else null, color, cutoutJson, values)
-    if (Build.VERSION.SDK_INT >= 33) {
+    val radius = (joinFrame?.blur ?: 0f) * width
+    if (Build.VERSION.SDK_INT >= 31 && radius > 0f) {
+      setRenderEffect(RenderEffect.createBlurEffect(radius,radius,android.graphics.Shader.TileMode.CLAMP))
+    } else if (Build.VERSION.SDK_INT >= 33) {
       setRenderEffect(if (color != null || chroma != null) effect(color ?: grade(List(8){0.0}),chroma) else null)
     } else {
+      if (Build.VERSION.SDK_INT >= 31) setRenderEffect(null)
       val paint = color?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(it.androidMatrix()) } }
       setLayerType(if (paint == null) LAYER_TYPE_NONE else LAYER_TYPE_HARDWARE, paint)
     }

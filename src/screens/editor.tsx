@@ -1,4 +1,5 @@
 import { SubtitleAnimations } from "./subtitle-animations";
+import { transitionPlan } from "../joins";
 import { CanvasTools } from "./canvas-tools";
 import {
   manualTools,
@@ -267,7 +268,11 @@ export default function Editor({
       p.audioMixingMode = "mixWithOthers";
     },
   );
-  const analyzed = !!activeCamera(doc) || !!doc.subtitles?.animation;
+  const analyzed =
+    !!activeCamera(doc) ||
+    !!doc.subtitles?.animation ||
+    !!doc.segments?.some((p) => p.entry) ||
+    !!doc.clips?.[0]?.entry;
   useEffect(() => {
     player.timeUpdateEventInterval = analyzed ? 1 / 30 : 0.1;
   }, [player, analyzed]);
@@ -611,6 +616,11 @@ export default function Editor({
                     locateControls={locateControls}
                     extra={appended ? extra : null}
                     actions={{
+                      playFrom: (ms) => {
+                        seekOutput(ms);
+                        if (ms >= primary) setPlayingExtra(true);
+                        else player.play();
+                      },
                       seekOutput,
                       pause,
                       audioUri,
@@ -1124,31 +1134,39 @@ function PreviewVideo({
   const now = usePosition(player, extra === null && needsPreviewClock(doc));
   const time = extra ?? primaryToOutput(doc, now);
   const playing = extra === null ? isPlaying : playingExtra;
+  const joins = useMemo(() => transitionPlan(doc), [doc]);
+  const frame = joins.find((p) => Math.abs(time - p.cut) < p.half);
   return (
     <>
-      <PrimaryTransform
-        camera={activeCamera(doc)}
-        sourceMs={now}
-        transform={doc.transform}
-        transition={doc.transition}
-        time={time}
-        duration={primaryDuration(doc)}
+      <ColorVideo
+        join={
+          frame ? [frame.effect, (time - frame.cut) / frame.half] : undefined
+        }
       >
-        <ColorVideo grade={doc.grade}>
-          <SourceVideo player={player} fit={doc.fit} />
-        </ColorVideo>
-      </PrimaryTransform>
-      {extra !== null && (
-        <AppendedPreview
-          volume={sourceGain(doc.audio, time, outputDuration(doc))}
-          doc={doc}
+        <PrimaryTransform
+          camera={activeCamera(doc)}
+          sourceMs={now}
+          transform={doc.transform}
+          transition={doc.transition}
           time={time}
-          playing={playing}
-          onTime={onTime}
-          onEnd={onEnd}
-          onError={onError}
-        />
-      )}
+          duration={primaryDuration(doc)}
+        >
+          <ColorVideo grade={doc.grade}>
+            <SourceVideo player={player} fit={doc.fit} />
+          </ColorVideo>
+        </PrimaryTransform>
+        {extra !== null && (
+          <AppendedPreview
+            volume={sourceGain(doc.audio, time, outputDuration(doc))}
+            doc={doc}
+            time={time}
+            playing={playing}
+            onTime={onTime}
+            onEnd={onEnd}
+            onError={onError}
+          />
+        )}
+      </ColorVideo>
       <AudioPreview doc={doc} player={player} time={time} playing={playing} />
       <Pips doc={doc} time={time} playing={playing} />
       <Pictures doc={doc} time={time} />

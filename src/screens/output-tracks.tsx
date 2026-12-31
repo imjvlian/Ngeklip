@@ -21,6 +21,8 @@ import {
 import { outputDuration } from "../video-layers";
 import { useAppearance, brand } from "./ui";
 import { Tool } from "./editor-tools";
+import { JoinPanel } from "./join-panel";
+import { junctions, editJoin, joinNames, joinMarkers } from "../joins";
 
 const fill = {
   primary: "#AC2859",
@@ -43,6 +45,7 @@ const trackIcon = {
   music: "musical-notes-outline",
 } as const;
 export type TrackActions = {
+  playFrom: (ms: number) => void;
   seekOutput: (ms: number, next?: ProjectDocument) => void;
   open: (b: Block, reveal?: boolean) => void;
   selected?: string;
@@ -92,6 +95,13 @@ export function OutputTracks({
   const total = outputDuration(doc);
   const zoomLimit = timelineZoomLimit(total);
   const rows = useMemo(() => timelineRows(doc), [doc]);
+  const cuts = useMemo(() => junctions(doc), [doc]);
+  const [index, selectJoin] = useState<number | null>(null);
+  const point = index === null ? undefined : cuts[index];
+  function openJoin(i: number) {
+    actions.pause();
+    selectJoin(i);
+  }
   const music = useMemo(() => audioTracks(doc.audio), [doc.audio]);
   const track =
     music.find((t) => t.uri === actions.audioUri) ??
@@ -532,6 +542,27 @@ export function OutputTracks({
   );
   return (
     <View style={{ gap: 4, marginHorizontal: 8 }}>
+      {point && (
+        <JoinPanel
+          key={point.index}
+          point={point}
+          count={cuts.length}
+          choose={selectJoin}
+          close={() => selectJoin(null)}
+          apply={(entry, all, play) => {
+            change(editJoin(doc, point.index, entry, all));
+            selectJoin(null);
+            if (play)
+              actions.playFrom(
+                Math.max(
+                  0,
+                  point.cut - Math.min(point.half, (entry?.ms ?? 0) / 2) - 500,
+                ),
+              );
+            else actions.seekOutput(point.cut);
+          }}
+        />
+      )}
       <View style={[s.row, { gap: 0, justifyContent: "space-between" }]}>
         <Tool
           name="magnet-outline"
@@ -598,6 +629,21 @@ export function OutputTracks({
           >
             <Ionicons name="time-outline" size={16} color={colors.text} />
           </View>
+          {!!cuts.length && (
+            <Tool
+              name="git-compare-outline"
+              label="Pilih transisi terdekat"
+              onPress={() =>
+                openJoin(
+                  cuts.reduce((best, p) =>
+                    Math.abs(p.cut - time) < Math.abs(best.cut - time)
+                      ? p
+                      : best,
+                  ).index,
+                )
+              }
+            />
+          )}
           {rows.map((row) => {
             const first = row[0];
             const group = first.group;
@@ -715,6 +761,50 @@ export function OutputTracks({
           >
             {ticks}
           </View>
+          {!!cuts.length && (
+            <View style={{ height: 44, overflow: "hidden" }}>
+              {joinMarkers(cuts, start, scale, width).map(
+                ({ point: p, left, count }) => {
+                  return (
+                    <Pressable
+                      key={p.index}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        "Transisi " +
+                        (p.index + 1) +
+                        " · " +
+                        (p.entry ? joinNames[p.entry.effect] : "Tanpa")
+                      }
+                      onPress={() => openJoin(p.index)}
+                      style={{
+                        position: "absolute",
+                        left,
+                        width: 40,
+                        height: 44,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: colors.button,
+                        borderRadius: 9,
+                      }}
+                    >
+                      <Ionicons
+                        name={p.entry ? "git-compare" : "add"}
+                        color={p.entry ? colors.accent : colors.text}
+                        size={19}
+                      />
+                      <Text style={[s.hint, { fontSize: 10 }]}>
+                        {count > 1
+                          ? count + "×"
+                          : p.entry
+                            ? Math.min(p.entry.ms, p.half * 2) + "ms"
+                            : p.index + 1}
+                      </Text>
+                    </Pressable>
+                  );
+                },
+              )}
+            </View>
+          )}
           {blocks}
           {markers}
           {guide !== undefined &&
