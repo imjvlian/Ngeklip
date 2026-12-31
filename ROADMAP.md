@@ -281,6 +281,9 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 
 ### Tahap 20C · Transkripsi otomatis
 
+- [x] Jadikan Whisper Large V3 Q5 pilihan lokal bawaan. Sediakan Small dan Tiny, progres unduhan yang dapat dilanjutkan, verifikasi model dan pratinjau sebelum mengganti transkrip.
+- [ ] Bandingkan ketepatan kata bahasa Indonesia dengan acuan manual dan ukur penggunaan RAM Large V3 pada HP kelas menengah.
+
 - [x] Tambahkan mode lokal Whisper Tiny dan pilihan bahasa Indonesia atau deteksi otomatis.
 - [x] Uji lewat UI OPPO CPH2387. Whisper Tiny memproses audio asli 49,839 detik dalam tiga bagian dan menyimpan 27 segmen tanpa tumpang tindih. Berkas WAV sementara terhapus. Uji online Nemotron Free memakai suara sintetis 16,613 detik dan menghasilkan enam segmen.
 - [x] Tambahkan Auto Free untuk audio dengan persetujuan tujuan, prioritas model terakhir yang berhasil dan pemulihan per bagian selama sesi.
@@ -437,6 +440,14 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [ ] Tambahkan alat Crop visual untuk menarik sisi atau sudut area potong lapisan secara bebas. Pertahankan kontrol crop simetris di Bingkai.
 - [ ] Simpan perubahan per lapisan. Pastikan mengubah duplikat tidak memengaruhi lapisan asli atau duplikat lain meskipun sumber medianya sama.
 - [ ] Uji di HP bahwa posisi, skala dan area potong tetap sesuai setelah urungkan, ulangi, buka ulang proyek dan ekspor.
+
+### Referensi UI untuk tahap 23 · ClearCut
+
+Tinjauan [ClearCut, revisi 997fdaa](https://github.com/SysAdminDoc/ClearCut/tree/997fdaa91bf94ca2a657f6ad064e73d80850ea26/app/src/main/java/com/novacut/editor) berdasarkan kode sumber. Urutan yang disarankan untuk Ngeklip berikut ini masih perlu diuji pada layar kecil.
+
+1. **Kanvas dan lapisan** · Lengkapi 23G dengan pegangan sudut untuk skala, kontrol rotasi dan satu langkah urungkan untuk setiap gerakan yang selesai. Jika gestur dibatalkan, pulihkan posisi awal. Lihat `TransformOverlay.kt` dan `GestureUndoTransaction.kt`.
+2. **Alat sesuai pilihan** · Pertahankan grup yang ada. Bedakan tindakan untuk proyek dan lapisan terpilih. Buka kisi alat tambahan jika diperlukan. Letakkan Transkrip di Teks sesuai rancangan Ngeklip. Lihat `ToolPanel.kt`.
+3. **Subtitle** · Tampilkan contoh gaya memakai kalimat aktif. Tandai teks yang terlalu cepat, terlalu panjang atau bertumpang tindih dan sediakan pintasan ke waktunya. Akurasi ucapan perlu dinilai terpisah. Lihat `CaptionStyleGallery.kt` dan `CaptionQualityChecker.kt`.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

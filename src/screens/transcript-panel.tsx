@@ -1,4 +1,4 @@
-import { localSpeech } from "../local-speech";
+import { localSpeech, localModels, type LocalModel } from "../local-speech";
 import {
   freeSpeechRoutes,
   runSpeech,
@@ -54,6 +54,8 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
   const [manual] = useState(preference);
   const [auto, setAuto] = useState(!manual);
   const [local, setLocal] = useState(false);
+  const [localModel, setLocalModel] = useState<LocalModel>(localModels[0]);
+  const [candidate, setCandidate] = useState<ProjectDocument["transcript"]>();
   const [language, setLanguage] = useState("id");
   const halt = useRef<(() => Promise<void>) | undefined>(undefined);
   const [routes, setRoutes] = useState<SpeechRoute[]>([]);
@@ -165,6 +167,7 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
     setStage("sending");
     try {
       const transcript = await localSpeech(
+        localModel,
         plan,
         language,
         active,
@@ -176,7 +179,8 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         },
       );
       if (active() && transcript) {
-        change({ transcript });
+        if (doc.transcript) setCandidate(transcript);
+        else change({ transcript });
         setPage(0);
       }
     } catch (e) {
@@ -414,9 +418,21 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
         </Text>
       ) : local ? (
         <>
+          <View style={s.row}>
+            {localModels.map((m) => (
+              <Button
+                key={m.id}
+                label={m.name}
+                active={localModel.id === m.id}
+                onPress={() => setLocalModel(m)}
+              />
+            ))}
+          </View>
           <Text style={s.hint}>
-            Whisper Tiny · Unduh model 32 MB sekali. Audio tetap di HP. Hasil
-            menggantikan transkrip lama jika berhasil.
+            Unduhan awal {localModel.size} · Audio tetap di HP.
+            {localModel.id === localModels[0].id
+              ? " Large V3 membutuhkan banyak RAM. Jika HP lambat atau aplikasi tertutup, coba Small."
+              : ""}
           </Text>
           <View style={s.row}>
             <Button
@@ -430,12 +446,44 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
               onPress={() => setLanguage("auto")}
             />
           </View>
-          <Button
-            active
-            label="Transkripsi di HP"
-            disabled={stage !== "idle"}
-            onPress={() => void runLocal()}
-          />
+          {candidate &&
+          candidate.timeline === plan.timeline &&
+          candidate.duration === plan.duration ? (
+            <>
+              <Text style={s.label}>Pratinjau · {candidate.model}</Text>
+              <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
+                {candidate.cues.slice(0, 30).map(([start, , text], i) => (
+                  <Pressable key={i} onPress={() => seek(start)}>
+                    <Text style={s.hint}>
+                      {clock(start)} · {text}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <View style={s.row}>
+                <Button
+                  label="Buang hasil"
+                  onPress={() => setCandidate(undefined)}
+                />
+                <Button
+                  active
+                  label="Ganti transkrip"
+                  onPress={() => {
+                    change({ transcript: candidate });
+                    setCandidate(undefined);
+                    setPage(0);
+                  }}
+                />
+              </View>
+            </>
+          ) : (
+            <Button
+              active
+              label="Transkripsi di HP"
+              disabled={stage !== "idle"}
+              onPress={() => void runLocal()}
+            />
+          )}
         </>
       ) : auto ? (
         <>
@@ -609,7 +657,9 @@ export function TranscriptPanel({ doc, change, seek, pause }: Props) {
                     : "Memeriksa model…"}
               </Text>
               {local ? (
-                <Text style={s.hint}>Whisper Tiny · Audio tetap di HP</Text>
+                <Text style={s.hint}>
+                  Whisper {localModel.name} · Audio tetap di HP
+                </Text>
               ) : auto ? (
                 <>
                   <Text style={s.label}>Auto Free</Text>

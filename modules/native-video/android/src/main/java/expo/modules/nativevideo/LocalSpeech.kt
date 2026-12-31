@@ -2,52 +2,85 @@ package expo.modules.nativevideo
 
 import android.content.Context
 import java.io.File
+import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 
-// Only the public model URL is requested. No project metadata or credentials.
 internal object LocalSpeech {
-  private const val sha = "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
-  private const val size = 32152673L
-  fun file(context: Context) = File(context.noBackupFilesDir,"whisper-tiny-q5-1.bin")
-  private fun valid(file: File): Boolean {
-    if (file.length() != size) return false
+  private data class Model(val id: String, val size: Long, val sha: String)
+  private val models = listOf(
+    Model("large-v3-q5_0", 1081140203L, "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"),
+    Model("small-q5_1", 190085487L, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"),
+    Model("tiny-q5_1", 32152673L, "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7")
+  ).associateBy { it.id }
+
+  @Volatile var progress = 0
+    private set
+
+  private fun valid(file: File, model: Model, cancelled: AtomicBoolean): Boolean {
+    if (file.length() != model.size) return false
     val hash = MessageDigest.getInstance("SHA-256")
     file.inputStream().buffered().use { input ->
-      val buffer = ByteArray(65536)
+      val buffer = ByteArray(131072)
       while (true) {
+        check(!cancelled.get())
         val n = input.read(buffer)
         if (n < 0) break
         hash.update(buffer,0,n)
       }
     }
-    return hash.digest().joinToString("") { "%02x".format(it) } == sha
+    return hash.digest().joinToString("") { "%02x".format(it) } == model.sha
   }
-  @Synchronized fun prepare(context: Context, download: Boolean): String {
-    val target = file(context)
-    if (valid(target)) return target.absolutePath
+
+  internal fun resumeOffset(status: Int, range: String?, offset: Long, size: Long): Long {
+    if (status == 200) return 0L
+    check(status == 206 && range == "bytes $offset-${size - 1}/$size")
+    return offset
+  }
+
+  @Synchronized fun prepare(context: Context, id: String, download: Boolean, cancelled: AtomicBoolean): String {
+    val model = models.getValue(id)
+    val target = File(context.noBackupFilesDir, "whisper-${id.replace('_','-')}.bin")
+    progress = 0
+    if (valid(target, model, cancelled)) return target.absolutePath
     if (!download) return ""
-    val tmp = File(target.parentFile,"whisper-tiny.download")
-    try {
-      val conn = URL("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin?download=true").openConnection()
-      conn.connectTimeout = 15000
-      conn.readTimeout = 30000
-      conn.useCaches = false
-      conn.getInputStream().use { input ->
-        tmp.outputStream().use { out ->
-          val buffer = ByteArray(65536)
-          var total = 0L
-          while (true) {
-            val n = input.read(buffer)
-            if (n < 0) break
-            total += n
-            check(total <= size)
-            out.write(buffer,0,n)
+    val tmp = File(context.noBackupFilesDir, "whisper-$id.download")
+    if (tmp.length() > model.size) check(tmp.delete())
+    val offset = tmp.length()
+    if (offset < model.size) {
+      check(!cancelled.get())
+      val conn = URL("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$id.bin?download=true").openConnection() as HttpURLConnection
+      try {
+        conn.connectTimeout = 15000
+        conn.readTimeout = 30000
+        conn.useCaches = false
+        conn.setRequestProperty("Accept-Encoding", "identity")
+        if (offset > 0) conn.setRequestProperty("Range", "bytes=$offset-")
+        var total = resumeOffset(conn.responseCode, conn.getHeaderField("Content-Range"), offset, model.size)
+        conn.inputStream.use { input ->
+          java.io.FileOutputStream(tmp, total > 0).buffered().use { out ->
+            val buffer = ByteArray(131072)
+            while (true) {
+              check(!cancelled.get())
+              val n = input.read(buffer)
+              if (n < 0) break
+              total += n
+              check(total <= model.size)
+              out.write(buffer,0,n)
+              progress = (total * 100 / model.size).toInt()
+            }
           }
         }
-      }
-      check(valid(tmp) && tmp.renameTo(target))
-      return target.absolutePath
-    } finally { tmp.delete() }
+      } finally { conn.disconnect() }
+    }
+    check(tmp.length() == model.size)
+    progress = 100
+    if (!valid(tmp, model, cancelled)) {
+      tmp.delete()
+      error("Invalid model")
+    }
+    check(tmp.renameTo(target))
+    return target.absolutePath
   }
 }

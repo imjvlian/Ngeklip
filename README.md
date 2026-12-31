@@ -184,7 +184,7 @@ Di **Bingkai**, susun hingga 12 klip setelah video utama dan tambahkan hingga du
 
 Di editor, buka **AI → Transkripsi otomatis**. Ketiga mode bisa memakai audio asli klip.
 
-- **Lokal** memakai Whisper Tiny di HP. Pilih Indonesia atau deteksi bahasa, lalu ketuk **Transkripsi di HP**. Unduhan awal model sekitar 32 MB. Setelah model tersedia, transkripsi bisa berjalan tanpa internet. Periksa ejaan dan waktu sebelum membuat subtitle.
+- **Lokal** memakai Whisper Large V3 Q5 (1,08 GB) secara bawaan. Pilih Small (190 MB) atau Tiny (32 MB) jika RAM terbatas. Pilih Indonesia atau deteksi bahasa, lalu ketuk **Transkripsi di HP**. Biarkan editor terbuka saat mengunduh model dan memproses audio. Setelah unduhan terverifikasi, transkripsi bisa berjalan tanpa internet. Jika proyek sudah punya transkrip, periksa pratinjau hingga 30 segmen lalu pilih **Ganti transkrip** atau **Buang hasil** sebelum menutup panel.
 - **Auto Free** mencari hingga tiga model audio bertarif nol di OpenRouter dan OpenCode langsung. Periksa daftar tujuan dan ketentuan model sebelum menyetujui pengiriman. Model yang berhasil dipakai lagi hingga gagal. Saat melanjutkan di panel yang sama dengan timeline yang sama, bagian yang berhasil dapat digunakan kembali selama sesi masih aktif.
 - **Manual** memakai model pilihanmu. Ikuti langkah berikut untuk menyiapkannya.
 

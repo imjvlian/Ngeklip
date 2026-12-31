@@ -3,7 +3,9 @@ import { requireOptionalNativeModule } from "expo";
 import { openCodeId, type Model } from "./ai-models";
 export const api = requireOptionalNativeModule<{
   workspaceCatalog?: boolean;
-  speechModel?: (download: boolean) => Promise<string>;
+  prepareSpeechModel?: (id: string, download: boolean) => Promise<string>;
+  modelProgress?: () => number;
+  stopModel?: () => void;
   localWav?: (uri: string, start: number, end: number) => Promise<string>;
   statuses: () => Promise<Record<string, string>>;
   customStatus: (id: string) => Promise<string>;

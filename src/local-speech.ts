@@ -7,25 +7,49 @@ import {
   type Cue,
 } from "./transcript";
 
+export const localModels = [
+  { id: "large-v3-q5_0", name: "Large V3", size: "1,08 GB" },
+  { id: "small-q5_1", name: "Small", size: "190 MB" },
+  { id: "tiny-q5_1", name: "Tiny", size: "32 MB" },
+] as const;
+export type LocalModel = (typeof localModels)[number];
+
 export async function localSpeech(
+  model: LocalModel,
   plan: ReturnType<typeof speechPlan>,
   language: string,
   active: () => boolean,
   update: (value: string, stop?: () => Promise<void>) => void,
 ) {
-  if (!api?.localWav || !api.speechModel) throw Error("update");
+  if (!api?.localWav || !api.prepareSpeechModel) throw Error("update");
+  const name = "Whisper " + model.name;
   const wav = api.localWav;
-  let path = await api.speechModel(false);
+  const stop = async () => {
+    api?.stopModel?.();
+  };
+  update("Memeriksa " + name + "…", stop);
+  let path = await api.prepareSpeechModel(model.id, false);
   if (!path && active()) {
-    update("Mengunduh Whisper Tiny · 32 MB");
+    const label = "Mengunduh " + name + " · " + model.size;
+    update(label, stop);
+    const timer = setInterval(() => {
+      if (!active()) return;
+      const pct = api?.modelProgress?.() ?? 0;
+      update(
+        pct === 100 ? "Memverifikasi " + name + "…" : label + " · " + pct + "%",
+        stop,
+      );
+    }, 500);
     try {
-      path = await api.speechModel(true);
+      path = await api.prepareSpeechModel(model.id, true);
     } catch {
       throw Error("download");
+    } finally {
+      clearInterval(timer);
     }
   }
   if (!active()) return;
-  update("Memuat Whisper Tiny…");
+  update("Memuat " + name + "…");
   // Use the package declarations, not its React Native source, for type checking.
   const {
     initWhisper,
@@ -75,7 +99,7 @@ export async function localSpeech(
   if (!cues.length) throw Error("silent");
   return transcriptSchema.parse({
     provider: "Lokal",
-    model: "Whisper Tiny",
+    model: name,
     duration: plan.duration,
     timeline: plan.timeline,
     timing: "segment",

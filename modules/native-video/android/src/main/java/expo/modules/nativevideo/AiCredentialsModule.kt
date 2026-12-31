@@ -22,12 +22,20 @@ class AiCredentialsModule : Module() {
   private var dialog: AlertDialog? = null
   private val worker = Executors.newSingleThreadExecutor()
 
+  private val modelJob = java.util.concurrent.atomic.AtomicReference<java.util.concurrent.atomic.AtomicBoolean?>()
+
   override fun definition() = ModuleDefinition {
     Name("AiCredentials")
     Constant("workspaceCatalog") { true }
-    AsyncFunction("speechModel") Coroutine { download: Boolean ->
+    Function("modelProgress") { LocalSpeech.progress }
+    Function("stopModel") { modelJob.get()?.set(true) }
+    AsyncFunction("prepareSpeechModel") Coroutine { id: String, download: Boolean ->
       val context = requireNotNull(appContext.reactContext)
-      withContext(Dispatchers.IO) { LocalSpeech.prepare(context, download) }
+      val cancelled = java.util.concurrent.atomic.AtomicBoolean()
+      modelJob.getAndSet(cancelled)?.set(true)
+      try {
+        withContext(Dispatchers.IO) { LocalSpeech.prepare(context, id, download, cancelled) }
+      } finally { modelJob.compareAndSet(cancelled, null) }
     }
     AsyncFunction("localWav") Coroutine { source: String, start: Long, end: Long ->
       val context = requireNotNull(appContext.reactContext)
