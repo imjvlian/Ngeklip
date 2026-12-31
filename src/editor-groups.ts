@@ -2,7 +2,7 @@ export const groups = ["Klip", "Visual", "Teks", "Audio", "AI"] as const;
 export type Group = (typeof groups)[number];
 const sections = {
   Klip: ["Potong", "Susun", "Kecepatan", "Kamera"],
-  Visual: ["Bingkai", "Warna", "Gambar"],
+  Visual: ["Bingkai", "Warna", "Efek", "Gambar"],
   Teks: ["Tulis", "Gaya", "Lapisan", "Transkrip", "Subtitle", "Animasi"],
   Audio: ["Tambah", "Mixer", "Waktu", "Beat"],
   AI: ["AI"],

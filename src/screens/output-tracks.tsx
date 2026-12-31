@@ -29,6 +29,7 @@ const fill = {
   clips: "#92306B",
   pip: "#3764A0",
   images: "#9A4722",
+  effects: "#5245A8",
   text: "#7434A0",
   subtitles: "#33528C",
   source: "#22495D",
@@ -39,6 +40,7 @@ const trackIcon = {
   clips: "film-outline",
   pip: "albums-outline",
   images: "image-outline",
+  effects: "sparkles-outline",
   text: "text-outline",
   subtitles: "chatbox-ellipses-outline",
   source: "volume-high-outline",
@@ -414,7 +416,7 @@ export function OutputTracks({
                     touch.current = null;
                     if (pinch.current) return;
                     if (
-                      b.group === "subtitles" &&
+                      (b.group === "subtitles" || b.group === "effects") &&
                       size < 48 &&
                       view.zoom < zoomLimit
                     ) {

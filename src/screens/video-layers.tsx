@@ -312,6 +312,7 @@ export function AppendedPreview({
         <AuxiliaryVideo
           key={index + ":" + clip.uri}
           animatedCaptions={
+            !!doc.effects?.some((e) => e.intensity > 0) ||
             !!doc.subtitles?.animation ||
             !!clip.entry ||
             !!doc.clips?.[index + 1]?.entry

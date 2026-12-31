@@ -16,6 +16,8 @@ import { textLayers } from "./presets";
 import type { Preferences } from "./preferences";
 import { clipDuration, sections } from "./timeline";
 import { transitionPlan } from "./joins";
+import { renderEffects } from "./effects";
+import { outputDuration } from "./video-layers";
 
 export type ExportSettings = Pick<
   Preferences,
@@ -33,6 +35,7 @@ export const engine = requireOptionalNativeModule<{
   ) => Promise<{ preview?: string; points?: number[][]; lost?: number }>;
   supportsMultitrack?: boolean;
   supportsJoins?: boolean;
+  supportsVideoEffects?: boolean;
   supportsCutout?: boolean;
   supportsPipBlend?: boolean;
   supportsColor?: boolean;
@@ -57,6 +60,9 @@ export async function startExport(
     throw new Error("Gunakan build Android Ngeklip untuk ekspor.");
   const doc = projectSchema.parse(project);
   const joins = transitionPlan(doc);
+  const effects = renderEffects(doc.effects, outputDuration(doc));
+  if (effects.length && !engine.supportsVideoEffects)
+    throw new Error("Perbarui APK Ngeklip untuk mengekspor efek video.");
   if (joins.length && !engine.supportsJoins)
     throw Error("Perbarui APK Ngeklip untuk mengekspor transisi antarklip.");
   if (doc.subtitles && !currentSubtitles(doc))
@@ -180,6 +186,7 @@ export async function startExport(
       transform: doc.transform,
       transition: doc.transition,
       joins,
+      effects: effects.length ? effects : undefined,
       layers: textLayers(doc),
       subtitles: doc.subtitles && {
         style: doc.subtitles.style,

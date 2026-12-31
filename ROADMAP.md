@@ -440,7 +440,8 @@ Mengikuti [spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md). Nomo
 - [x] 23B · Tambahkan delapan preset, durasi 0,1–2 detik, pintasan untuk sambungan hasil belah dan klip tambahan, serta penerapan ke semua sambungan.
 - [x] 23B · Uji penyimpanan, urungkan dan ulangi, batas waktu, pemindahan klip, kecepatan dan pengelompokan pintasan ketika timeline padat di JavaScript.
 - [ ] 23B · Jalankan tes Kotlin dan bandingkan pratinjau dengan ekspor MP4 setelah build Android berikutnya, termasuk klip pendek, PiP, pemutaran berturut-turut dan video dengan perubahan kecepatan.
-- [ ] 23C · Efek video dengan intensitas dan rentang waktu.
+- [x] 23C · Implementasi 17 preset efek video, intensitas, urutan, trek waktu, pratinjau Android 13+ dan ekspor MP4. Tes logika proyek dan timeline lulus.
+- [ ] Verifikasi 23C pada build gabungan setelah 23D. Bandingkan pratinjau dan MP4 untuk efek bertumpuk, batas waktu, dan sambungan klip.
 - [ ] 23D · Animasi masuk, keluar dan berulang untuk lapisan.
 - [ ] 23E · Katalog pratinjau efek, favorit, urutan dan penyalinan atribut.
 - [ ] 23F · Efek audio, pengurangan bising dan animasi mengikuti ketukan.

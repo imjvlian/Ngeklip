@@ -49,11 +49,15 @@ class NativeVideoModule : Module() {
     Constant("supportsCutout") { true }
     Constant("supportsPipBlend") { true }
     Constant("supportsColor") { true }
+    Constant("supportsVideoEffects") { true }
+    Constant("supportsEffectPreview") { android.os.Build.VERSION.SDK_INT >= 33 }
     Constant("supportsJoins") { true }
     View(ColorVideoView::class) {
       GroupView<ColorVideoView> {}
       Prop("cutoutJson") { view: ColorVideoView, json: String -> view.cutoutJson = json }
       Prop("values") { view: ColorVideoView, values: List<Double> -> view.values = values }
+      Prop("effectsJson") { view: ColorVideoView, value: String -> view.effectsJson = value }
+      Prop("effectTimeMs") { view: ColorVideoView, value: Double -> view.effectTimeMs = value.toLong() }
       Prop("joinFrame") { view: ColorVideoView, value: String ->
         view.joinFrame = value.takeIf { it.isNotEmpty() }?.let {
           val row = org.json.JSONArray(it)

@@ -40,6 +40,15 @@ private fun grade(values: List<Double>) = ColorGrade(values, Build.VERSION.SDK_I
 
 internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var values: List<Double> = emptyList()
+  var effectTimeMs = 0L
+  private var windows = emptyList<VideoEffectWindow>()
+  private var effectPreview: VideoEffectPreview? = null
+  var effectsJson = ""
+    set(value) {
+      if (value == field) return
+      windows = if (value.isBlank()) emptyList() else videoEffects(org.json.JSONArray(value))
+      field = value
+    }
 
   var cutoutJson = ""
   var joinFrame: JoinFrame? = null
@@ -71,6 +80,11 @@ internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoVi
     applyGrade()
   }
 
+  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    super.onSizeChanged(w, h, oldw, oldh)
+    if (windows.isNotEmpty()) applyGrade()
+  }
+
   override fun onDetachedFromWindow() {
     preview.stop()
     super.onDetachedFromWindow()
@@ -82,10 +96,19 @@ internal class ColorVideoView(context: Context, appContext: AppContext) : ExpoVi
     val chroma = key?.takeIf { !it.person && Build.VERSION.SDK_INT >= 33 }
     preview.update(if (chroma == null) key else null, color, cutoutJson, values)
     val radius = (joinFrame?.blur ?: 0f) * width
-    if (Build.VERSION.SDK_INT >= 31 && radius > 0f) {
+    if (Build.VERSION.SDK_INT >= 33) {
+      val input = when {
+        radius > 0f -> RenderEffect.createBlurEffect(radius,radius,android.graphics.Shader.TileMode.CLAMP)
+        color != null || chroma != null -> effect(color ?: grade(List(8){0.0}),chroma)
+        else -> null
+      }
+      val output = if (windows.isEmpty()) input else {
+        val renderer = effectPreview ?: VideoEffectPreview().also { effectPreview = it }
+        renderer.compose(input, windows, effectTimeMs, width, height)
+      }
+      setRenderEffect(output)
+    } else if (Build.VERSION.SDK_INT >= 31 && radius > 0f) {
       setRenderEffect(RenderEffect.createBlurEffect(radius,radius,android.graphics.Shader.TileMode.CLAMP))
-    } else if (Build.VERSION.SDK_INT >= 33) {
-      setRenderEffect(if (color != null || chroma != null) effect(color ?: grade(List(8){0.0}),chroma) else null)
     } else {
       if (Build.VERSION.SDK_INT >= 31) setRenderEffect(null)
       val paint = color?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(it.androidMatrix()) } }

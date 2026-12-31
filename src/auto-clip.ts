@@ -154,6 +154,7 @@ export function projectFromMoment(doc: ProjectDocument, item: Moment) {
   });
   Object.assign(next, layerPatch(layers));
   next.images = shift(doc.images ?? [], start, length);
+  if (doc.effects) next.effects = shift(doc.effects, start, length);
   next.pip = doc.pip?.flatMap((p) => {
     const from = Math.max(0, start - p.offset),
       to = Math.min(p.end - p.start, start + length - p.offset);

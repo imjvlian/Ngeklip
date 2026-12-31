@@ -57,6 +57,7 @@ export const inset: Transform = { ...centered, x: 0.74, y: 0.25, scale: 0.38 };
 export function needsPreviewClock(doc: ProjectDocument) {
   return Boolean(
     activeCamera(doc) ||
+    doc.effects?.some((e) => e.intensity > 0) ||
     doc.transform?.end ||
     doc.transform?.points?.length ||
     doc.transition === "fade" ||

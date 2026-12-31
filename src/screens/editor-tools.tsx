@@ -76,6 +76,7 @@ const toolIcons: Partial<Record<Section, Icon>> = {
   Latar: "person-outline",
   Bingkai: "crop-outline",
   Warna: "color-filter-outline",
+  Efek: "sparkles-outline",
   Gambar: "image-outline",
   Tulis: "create-outline",
   Lapisan: "create-outline",

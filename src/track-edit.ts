@@ -5,7 +5,12 @@ import type { ProjectDocument } from "./clip";
 import { clipDuration, sections } from "./timeline.ts";
 import { outputDuration } from "./video-layers.ts";
 import { layerPatch, textLayers } from "./presets.ts";
-import { timelineRows, shiftBlock, type Block } from "./tracks.ts";
+import {
+  timelineRows,
+  shiftBlock,
+  retimeEffect,
+  type Block,
+} from "./tracks.ts";
 
 export type Handle = "start" | "end" | "move";
 export type WindowRange = { zoom: number; start: number };
@@ -118,7 +123,11 @@ export function trimBlock(
           i === index ? { ...p, timing: "output", start, end } : p,
         ),
       );
-    else if (group === "images" && doc.images)
+    else if (group === "effects") {
+      const updated = retimeEffect(doc, index, start, end);
+      if (!updated) return null;
+      patch = updated;
+    } else if (group === "images" && doc.images)
       patch = {
         images: doc.images.map((p, i) =>
           i === index ? { ...p, start, end } : p,

@@ -275,7 +275,7 @@ Ketuk objek di timeline untuk membuka alat yang sesuai. Ketuk **Timeline** untuk
 | Grup | Alat |
 | --- | --- |
 | Klip | Potong video utama, Susun, Kecepatan dan Kamera. Saat PiP dipilih, Masker dan Latar menggantikan Kecepatan dan Kamera. |
-| Visual | Bingkai dan keyframe, Warna, Gambar |
+| Visual | Bingkai dan keyframe, Warna, Efek, Gambar |
 | Teks | Manual (Tulis, Gaya, Lapisan), Transkrip, Subtitle dan Animasi |
 | Audio | Tambah dan Mixer. Pilih trek tambahan untuk mengakses Waktu dan Beat. |
 | AI | Analisis momen dan pembuatan klip dari transkrip |
@@ -283,6 +283,23 @@ Ketuk objek di timeline untuk membuka alat yang sesuai. Ketuk **Timeline** untuk
 Ketuk grup aktif untuk kembali ke timeline. Pilih blok video, PiP atau gambar untuk mengatur posisi dengan satu jari atau skala dan rotasi dengan dua jari di kanvas. Ketuk **Crop** lalu tarik sisi atau sudut. Untuk teks manual, buka **Teks → Manual → Gaya → Crop teks**. Gerakan pada video dengan keyframe diterapkan ke seluruh rangkaian pose lapisan tersebut.
 
 Ketuk blok subtitle untuk mengoreksi kalimat. Geser bagian tengah untuk mengatur posisi waktu atau tarik tepinya untuk memangkas durasi. Saat magnet aktif, garis bantu menunjukkan pertemuan tepi klip dengan penanda. Perbesar timeline untuk memilih frasa pendek.
+
+### Efek video
+
+Buka **Visual → Efek**, arahkan posisi putar, lalu pilih preset. Geser blok pada trek efek untuk memindahkannya atau tarik tepinya untuk mengubah durasi. Panel efek juga mengatur intensitas dan urutan penerapan. Efek pertama dalam daftar diproses lebih dulu.
+
+| Kategori | Preset |
+| --- | --- |
+| Retro | VHS, Film Grain, Old TV |
+| Digital | Glitch, RGB Split, Pixelate |
+| Gerak | Shake, Pulse, Zoom Punch |
+| Sinematik | Bloom, Vignette, Cinematic Bars |
+| Gaming | Impact Flash, Hit Shake, Speed Lines |
+| Blur | Gaussian Blur, Motion Blur |
+
+Efek mengikuti waktu hasil edit dan bisa melintasi sambungan video utama dengan klip tambahan. PiP, gambar, dan teks tetap terpisah. Satu proyek menampung hingga 32 blok dengan maksimal empat efek bersamaan. Jika pemangkasan membuat blok berada di luar durasi video, pilih kembali blok itu di panel untuk mengatur waktunya.
+
+Pratinjau langsung memerlukan Android 13 atau lebih baru dan APK yang memuat modul efek. Di Android versi sebelumnya, efek diterapkan saat ekspor MP4. Beberapa preset seperti Impact Flash dan Glitch menghasilkan kilatan.
 
 ### Transisi antarklip
 

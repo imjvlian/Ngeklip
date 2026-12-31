@@ -1,5 +1,7 @@
 import { SubtitleAnimations } from "./subtitle-animations";
 import { transitionPlan } from "../joins";
+import { EffectsPanel } from "./effects-panel";
+import { renderEffects } from "../effects";
 import { CanvasTools } from "./canvas-tools";
 import {
   manualTools,
@@ -201,6 +203,11 @@ export default function Editor({
     setExtra(null);
     player.currentTime = outputToPrimary(next, ms) / 1000;
   }
+  function playFrom(ms: number) {
+    seekOutput(ms);
+    if (ms >= primary && total > primary) setPlayingExtra(true);
+    else player.play();
+  }
   function advance() {
     if (total > primary && !appended) {
       player.pause();
@@ -221,6 +228,11 @@ export default function Editor({
   const music = audioTracks(doc.audio);
   const audioIndex = music.findIndex((t) => t.uri === audioUri);
   const [imageIndex, setImageIndex] = useState(0);
+  const [requestedEffect, selectEffect] = useState(0);
+  const effectIndex = Math.max(
+    0,
+    Math.min(requestedEffect, (doc.effects?.length ?? 0) - 1),
+  );
   const [cueIndex, setCueIndex] = useState(0);
   const [selected, select] = useState("");
   const layers = useMemo(() => textLayers(doc), [doc]);
@@ -269,6 +281,7 @@ export default function Editor({
     },
   );
   const analyzed =
+    !!doc.effects?.some((e) => e.intensity > 0) ||
     !!activeCamera(doc) ||
     !!doc.subtitles?.animation ||
     !!doc.segments?.some((p) => p.entry) ||
@@ -616,30 +629,31 @@ export default function Editor({
                     locateControls={locateControls}
                     extra={appended ? extra : null}
                     actions={{
-                      playFrom: (ms) => {
-                        seekOutput(ms);
-                        if (ms >= primary) setPlayingExtra(true);
-                        else player.play();
-                      },
+                      playFrom,
                       seekOutput,
                       pause,
                       audioUri,
                       selected:
-                        tab === "Subtitle"
-                          ? "subtitles" + cueIndex
-                          : tab === "Audio"
-                            ? audioIndex < 0
-                              ? "source0"
-                              : "music" + audioIndex
-                            : tab === "Gambar"
-                              ? "images" + imageIndex
-                              : tab === "Bingkai" || tab === "Warna"
-                                ? videoTarget.group + videoTarget.index
-                                : tab === "Teks"
-                                  ? "text" + layers.indexOf(active)
-                                  : undefined,
+                        tab === "Efek"
+                          ? "effects" + effectIndex
+                          : tab === "Subtitle"
+                            ? "subtitles" + cueIndex
+                            : tab === "Audio"
+                              ? audioIndex < 0
+                                ? "source0"
+                                : "music" + audioIndex
+                              : tab === "Gambar"
+                                ? "images" + imageIndex
+                                : tab === "Bingkai" || tab === "Warna"
+                                  ? videoTarget.group + videoTarget.index
+                                  : tab === "Teks"
+                                    ? "text" + layers.indexOf(active)
+                                    : undefined,
                       open: ({ group, index }, reveal = true) => {
-                        if (group === "subtitles") {
+                        if (group === "effects") {
+                          selectEffect(index);
+                          choose("Efek", reveal);
+                        } else if (group === "subtitles") {
                           setCueIndex(index);
                           choose("Subtitle", reveal);
                         } else if (group === "text") {
@@ -718,6 +732,19 @@ export default function Editor({
                           seek={seekOutput}
                         />
                       )}
+                      {tab === "Efek" && (
+                        <EffectTools
+                          doc={doc}
+                          player={player}
+                          extra={appended ? extra : null}
+                          change={change}
+                          seek={seekOutput}
+                          play={playFrom}
+                          pause={pause}
+                          index={effectIndex}
+                          select={selectEffect}
+                        />
+                      )}
                       {tab === "Warna" && (
                         <ColorPanel
                           doc={doc}
@@ -753,12 +780,7 @@ export default function Editor({
                           ai={() =>
                             choose(doc.transcript ? "Subtitle" : "Transkrip")
                           }
-                          play={(ms) => {
-                            seekOutput(ms);
-                            if (ms >= primaryDuration(doc))
-                              setPlayingExtra(true);
-                            else player.play();
-                          }}
+                          play={playFrom}
                         />
                       )}
                       {tab === "Teks" && (
@@ -877,6 +899,20 @@ export default function Editor({
         />
       )}
     </>
+  );
+}
+
+function EffectTools({
+  player,
+  extra,
+  ...props
+}: Omit<React.ComponentProps<typeof EffectsPanel>, "now"> & {
+  player: ReturnType<typeof useVideoPlayer>;
+  extra: number | null;
+}) {
+  const now = usePosition(player, extra === null);
+  return (
+    <EffectsPanel {...props} now={extra ?? primaryToOutput(props.doc, now)} />
   );
 }
 
@@ -1135,10 +1171,16 @@ function PreviewVideo({
   const time = extra ?? primaryToOutput(doc, now);
   const playing = extra === null ? isPlaying : playingExtra;
   const joins = useMemo(() => transitionPlan(doc), [doc]);
+  const effects = useMemo(
+    () => renderEffects(doc.effects, outputDuration(doc)),
+    [doc],
+  );
   const frame = joins.find((p) => Math.abs(time - p.cut) < p.half);
   return (
     <>
       <ColorVideo
+        effects={effects}
+        time={time}
         join={
           frame ? [frame.effect, (time - frame.cut) / frame.half] : undefined
         }

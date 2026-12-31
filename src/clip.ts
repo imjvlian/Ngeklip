@@ -1,4 +1,5 @@
 import { joinSchema } from "./joins.ts";
+import { effectsSchema } from "./effects.ts";
 import { animationSchema } from "./subtitle-animation.ts";
 import { vodReference } from "./vod.ts";
 import { transcriptSchema } from "./transcript.ts";
@@ -150,6 +151,7 @@ export const projectSchema = z
   .object({
     uri: videoUri,
     images: z.array(picture).max(6).optional(),
+    effects: effectsSchema.optional(),
     audio: audioSchema.optional(),
     vod: vodReference.optional(),
     aiOrigin: z

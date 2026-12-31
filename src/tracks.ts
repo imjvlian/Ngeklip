@@ -2,6 +2,7 @@ import type { ProjectDocument, TextLayer } from "./clip";
 import { audioTracks, withTracks, trackLength } from "./audio.ts";
 import { sections } from "./timeline.ts";
 import { currentSubtitles } from "./subtitles.ts";
+import { effectNames, validStack } from "./effects.ts";
 import { textLayers, layerPatch } from "./presets.ts";
 import {
   outputDuration,
@@ -17,6 +18,7 @@ export type TrackGroup =
   | "clips"
   | "pip"
   | "images"
+  | "effects"
   | "text"
   | "source"
   | "music"
@@ -54,6 +56,22 @@ export function trackRows(doc: ProjectDocument) {
     });
   });
   const rows: Block[][] = [videos];
+  // Pack disjoint effects together without changing the render order or selection.
+  const lanes: Block[][] = [];
+  const effects = doc.effects?.map(({ kind, start, end }, index): Block => ({
+    group: "effects",
+    label: "FX · " + effectNames[kind],
+    start,
+    end: Math.min(end, total),
+    index,
+  }));
+  for (const block of effects?.sort((a, b) => a.start - b.start) ?? []) {
+    if (block.start >= block.end) continue;
+    const lane = lanes.find((row) => row.at(-1)!.end <= block.start);
+    if (lane) lane.push(block);
+    else lanes.push([block]);
+  }
+  rows.push(...lanes);
   doc.pip?.forEach((p, index) =>
     rows.push([
       {
@@ -138,6 +156,25 @@ export function timelineRows(doc: ProjectDocument) {
   return rows;
 }
 
+export function retimeEffect(
+  doc: ProjectDocument,
+  index: number,
+  start: number,
+  end: number,
+) {
+  const effects = doc.effects?.slice();
+  if (
+    !effects?.[index] ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start < 0 ||
+    end > outputDuration(doc)
+  )
+    return null;
+  effects[index] = { ...effects[index], start, end };
+  return validStack(effects) ? { effects } : null;
+}
+
 export function shiftBlock(
   doc: ProjectDocument,
   b: Block,
@@ -161,7 +198,10 @@ export function shiftBlock(
   const time = Math.max(
     0,
     Math.min(
-      limit - (group === "text" || group === "images" ? duration : 1),
+      limit -
+        (group === "text" || group === "images" || group === "effects"
+          ? duration
+          : 1),
       Math.round(b.start + delta),
     ),
   );
@@ -185,6 +225,10 @@ export function shiftBlock(
     };
   }
   if (time === b.start) return null;
+  if (group === "effects") {
+    const patch = retimeEffect(doc, index, time, time + duration);
+    return patch ? { patch, time, index } : null;
+  }
   if (group === "images" && doc.images)
     return {
       time,

@@ -30,6 +30,25 @@ const base = {
     },
   ],
 };
+test("Generated clips shift and trim effects across a speed-adjusted join", () => {
+  const item = moment(1200, 5800);
+  const effect = { kind: "grain", start: 0, end: 1800, intensity: 0.4 };
+  const doc = source(
+    {
+      ...base,
+      effects: [
+        effect,
+        { ...effect, start: 4800, end: 6200 },
+        { ...effect, start: 5800, end: 6100 },
+      ],
+    },
+    [item],
+  );
+  assert.deepEqual(projectFromMoment(doc, item).effects, [
+    { ...effect, end: 600 },
+    { ...effect, start: 3600, end: 4600 },
+  ]);
+});
 const moment = (start, end) => ({
   start,
   end,
