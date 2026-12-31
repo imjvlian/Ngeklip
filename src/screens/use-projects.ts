@@ -3,7 +3,11 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState, useEffect } from "react";
 import { projectSchema } from "../clip";
 import type { Project } from "../editor-session";
-import { listProjects, type SortKey } from "../database/projects";
+import {
+  listProjects,
+  type DurationFilter,
+  type SortKey,
+} from "../database/projects";
 
 type Row = { id: number; name: string; document: string; updated_at: number };
 
@@ -15,10 +19,14 @@ export function useProjects(
   limit: number,
   search = "",
   sort: SortKey = "recent",
+  filter: DurationFilter = "all",
 ) {
   const db = useSQLiteContext();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const query = JSON.stringify([search, sort, filter]);
+  const [resultFor, setResultFor] = useState("");
+  const loaded = resultFor === query;
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
 
@@ -33,7 +41,8 @@ export function useProjects(
     useCallback(() => {
       if (!limit) return;
       let active = true;
-      db.getAllAsync<Row>(listProjects(sort), search.trim(), limit + 1)
+      setLoading(true);
+      db.getAllAsync<Row>(listProjects(sort, filter), search.trim(), limit + 1)
         .then((rows) => {
           if (!active) return;
           setProjects(
@@ -47,21 +56,27 @@ export function useProjects(
           setError("");
         })
         .catch(() => {
-          if (active) setError("Gagal membaca proyek.");
+          if (!active) return;
+          setProjects([]);
+          setError("Gagal membaca proyek.");
         })
         .finally(() => {
-          if (active) setLoaded(true);
+          if (active) {
+            setResultFor(query);
+            setLoading(false);
+          }
         });
       return () => {
         active = false;
       };
-    }, [db, limit, search, sort, revision]),
+    }, [db, limit, search, sort, filter, query, revision]),
   );
   return {
-    projects: projects.slice(0, limit),
-    hasMore: projects.length > limit,
+    projects: loaded ? projects.slice(0, limit) : [],
+    hasMore: loaded && projects.length > limit,
     loaded,
-    error,
+    loading,
+    error: loaded ? error : "",
     refresh: () => setRevision((n) => n + 1),
   };
 }

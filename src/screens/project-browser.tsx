@@ -1,4 +1,6 @@
-import { ProjectCover } from "./project-cover";
+import { ProjectToolbar } from "./project-toolbar";
+import { ProjectCard } from "./project-card";
+import { homeLayout } from "../home-layout";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useScrollToTop } from "expo-router";
 import Storage from "expo-sqlite/kv-store";
@@ -7,14 +9,11 @@ import {
   ActivityIndicator,
   FlatList,
   Keyboard,
-  Pressable,
+  useWindowDimensions,
   Text,
-  TextInput,
   View,
 } from "react-native";
-import { clock } from "../clip";
-import { outputDuration } from "../video-layers";
-import { sortLabels, type SortKey } from "../database/projects";
+import type { DurationFilter, SortKey } from "../database/projects";
 import type { Project } from "../editor-session";
 import { Button, useAppearance } from "./ui";
 import ProjectActions from "./project-actions";
@@ -39,7 +38,10 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
   const [sort, setSort] = useState<SortKey>("recent");
-  const [sorting, setSorting] = useState(false);
+  const [filter, setFilter] = useState<DurationFilter>("all");
+  const { width, fontScale } = useWindowDimensions();
+  const { gutter } = homeLayout(width, fontScale);
+  const filtered = !!term || filter !== "all";
   const [selected, setSelected] = useState<Project>();
   const [limit, setLimit] = useState(20);
   const list = useRef<FlatList<Project>>(null);
@@ -48,17 +50,31 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
     projects,
     hasMore,
     loaded,
+    loading,
     error: loadError,
     refresh,
-  } = useProjects(limit, term, sort);
+  } = useProjects(limit, term, sort, filter);
   useEffect(() => {
     const timer = setTimeout(() => {
-      setTerm(search.trim());
-      setLimit(20);
-      list.current?.scrollToOffset({ offset: 0, animated: false });
+      if (search.trim() !== term) {
+        setTerm(search.trim());
+        resetPage();
+      }
     }, 180);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, term]);
+
+  function resetPage() {
+    setLimit(20);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }
+  function clearFilters() {
+    Keyboard.dismiss();
+    setSearch("");
+    setTerm("");
+    setFilter("all");
+    resetPage();
+  }
 
   function toggleLayout() {
     setGrid(!grid);
@@ -67,241 +83,58 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
     );
   }
 
-  function card({ item: p }: { item: Project }) {
-    const cover = {
-      width: grid ? ("100%" as const) : 64,
-      height: grid ? 102 : 78,
-      borderRadius: 12,
-    };
-    return (
-      <View
-        style={[
-          s.card,
-          { padding: 10, gap: 6 },
-          grid ? { width: "48%" } : s.row,
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={"Buka proyek " + p.name}
-          disabled={busy}
-          style={({ pressed }) => [
-            grid ? { gap: 8 } : [s.row, { flex: 1 }],
-            { opacity: pressed ? 0.65 : 1 },
-          ]}
-          onPress={() => open(p)}
-        >
-          <View
-            style={[
-              cover,
-              {
-                overflow: "hidden",
-                backgroundColor: colors.button,
-                alignItems: "center",
-                justifyContent: "center",
-              },
-            ]}
-          >
-            <ProjectCover
-              key={p.data.uri + p.updatedAt}
-              uri={p.data.uri}
-              durationMs={p.data.duration}
-              size={grid ? 30 : 23}
-            />
-            <Text
-              style={{
-                position: "absolute",
-                bottom: 5,
-                right: 5,
-                paddingVertical: 2,
-                paddingHorizontal: 5,
-                borderRadius: 5,
-                backgroundColor: "#100C19D9",
-                color: "white",
-                fontSize: 11,
-                fontVariant: ["tabular-nums"],
-              }}
-            >
-              {clock(outputDuration(p.data)).split(".")[0]}
-            </Text>
-          </View>
-          <View style={grid ? { gap: 3 } : { flex: 1, gap: 4 }}>
-            <Text style={s.label} numberOfLines={1}>
-              {p.name}
-            </Text>
-            <Text style={[s.hint, { fontSize: 12 }]} numberOfLines={1}>
-              9:16 ·{" "}
-              {new Date(p.updatedAt).toLocaleDateString("id-ID", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
-            </Text>
-          </View>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={"Opsi proyek " + p.name}
-          disabled={busy}
-          style={[
-            {
-              width: 44,
-              height: 44,
-              alignItems: "center",
-              justifyContent: "center",
-            },
-            grid && { position: "absolute", top: 8, right: 8 },
-          ]}
-          onPress={() => {
-            Keyboard.dismiss();
-            setSelected(p);
-          }}
-        >
-          <View
-            style={{
-              borderRadius: 18,
-              padding: 6,
-              backgroundColor: grid ? "#100C19CB" : "transparent",
-            }}
-          >
-            <Ionicons
-              name="ellipsis-horizontal"
-              color={grid ? "white" : colors.text}
-              size={20}
-            />
-          </View>
-        </Pressable>
-      </View>
-    );
+  function options(p: Project) {
+    Keyboard.dismiss();
+    setSelected(p);
   }
 
   return (
     <>
-      <View style={[s.body, { paddingBottom: 10, gap: 10 }]}>
-        <View style={s.row}>
-          <Text style={[s.title, { flex: 1 }]}>Proyek saya</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Proyek baru"
-            disabled={busy}
-            onPress={create}
-            style={{
-              padding: 10,
-              backgroundColor: colors.button,
-              borderRadius: 15,
-            }}
-          >
-            <Ionicons name="add" color={colors.accent} size={26} />
-          </Pressable>
-        </View>
-        <View
-          style={[
-            s.row,
-            s.input,
-            { backgroundColor: colors.card, paddingVertical: 0 },
-          ]}
+      <ProjectToolbar
+        create={create}
+        busy={busy}
+        grid={grid}
+        toggleLayout={toggleLayout}
+        search={search}
+        setSearch={setSearch}
+        sort={sort}
+        setSort={(value) => {
+          if (value !== sort) {
+            setSort(value);
+            resetPage();
+          }
+        }}
+        filter={filter}
+        setFilter={(value) => {
+          if (value !== filter) {
+            setFilter(value);
+            resetPage();
+          }
+        }}
+      />
+      {!!error && (
+        <Text
+          accessibilityRole="alert"
+          style={[s.error, { paddingHorizontal: gutter }]}
         >
-          <Ionicons name="search-outline" size={20} color={colors.muted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            accessibilityLabel="Cari proyek"
-            placeholder="Cari nama proyek"
-            placeholderTextColor={colors.muted}
-            style={{ color: colors.text, flex: 1, minHeight: 48 }}
-            returnKeyType="search"
-            autoCorrect={false}
-            onFocus={() => setSorting(false)}
-          />
-          {!!search && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Bersihkan pencarian"
-              hitSlop={10}
-              onPress={() => setSearch("")}
-            >
-              <Ionicons name="close-circle" color={colors.muted} size={20} />
-            </Pressable>
-          )}
-        </View>
-        <View style={[s.row, { justifyContent: "space-between" }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={"Urutkan proyek, " + sortLabels[sort]}
-            accessibilityState={{ expanded: sorting }}
-            onPress={() => {
-              Keyboard.dismiss();
-              setSorting(!sorting);
-            }}
-            style={[s.row, { minHeight: 44 }]}
-          >
-            <Ionicons name="swap-vertical" size={18} color={colors.text} />
-            <Text style={[s.label, { fontSize: 14 }]}>{sortLabels[sort]}</Text>
-            <Ionicons
-              name={sorting ? "chevron-up" : "chevron-down"}
-              size={15}
-              color={colors.muted}
-            />
-          </Pressable>
-          <Pressable
-            accessibilityLabel={grid ? "Tampilan daftar" : "Tampilan grid"}
-            accessibilityRole="button"
-            onPress={toggleLayout}
-            style={{ padding: 11 }}
-          >
-            <Ionicons
-              name={grid ? "list" : "grid-outline"}
-              size={22}
-              color={colors.text}
-            />
-          </Pressable>
-        </View>
-        {sorting && (
-          <View style={[s.card, { gap: 0, paddingVertical: 4 }]}>
-            {(Object.keys(sortLabels) as SortKey[]).map((key) => (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sort === key }}
-                style={[s.row, { minHeight: 44 }]}
-                onPress={() => {
-                  setSort(key);
-                  setLimit(20);
-                  setSorting(false);
-                  list.current?.scrollToOffset({ offset: 0, animated: false });
-                }}
-              >
-                <Text
-                  style={[
-                    s.label,
-                    {
-                      flex: 1,
-                      color: key === sort ? colors.accent : colors.text,
-                    },
-                  ]}
-                >
-                  {sortLabels[key]}
-                </Text>
-                {key === sort && (
-                  <Ionicons name="checkmark" size={18} color={colors.accent} />
-                )}
-              </Pressable>
-            ))}
-          </View>
-        )}
-        {!!(error || loadError) && (
-          <Text accessibilityRole="alert" style={s.error}>
-            {error || loadError}
-          </Text>
-        )}
-        {busy && <ActivityIndicator color={colors.accent} />}
-      </View>
+          {error}
+        </Text>
+      )}
+      {busy && <ActivityIndicator color={colors.accent} />}
       <FlatList
         ref={list}
         key={grid ? "grid" : "list"}
         numColumns={grid ? 2 : 1}
         data={projects}
-        renderItem={card}
+        renderItem={({ item }) => (
+          <ProjectCard
+            project={item}
+            grid={grid}
+            open={open}
+            options={options}
+            busy={busy}
+          />
+        )}
         keyExtractor={(p) => String(p.id)}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -309,26 +142,42 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
           grid ? { justifyContent: "space-between" } : undefined
         }
         contentContainerStyle={{
-          paddingHorizontal: 20,
+          paddingHorizontal: gutter,
           paddingBottom: 20,
           gap: 12,
         }}
         ListEmptyComponent={
-          !loaded ? (
+          !loaded || (loading && !!loadError) ? (
             <ActivityIndicator color={colors.accent} />
-          ) : loadError ? undefined : (
+          ) : loadError ? (
+            <View style={s.card}>
+              <Text accessibilityRole="alert" style={s.error}>
+                {loadError}
+              </Text>
+              <Button label="Coba lagi" onPress={refresh} disabled={loading} />
+            </View>
+          ) : (
             <View style={{ alignItems: "center", paddingTop: 32, gap: 12 }}>
               <Ionicons
-                name={term ? "search" : "folder-open-outline"}
+                name={filtered ? "search" : "folder-open-outline"}
                 color={colors.muted}
                 size={42}
               />
               <Text style={s.label}>
-                {term ? "Proyek tidak ditemukan" : "Belum ada proyek"}
+                {filtered ? "Proyek tidak ditemukan" : "Belum ada proyek"}
+              </Text>
+              <Text style={[s.hint, { textAlign: "center" }]}>
+                {filtered
+                  ? "Coba nama lain atau ubah filter durasi."
+                  : "Mulai dari video galeri atau tautan. Proyek yang disimpan akan muncul di sini."}
               </Text>
               <Button
-                label={term ? "Bersihkan pencarian" : "Buat proyek pertama"}
-                onPress={term ? () => setSearch("") : create}
+                label={
+                  filtered
+                    ? "Atur ulang pencarian dan filter"
+                    : "Buat proyek pertama"
+                }
+                onPress={filtered ? clearFilters : create}
                 active
                 disabled={busy}
               />
@@ -336,7 +185,9 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
           )
         }
         ListFooterComponent={
-          hasMore ? (
+          hasMore && loading ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : hasMore ? (
             <Button label="Muat lagi" onPress={() => setLimit((n) => n + 20)} />
           ) : undefined
         }

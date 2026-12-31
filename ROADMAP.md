@@ -18,7 +18,11 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] **UI-01F · Navigasi.** Lima tab dengan label adaptif dan indikator aktif bergradasi.
 - [x] **UI-01G · OPPO CPH2387.** APK arm64 tanpa Metro, lebar sekitar 424 dp dan skala teks 90%. Hierarki aksesibilitas menunjukkan tombol Proyek Baru, empat pintasan, kartu proyek dan lima tab tanpa menggulir. Uji Pengaturan → Template → Kembali Android → Pengaturan → Beranda lulus.
 - [ ] **UI-01G · Verifikasi tambahan.** Periksa Beranda kosong dan berisi di perangkat 360 dp, teks 130%, serta kedua tema. Pastikan pada ukuran teks standar proyek terakhir dan Proyek Baru bisa dijangkau tanpa menggulir.
-- [ ] **UI-02 · Proyek.** Rapikan pencarian, sortir, filter dan pilihan daftar atau kisi. Samakan thumbnail, durasi dan penanda waktu edit dengan Beranda. Pisahkan Hapus dari tindakan umum. Uji nama panjang, sumber hilang, hasil pencarian kosong dan pemulihan posisi daftar setelah kembali.
+- [x] **UI-02A · Pencarian dan filter.** Gabungkan nama, urutan dan filter durasi akhir sebelum paginasi. Tambahkan atur ulang hasil kosong dan coba lagi jika pembacaan gagal.
+- [x] **UI-02B · Kartu proyek.** Daftar dan kisi dua kolom dengan thumbnail, waktu edit, durasi, rasio, judul dua baris serta tombol opsi 48 dp.
+- [x] **UI-02C · Tindakan.** Beri identitas proyek di menu, pisahkan Hapus dari Ubah nama dan Duplikasi, pertahankan konfirmasi sebelum menghapus.
+- [x] **UI-02D · OPPO CPH2387.** Uji APK tanpa Metro. Daftar → kisi → daftar, filter di atas 60 detik → semua durasi, pencarian kosong → bersihkan → daftar muncul kembali. Tidak ada proyek dibuka atau diubah.
+- [ ] **UI-02D · Verifikasi tambahan.** Periksa proyek dengan nama panjang, sumber hilang, keyboard saat mengganti nama dan posisi gulir setelah kembali dari editor menggunakan data uji.
 - [ ] **UI-03 · Onboarding dan akun.** Pertahankan panduan satu layar. Arahkan Masuk atau daftar langsung ke formulir yang terlihat saat keyboard terbuka. Bedakan status lokal, menunggu konfirmasi email dan sudah masuk. Pastikan pengguna bisa melewati login, membuka ulang panduan serta kembali ke tujuan sebelumnya.
 
 ### Prioritas 2 · Impor, AI dan pengaturan

@@ -16,7 +16,9 @@ Ketuk ulang tab aktif untuk menggulir ke atas. Tombol Kembali Android mengikuti 
 
 ## Proyek
 
-Di tab **Proyek**, gunakan tombol **+** untuk memulai proyek. Pencarian berdasarkan nama mencakup semua proyek. Urutkan menurut waktu edit terbaru atau terlama, nama A–Z, atau durasi terpanjang. Pilihan tampilan daftar atau grid tersimpan di perangkat.
+Di tab **Proyek**, ketuk **+ Baru** untuk memulai proyek. Cari berdasarkan nama dan pilih **Durasi** untuk menyaring hasil menurut panjang akhir video setelah dipotong. Pilihan durasi meliputi kurang dari 30 detik, 30–60 detik termasuk kedua batas, atau lebih dari 60 detik. Pencarian dan filter berlaku untuk semua proyek, termasuk yang belum tampil. Jika tidak ada hasil, ketuk **Atur ulang pencarian dan filter**.
+
+Ketuk **Terbaru** untuk mengubah urutan menurut waktu edit, nama A–Z atau durasi terpanjang. Tombol di samping kolom pencarian mengganti tampilan daftar dan kisi dua kolom. Pilihan tampilan tersimpan di perangkat.
 
 Ketuk proyek untuk melanjutkan editing. Menu **⋯** menyediakan **Ubah nama**, **Duplikasi**, dan **Hapus proyek**. Nama khusus tetap terpisah dari caption. Duplikat memakai video sumber yang sama dan menyimpan perubahan secara terpisah. Setelah konfirmasi hapus, salinan video privat hanya dibersihkan jika tidak ada proyek lain yang memakainya. Video asli di galeri tetap tersimpan.
 

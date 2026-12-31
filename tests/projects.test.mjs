@@ -141,3 +141,45 @@ test("image references survive autosave and duplicates until the last deletion",
   db.prepare(deleteProject).run(id);
   assert.equal(db.prepare(findSource).get(image.uri), undefined);
 });
+
+test("duration filters include both 30s and 60s in the middle range", (t) => {
+  const db = setup(t);
+  const save = db.prepare(saveProject);
+  for (const ms of [29999, 30000, 60000, 60001]) {
+    save.run(
+      null,
+      JSON.stringify({ ...clip, caption: "Batas " + ms, outputMs: ms }),
+      ms,
+    );
+  }
+  const names = (filter) =>
+    db
+      .prepare(listProjects("duration", filter))
+      .all("batas", 20)
+      .map((row) => row.name);
+  assert.deepEqual(names("short"), ["Batas 29999"]);
+  assert.deepEqual(names("medium"), ["Batas 60000", "Batas 30000"]);
+  assert.deepEqual(names("long"), ["Batas 60001"]);
+  assert.equal(names("all").length, 4);
+});
+
+test("duration filters use retained footage before search pagination", (t) => {
+  const db = setup(t);
+  const save = db.prepare(saveProject);
+  save.run(
+    null,
+    JSON.stringify({
+      ...clip,
+      caption: "Senja panjang",
+      segments: [
+        { start: 0, end: 24000 },
+        { start: 40000, end: 49000 },
+      ],
+    }),
+    2,
+  );
+  for (let i = 0; i < 24; i++) save.run(null, JSON.stringify(clip), 3 + i);
+  const results = db.prepare(listProjects("recent", "medium")).all("SENJA", 1);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].name, "Senja panjang");
+});

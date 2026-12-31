@@ -18,9 +18,25 @@ const orders: Record<SortKey, string> = {
   duration: durationSql + " DESC, id DESC",
 };
 
-export function listProjects(sort: SortKey) {
+export const durationLabels = {
+  all: "Semua durasi",
+  short: "< 30 detik",
+  medium: "30–60 detik",
+  long: "> 60 detik",
+};
+export type DurationFilter = keyof typeof durationLabels;
+
+// Use the final timeline length, including edits, before applying the page limit.
+const durationWhere: Record<DurationFilter, string> = {
+  all: "",
+  short: " AND " + durationSql + " < 30000",
+  medium: " AND " + durationSql + " BETWEEN 30000 AND 60000",
+  long: " AND " + durationSql + " > 60000",
+};
+
+export function listProjects(sort: SortKey, filter: DurationFilter = "all") {
   return `SELECT id, name, document, updated_at FROM project_library
-    WHERE instr(lower(name), lower(?)) > 0
+    WHERE instr(lower(name), lower(?)) > 0${durationWhere[filter]}
     ORDER BY ${orders[sort]} LIMIT ?`;
 }
 
