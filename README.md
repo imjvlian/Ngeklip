@@ -111,6 +111,8 @@ OpenRouter dan OpenCode selalu membuka tab **Gratis** terlebih dahulu. Hanya mod
 
 Di panel YouTube, tombol **Cek caption tanpa AI** memeriksa caption dan metadata publik tanpa mengirim konten ke model. Mode Otomatis mencoba trek asli, lalu Indonesia dan Inggris jika trek sebelumnya kosong. Jika YouTube membatasi akses, pemeriksaan berhenti. Caption yang berhasil diperiksa dipakai lagi selama panel terbuka untuk video dan bahasa yang sama.
 
+Jika persiapan Python atau FFmpeg gagal, Ngeklip mencoba memulihkan pustaka dari paket aplikasi sekali secara lokal. Jika muncul kode YT01–YT07, laporkan kode, versi Android dan nama perangkat. Tidak perlu menghapus data aplikasi atau membagikan kunci API.
+
 Di panel YouTube, pilih **Pilih Auto Free atau model gratis** lalu **Auto Free**. Periksa nama penyedia sebelum menyetujui. Pilihan ini berlaku selama sesi berlangsung dan hanya memakai katalog langsung OpenRouter dan OpenCode yang tercantum di panel. Ngeklip mengecek ulang tarif teks sebelum analisis dan mengabaikan rute workspace, model NVIDIA, model perute otomatis dan tarif yang tidak terverifikasi. Transkripsi audio opsional memiliki izin dan tarif tersendiri.
 
 Mode Per bagian mempertahankan model yang berhasil. Auto Free mencoba maksimal tiga model secara berurutan per bagian dan menjeda penyedia yang melaporkan batas akun. Jika keluaran terpotong, aplikasi dapat membagi lagi bagian panjang yang gagal. Model OpenRouter yang mendukung keluaran terstruktur menerima skema JSON. Jika beberapa baris rusak, aplikasi mempertahankan baris yang lolos pemeriksaan. Indeks baris dipetakan kembali ke waktu caption di HP.

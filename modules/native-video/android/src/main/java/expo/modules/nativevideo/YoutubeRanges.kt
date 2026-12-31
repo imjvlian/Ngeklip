@@ -2,7 +2,6 @@ package expo.modules.nativevideo
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
-import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
@@ -56,17 +55,7 @@ internal class YoutubeRanges {
     try {
       root.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3600000 }?.forEach { it.deleteRecursively() }
       if (!work.mkdirs() || work.usableSpace < 256L * 1024 * 1024) return fail("space")
-      // The wrapper extracts its zipapp only once, including across APK upgrades.
-      val binary = File(context.noBackupFilesDir, "youtubedl-android/yt-dlp/yt-dlp")
-      val prefs = context.getSharedPreferences("yt-runtime", Context.MODE_PRIVATE)
-      val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-      if (prefs.getLong("installed", -1L) != version && binary.exists()) check(binary.delete())
-      try {
-        YoutubeDL.init(context)
-      } catch (e: Exception) {
-        return fail(if (youtubeFailure(e.message.orEmpty()) == "space") "space" else "runtime")
-      }
-      prefs.edit().putLong("installed", version).apply()
+      initYoutubeRuntime(context)?.let { return fail(it) }
       job.stopped?.let { return fail(it) }
       val file = File(work, if (audio) "speech.m4a" else "segment.mp4")
       val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$video")
@@ -90,7 +79,7 @@ internal class YoutubeRanges {
           else -> result
         }
       }
-      FFmpeg.init(context)
+      initYoutubeRuntime(context, ffmpeg = true)?.let { return fail(it) }
       var reused = false
       var precise = false
       val duration = if (!audio) {
