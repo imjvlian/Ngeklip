@@ -1,5 +1,10 @@
 import { scanSquadHost } from "../facecam-import";
-import { canUseSquad, gamingSquad } from "../gaming-squad";
+import {
+  canUseSquad,
+  gamingSquad,
+  canUseCall,
+  speakerCall,
+} from "../gaming-squad";
 import { templatePoster } from "../template-poster";
 import { Image } from "expo-image";
 import { LiveTransform } from "./live-transform";
@@ -875,7 +880,7 @@ export function VideoLayers({
   }
 
   const [scanMessage, setScanMessage] = useState("");
-  async function scanHost(recheck = false) {
+  async function scanHost(recheck = false, call = false) {
     if (pending.current) return;
     const target = recheck ? overlay : undefined;
     const source = target ?? doc;
@@ -883,10 +888,28 @@ export function VideoLayers({
     setBusy(true);
     setScanMessage("Mencari facecam di perangkat…");
     try {
-      const area = await scanSquadHost(source.uri, source.start, source.end);
+      const area = await scanSquadHost(
+        source.uri,
+        source.start,
+        source.end,
+        call,
+      );
       if (!mounted.current) return;
       if (latest.current.doc !== doc) {
         setScanMessage("Proyek berubah. Ulangi pencarian facecam.");
+        return;
+      }
+      if (call) {
+        const next = speakerCall(doc, area);
+        change({ fit: next.fit, transform: next.transform, pip: next.pip });
+        setSelection(primary);
+        setAt(0);
+        onSeek?.(0, next);
+        setScanMessage(
+          area
+            ? "Pembicara ditemukan. Periksa posisi peserta di lapisan Discord."
+            : "Pembicara belum terdeteksi. Bingkai memakai tengah rekaman.",
+        );
         return;
       }
       if (!area) {
@@ -1125,6 +1148,19 @@ export function VideoLayers({
       {section === "Bingkai" && !clip && (
         <>
           <Text style={s.label}>Tata letak cerdas</Text>
+          {canUseCall(doc) && (
+            <>
+              <Button
+                label="Obrolan Discord"
+                disabled={busy}
+                onPress={() => void scanHost(false, true)}
+              />
+              <Text style={s.hint}>
+                Pembicara besar di atas, peserta di bawah. Bingkai utama dan
+                lapisan kamera akan diganti.
+              </Text>
+            </>
+          )}
           {canUseSquad(doc) && (
             <>
               <Button

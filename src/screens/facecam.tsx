@@ -1,4 +1,5 @@
 import {
+  callRow,
   discordCrop,
   discordHeight,
   discordTopRight,
@@ -76,6 +77,9 @@ export function FacecamControls({
           ? "Pilih letak baris kamera dalam rekaman, lalu sesuaikan dengan tombol arah."
           : "Geser area sumber jika wajah terpotong. Atur posisi lapisan langsung di kanvas."}
       </Text>
+      {discord && (
+        <Button label="Peserta di bawah" onPress={() => change(callRow)} />
+      )}
       <Button
         label={
           discord ? "Tujuh kamera kanan atas" : "Facecam utama kanan bawah"

@@ -1,4 +1,4 @@
-import { gamingSquad } from "../gaming-squad";
+import { gamingSquad, speakerCall } from "../gaming-squad";
 import { applyEdit, slotSummary } from "../edit-template";
 import { resolveYouTube, type LocalSelection } from "../vod";
 import type { ProjectDocument } from "../clip";
@@ -24,10 +24,15 @@ export function useOpenEditor(
 ) {
   const navigation = useNavigation();
 
-  const autoSquad =
-    editTemplate &&
+  const call =
+    !!editTemplate &&
     "timeline" in editTemplate &&
-    editTemplate.layout === "gaming-squad-auto";
+    editTemplate.layout === "speaker-call";
+  const autoSquad =
+    call ||
+    (editTemplate &&
+      "timeline" in editTemplate &&
+      editTemplate.layout === "gaming-squad-auto");
   function launchEditor(
     session: Session,
     detected?: import("../clip").FrameCrop,
@@ -86,7 +91,12 @@ export function useOpenEditor(
     try {
       const video = await pickVideo(selection?.ranges.at(-1)?.endMs);
       if (video) {
-        const downloaded = await galleryFacecam(video, selection, autoSquad);
+        const downloaded = await galleryFacecam(
+          video,
+          selection,
+          autoSquad,
+          call,
+        );
         launchEditor({ ...video, startInAI, selection, downloaded });
       }
     } catch (err) {
@@ -114,7 +124,7 @@ export function useOpenEditor(
         setBusy("gallery");
         try {
           const { uri, start, end } = project.data;
-          const detected = await scanSquadHost(uri, start, end);
+          const detected = await scanSquadHost(uri, start, end, call);
           return launchEditor({ uri, project }, detected);
         } finally {
           setBusy(null);
@@ -180,8 +190,8 @@ export function useOpenEditor(
     openDownload: async (downloaded: ProjectDocument) => {
       if (autoSquad) {
         const { uri, start, end } = downloaded;
-        const detected = await scanSquadHost(uri, start, end);
-        downloaded = gamingSquad(downloaded, detected);
+        const detected = await scanSquadHost(uri, start, end, call);
+        downloaded = (call ? speakerCall : gamingSquad)(downloaded, detected);
       }
       launchEditor({ uri: downloaded.uri, downloaded });
     },

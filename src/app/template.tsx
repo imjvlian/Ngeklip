@@ -310,6 +310,13 @@ function Detail({
                     : "Gaya teks"}
               </Text>
               <Text style={s.section}>{item.title}</Text>
+              {item.id === "speaker-call" && (
+                <Text style={s.hint}>
+                  Untuk rekaman panggilan 16:9 dengan pembicara besar dan
+                  deretan peserta di bawah. Sesuaikan posisi peserta di Bingkai
+                  → Discord.
+                </Text>
+              )}
               {item.id === "gaming-squad-auto" && (
                 <Text style={s.hint}>
                   Pilih rekaman horizontal. Ngeklip mencari facecam utama di

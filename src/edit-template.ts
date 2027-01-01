@@ -1,4 +1,9 @@
-import { canUseSquad, gamingSquad } from "./gaming-squad.ts";
+import {
+  canUseSquad,
+  gamingSquad,
+  canUseCall,
+  speakerCall,
+} from "./gaming-squad.ts";
 import { z } from "zod";
 import {
   projectSchema,
@@ -81,7 +86,9 @@ export const editSchema = z
   );
 const projectEditSchema = z
   .strictObject({
-    layout: z.enum(["gaming-squad", "gaming-squad-auto"]).optional(),
+    layout: z
+      .enum(["gaming-squad", "gaming-squad-auto", "speaker-call"])
+      .optional(),
     timeline: timelineSchema,
     visual: visualSchema,
     mix: templateAudioSchema.optional(),
@@ -273,7 +280,7 @@ export function restoreProjectEdit(
       throw new RangeError("Media yang diperlukan: " + slotSummary(edit));
   if (edit.layout) {
     const video = media.videos[0];
-    return gamingSquad(
+    return (edit.layout === "speaker-call" ? speakerCall : gamingSquad)(
       projectSchema.parse({
         ...initialStyle,
         ...video,
@@ -348,6 +355,11 @@ export function applyEdit(
   detected?: import("./clip.ts").FrameCrop,
 ): ProjectDocument {
   if ("timeline" in edit && edit.layout) {
+    if (edit.layout === "speaker-call") {
+      if (!canUseCall(doc))
+        throw new RangeError("Gunakan satu rekaman panggilan.");
+      return speakerCall(doc, detected);
+    }
     if (!canUseSquad(doc))
       throw new RangeError(
         "Gaming Squad memerlukan satu klip dengan kecepatan normal dan ruang untuk dua kamera.",

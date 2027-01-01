@@ -1,9 +1,10 @@
-import { gamingSquad } from "./gaming-squad";
+import { gamingSquad, speakerCall } from "./gaming-squad";
 import { requireOptionalNativeModule } from "expo";
 import { initialStyle, localSource, type ProjectDocument } from "./clip";
 import {
   canSplitFacecam,
   locateSquadHost,
+  locateCallSpeaker,
   splitFacecam,
   type FacecamScan,
 } from "./facecam";
@@ -17,11 +18,18 @@ const native = requireOptionalNativeModule<{
   ) => Promise<FacecamScan | null>;
 }>("NativeVideo");
 
-export async function scanSquadHost(uri: string, start: number, end: number) {
+export async function scanSquadHost(
+  uri: string,
+  start: number,
+  end: number,
+  call = false,
+) {
   if (!native?.scanFacecam || !localSource.safeParse(uri).success) return;
   try {
     const scan = await native.scanFacecam(uri, start, end);
-    return scan ? locateSquadHost(scan) : undefined;
+    return scan
+      ? (call ? locateCallSpeaker : locateSquadHost)(scan)
+      : undefined;
   } catch {
     return;
   }
@@ -48,6 +56,7 @@ export async function galleryFacecam(
   video: { uri: string; fileName: string },
   selection?: LocalSelection,
   autoSquad = false,
+  call = false,
 ) {
   if (!native?.scanFacecam || (selection && selection.ranges.length !== 1))
     return;
@@ -63,6 +72,11 @@ export async function galleryFacecam(
     const trim = selection
       ? localTrim(selection, duration)
       : { start: 0, end: duration };
+    if (call)
+      return speakerCall(
+        { ...initialStyle, ...video, ...trim, duration },
+        locateCallSpeaker(scan),
+      );
     if (autoSquad)
       return gamingSquad(
         { ...initialStyle, ...video, ...trim, duration },

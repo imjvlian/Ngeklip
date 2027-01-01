@@ -99,3 +99,64 @@ export function gamingSquad(
     ],
   });
 }
+
+// A call already contains the large speaker. Keep the primary video as the
+// only audio source and reuse just its participant strip as a muted overlay.
+export const callRow = { ...discordCrop(1, 2 / 3), left: 1 / 6, right: 5 / 6 };
+export function canUseCall(doc: ProjectDocument) {
+  const cameras = doc.pip ?? [];
+  return (
+    canUseSquad({ ...doc, pip: undefined }) &&
+    cameras.every(
+      (p) =>
+        p.facecam &&
+        p.uri === doc.uri &&
+        p.offset === 0 &&
+        p.start === doc.start &&
+        p.end === doc.end,
+    ) &&
+    (cameras.length < 2 || cameras.filter((p) => p.discord).length === 1)
+  );
+}
+export function speakerCall(
+  doc: ProjectDocument,
+  detected?: FrameCrop,
+): ProjectDocument {
+  if (!canUseCall(doc)) return doc;
+  const { uri, start, end, duration } = doc;
+  const visible = 1 - discordHeight;
+  const scale = visible / callRow.top;
+  const center = detected ? (detected.left + detected.right) / 2 : 0.5;
+  const limit = (scale - 1) / 2;
+  const offset = Math.max(
+    -limit,
+    Math.min(limit, (0.5 - center) * (16 / 9) ** 2 * scale),
+  );
+  return projectSchema.parse({
+    ...doc,
+    fit: "cover",
+    transform: {
+      ...centered,
+      scale,
+      x: 0.5 + offset,
+      y: scale / 2,
+      frameCrop: { left: 0, right: 1, top: 0, bottom: callRow.top },
+    },
+    pip: [
+      {
+        uri,
+        start,
+        end,
+        duration,
+        offset: 0,
+        discord: true,
+        facecam: callRow,
+        transform: {
+          ...centered,
+          y: 1 - discordHeight / 2,
+          frameCrop: band(discordHeight),
+        },
+      },
+    ],
+  });
+}

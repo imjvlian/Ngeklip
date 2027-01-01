@@ -230,3 +230,34 @@ export function splitFacecam(doc: ProjectDocument, scan: FacecamScan) {
     ],
   });
 }
+
+// In a call, the large view is the subject. Ignore the bottom thumbnails
+// and use the median centre so an isolated frame cannot shift the crop.
+export function locateCallSpeaker({
+  samples,
+  aspect,
+}: FacecamScan): FrameCrop | undefined {
+  if (!(aspect >= 1.45 && aspect <= 2.6)) return;
+  const faces = samples.flatMap(({ faces }) => {
+    const candidates = faces
+      .filter(
+        ([x, y, w, h]) =>
+          x > 0.18 && x < 0.82 && y > 0.08 && y < 0.8 && w >= 0.08 && h >= 0.14,
+      )
+      .sort((a, b) => b[2] * b[3] - a[2] * a[3]);
+    if (
+      candidates.length > 1 &&
+      candidates[0][2] * candidates[0][3] <
+        1.5 * candidates[1][2] * candidates[1][3]
+    )
+      return [];
+    return candidates.slice(0, 1);
+  });
+  if (faces.length < 3) return;
+  const median = (i: number) =>
+    faces.map((f) => f[i]).sort((a, b) => a - b)[Math.floor(faces.length / 2)];
+  const x = median(0),
+    y = median(1);
+  if (faces.filter((f) => Math.abs(f[0] - x) < 0.1).length < 3) return;
+  return windowAt(x, y, Math.min(0.35, median(2)), Math.min(0.6, median(3)));
+}

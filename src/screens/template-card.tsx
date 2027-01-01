@@ -21,10 +21,16 @@ export function TemplateBackdrop({ item }: Poster) {
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, styles.art]}
     >
-      {id === "gaming-squad" || id === "gaming-squad-auto" ? (
+      {id === "speaker-call" ||
+      id === "gaming-squad" ||
+      id === "gaming-squad-auto" ? (
         <View style={StyleSheet.absoluteFill}>
           <View
-            style={{ flex: 46, alignItems: "center", justifyContent: "center" }}
+            style={{
+              flex: id === "speaker-call" ? 94 : 46,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
             <Ionicons name="person-circle" size={48} color="#FFE6FF" />
           </View>
@@ -59,12 +65,14 @@ export function TemplateBackdrop({ item }: Poster) {
               </View>
             ))}
           </View>
-          <LinearGradient
-            colors={["#2D1D53", "#16102A"]}
-            style={{ flex: 48, alignItems: "center", paddingTop: "4%" }}
-          >
-            <Ionicons name="game-controller" size={32} color="#EDACFF" />
-          </LinearGradient>
+          {id !== "speaker-call" && (
+            <LinearGradient
+              colors={["#2D1D53", "#16102A"]}
+              style={{ flex: 48, alignItems: "center", paddingTop: "4%" }}
+            >
+              <Ionicons name="game-controller" size={32} color="#EDACFF" />
+            </LinearGradient>
+          )}
         </View>
       ) : id === "senja" || personalKey(id) !== null ? (
         <Image

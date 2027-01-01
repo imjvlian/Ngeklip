@@ -1,4 +1,4 @@
-import { gamingSquad } from "./gaming-squad.ts";
+import { gamingSquad, speakerCall } from "./gaming-squad.ts";
 import { demo, initialStyle, projectSchema } from "./clip.ts";
 import { inset, centered } from "./video-layers.ts";
 import {
@@ -109,9 +109,32 @@ function squad(auto = false): Preset {
     },
   };
 }
+function callPreset(): Preset {
+  const style = {
+    ...initialStyle,
+    caption: "OBROLAN",
+    position: "Tengah" as const,
+  };
+  const doc = speakerCall(
+    projectSchema.parse({
+      ...initialStyle,
+      ...sampleVideo,
+      start: 0,
+      end: sampleVideo.duration,
+    }),
+  );
+  return {
+    id: "speaker-call",
+    title: "Obrolan Discord",
+    style,
+    poster: ["#793393", "#231B50"],
+    edit: { ...captureProjectEdit(doc, style), layout: "speaker-call" },
+  };
+}
 export const projectPresets = [
   example(false),
   example(true),
+  callPreset(),
   squad(true),
   squad(),
 ];

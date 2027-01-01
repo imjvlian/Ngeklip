@@ -127,11 +127,17 @@ export function TemplateMediaPicker({
       }
       if (!item) return;
       if (
-        edit.layout === "gaming-squad-auto" &&
+        (edit.layout === "gaming-squad-auto" ||
+          edit.layout === "speaker-call") &&
         key === "videos" &&
         "duration" in item
       ) {
-        const area = await scanSquadHost(item.uri, 0, item.duration);
+        const area = await scanSquadHost(
+          item.uri,
+          0,
+          item.duration,
+          edit.layout === "speaker-call",
+        );
         if (live.current) setHost(area);
       }
       if (item.uri !== demo) owned.current.add(item.uri);
@@ -244,13 +250,16 @@ export function TemplateMediaPicker({
               Media tidak cocok. Coba file yang lebih panjang.
             </Text>
           )}
-          {restored && !busy && edit.layout === "gaming-squad-auto" && (
-            <Text style={s.hint}>
-              {host
-                ? "Facecam ditemukan. Periksa hasil di pratinjau."
-                : "Posisi belum pasti. Sesuaikan facecam di Visual → Bingkai."}
-            </Text>
-          )}
+          {restored &&
+            !busy &&
+            (edit.layout === "gaming-squad-auto" ||
+              edit.layout === "speaker-call") && (
+              <Text style={s.hint}>
+                {host
+                  ? "Facecam ditemukan. Periksa hasil di pratinjau."
+                  : "Posisi belum pasti. Sesuaikan facecam di Visual → Bingkai."}
+              </Text>
+            )}
           {restored && !busy && (
             <TemplatePreview doc={restored} edit={edit} canvasHeight={220} />
           )}
