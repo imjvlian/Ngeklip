@@ -1,3 +1,4 @@
+import { useGestureFrame } from "./use-gesture-frame";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { VideoPlayer, VideoThumbnail } from "expo-video";
@@ -105,6 +106,7 @@ type Drag = {
   pageX: number;
   origin: number;
   lastSeek: number;
+  lastMs?: number;
 };
 
 export function Timeline({
@@ -124,6 +126,7 @@ export function Timeline({
   const width = viewport * zoom;
   const offset = (width * start) / doc.duration;
   const segments = doc.segments;
+  const frame = useGestureFrame();
   const drag = useRef<Drag | null>(null);
   const [preview, setPreview] = useState<{
     target: DragTarget;
@@ -264,22 +267,30 @@ export function Timeline({
     ],
   );
   const time = preview?.ms ?? now;
-  function update(event: GestureResponderEvent, finish = false) {
+  function update(pageX: number, finish = false) {
     const current = drag.current;
     if (!current) return;
     const ms = dragTime(
       current.target,
       current.origin,
-      event.nativeEvent.pageX - current.pageX,
+      pageX - current.pageX,
       width,
       doc,
     );
-    if (finish || Date.now() - current.lastSeek >= 90) {
+    if (
+      ms !== current.lastMs &&
+      (finish || Date.now() - current.lastSeek >= 90)
+    ) {
+      current.lastMs = ms;
       seek(ms);
       current.lastSeek = Date.now();
     }
     if (!finish) {
-      setPreview({ target: current.target, ms });
+      setPreview((old) =>
+        old?.ms === ms && old.target === current.target
+          ? old
+          : { target: current.target, ms },
+      );
       return;
     }
     if (current.target === "start" && doc.start !== ms) change({ start: ms });
@@ -298,7 +309,7 @@ export function Timeline({
       origin,
       lastSeek: 0,
     };
-    update(event);
+    update(event.nativeEvent.pageX);
     return true;
   }
   return (
@@ -360,10 +371,16 @@ export function Timeline({
         }
         onStartShouldSetResponder={() => true}
         onResponderGrant={begin}
-        onResponderMove={(e) => update(e)}
-        onResponderRelease={(e) => update(e, true)}
+        onResponderMove={({ nativeEvent: { pageX } }) =>
+          frame.queue(() => update(pageX))
+        }
+        onResponderRelease={(e) => {
+          frame.cancel();
+          update(e.nativeEvent.pageX, true);
+        }}
         onResponderTerminationRequest={() => false}
         onResponderTerminate={() => {
+          frame.cancel();
           drag.current = null;
           setPreview(null);
         }}

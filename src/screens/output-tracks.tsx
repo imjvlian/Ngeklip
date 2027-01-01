@@ -1,3 +1,4 @@
+import { useGestureFrame } from "./use-gesture-frame";
 import { audioTracks } from "../audio";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { visibleBeats } from "../beats";
@@ -96,6 +97,7 @@ export function OutputTracks({
     time: number;
     guide?: number;
   } | null>(null);
+  const frame = useGestureFrame();
   const touch = useRef<Drag | null>(null);
   const pinch = useRef<Pinch | null>(null);
   const lastSeek = useRef(0);
@@ -219,6 +221,7 @@ export function OutputTracks({
   function capture(e: Touch) {
     const pair = fingers(e);
     if (!pair) return false;
+    frame.cancel();
     rulerStart.current = null;
     scrubTo(undefined);
     pinch.current = { ...pair, view: { zoom: zoomLevel, start } };
@@ -231,14 +234,16 @@ export function OutputTracks({
     const pair = fingers(e);
     const initial = pinch.current;
     if (initial && pair)
-      setView(
-        zoomWindow(
-          initial.view,
-          total,
-          (initial.view.zoom * pair.distance) / initial.distance,
-          initial.anchor,
-          pair.anchor,
-          zoomLimit,
+      frame.queue(() =>
+        setView(
+          zoomWindow(
+            initial.view,
+            total,
+            (initial.view.zoom * pair.distance) / initial.distance,
+            initial.anchor,
+            pair.anchor,
+            zoomLimit,
+          ),
         ),
       );
   }
@@ -252,8 +257,20 @@ export function OutputTracks({
       return;
     if (finish) rulerStart.current = null;
     const at = start + clamp(e.nativeEvent.locationX, width) / scale;
+    if (finish) {
+      frame.cancel();
+      applyScrub(at, true);
+    } else frame.queue(() => applyScrub(at, false));
+  }
+  function applyScrub(at: number, finish: boolean) {
     const hit = scrubPoint(at, boundaries, tolerance, total);
-    scrubTo(finish ? undefined : hit);
+    scrubTo((old) =>
+      finish
+        ? undefined
+        : old?.time === hit.time && old.guide === hit.guide
+          ? old
+          : hit,
+    );
     if (!finish && Date.now() - lastSeek.current < 75) return;
     lastSeek.current = Date.now();
     actions.seekOutput(hit.time);
@@ -289,12 +306,12 @@ export function OutputTracks({
     }
     touch.current = { block: b, x, y, handle, anchors, scale };
   }
-  function slide(e: Touch, finish = false) {
+  function slide(pageX: number, finish = false) {
     const drag = touch.current;
     if (!drag || pinch.current) return;
     const { block, handle, x, anchors, scale } = drag;
     const boundary = handle === "end" ? Math.min(0, total - block.end) : 0;
-    const delta = (e.nativeEvent.pageX - x) / scale + boundary;
+    const delta = (pageX - x) / scale + boundary;
     const result = editBlock(
       doc,
       block,
@@ -348,6 +365,7 @@ export function OutputTracks({
     actions.seekOutput(result.time, { ...doc, ...result.patch });
   }
   function cancel() {
+    frame.cancel();
     touch.current = null;
     setPreview(null);
   }
@@ -452,8 +470,13 @@ export function OutputTracks({
                   return dx > 5 && dx > Math.abs(e.nativeEvent.pageY - d.y);
                 }}
                 onResponderGrant={() => handlers.current.actions.pause()}
-                onResponderMove={(e) => handlers.current.slide(e)}
-                onResponderRelease={(e) => handlers.current.slide(e, true)}
+                onResponderMove={({ nativeEvent: { pageX } }) =>
+                  frame.queue(() => handlers.current.slide(pageX))
+                }
+                onResponderRelease={(e) => {
+                  frame.cancel();
+                  handlers.current.slide(e.nativeEvent.pageX, true);
+                }}
                 onResponderTerminate={cancel}
                 onResponderTerminationRequest={(e) =>
                   e.nativeEvent.touches.length > 1
@@ -590,6 +613,7 @@ export function OutputTracks({
       music,
       view.zoom,
       zoomLimit,
+      frame,
     ],
   );
   return (
@@ -804,6 +828,7 @@ export function OutputTracks({
           onStartShouldSetResponderCapture={capture}
           onResponderMove={magnify}
           onResponderRelease={() => {
+            frame.flush();
             pinch.current = null;
           }}
           onResponderTerminate={() => {
@@ -838,6 +863,7 @@ export function OutputTracks({
             }
             onStartShouldSetResponder={() => true}
             onResponderTerminate={() => {
+              frame.cancel();
               rulerStart.current = null;
               scrubTo(undefined);
             }}

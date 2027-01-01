@@ -1,3 +1,4 @@
+import { useGestureFrame } from "./use-gesture-frame";
 import { useRef, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { whole, adjustCrop } from "../canvas-transform";
@@ -13,6 +14,7 @@ export function CropHandles({
   commit: (crop: FrameCrop) => void;
 }) {
   const [{ width, height }, layout] = useState({ width: 0, height: 0 });
+  const frame = useGestureFrame();
   const start = useRef<{
     x: number;
     y: number;
@@ -105,16 +107,19 @@ export function CropHandles({
                 (e.nativeEvent.pageX - s.x) / width,
                 (e.nativeEvent.pageY - s.y) / height,
               );
-              preview(s.next);
+              const next = s.next;
+              frame.queue(() => preview(next));
             }}
             onResponderRelease={() => {
               const s = start.current;
+              frame.cancel();
               start.current = null;
               if (s?.next) commit(s.next);
               preview();
             }}
             onResponderTerminationRequest={() => false}
             onResponderTerminate={() => {
+              frame.cancel();
               start.current = null;
               preview();
             }}

@@ -1,3 +1,4 @@
+import { useGestureFrame } from "./use-gesture-frame";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   StyleSheet,
@@ -42,6 +43,7 @@ export function CanvasTools({
   pause,
   children,
 }: Props) {
+  const frame = useGestureFrame();
   const now = usePosition(player, !!target && extra === null);
   const time = target ? (extra ?? primaryToOutput(doc, now)) : 0;
   const layer = target && canvasLayer(doc, target, time);
@@ -59,11 +61,12 @@ export function CanvasTools({
   } | null>(null);
   const crop = !!layer && id === cropMode;
   useEffect(() => {
+    frame.cancel();
     setCropMode("");
     setDraft(undefined);
     start.current = null;
     setDrag(null);
-  }, [id, !!layer]);
+  }, [id, !!layer, frame]);
   const width = box.width,
     height = box.height;
   const image = target?.group === "images";
@@ -87,6 +90,7 @@ export function CanvasTools({
       .slice(0, 2)
       .map((t) => ({ x: t.locationX, y: t.locationY }));
   function cancel() {
+    frame.cancel();
     start.current = null;
     setDrag(null);
   }
@@ -195,7 +199,8 @@ export function CanvasTools({
                           image,
                         )
                       : gesturePose(s.pose, s.from, to, width, height, image);
-                    setDrag({ id, pose: s.next });
+                    const pose = s.next;
+                    frame.queue(() => setDrag({ id, pose }));
                   }}
                   onResponderRelease={() => {
                     const s = start.current;

@@ -654,7 +654,8 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26B · Pratinjau rentang manual dan rekomendasi YouTube memakai pemutar sematan. Pengambilan MP4 dimulai saat impor.
 - [x] 26B · OPPO CPH2387, APK arm64 tanpa Metro. Thumbnail proyek sintetis tujuh detik identik setelah aplikasi dibuka ulang. Uji manual Big Buck Bunny 00:00–00:15 berhasil diputar, diulang dan kembali ke pilihan rentang. Jalur AI dan impor tidak diuji ulang di HP.
 - [x] 26C · Sesuaikan buffer pratinjau dengan RAM, nonaktifkan trek audio Android untuk lapisan senyap dan hindari seek berulang pada frame jeda yang sama. Uji putar, jeda dan seek Senja Gaming Facecam di OPPO CPH2387.
-- [ ] 26D · Ukur kelancaran timeline dan gestur multilapis.
+- [x] 26D · Gabungkan pembaruan geser, cubit, rotasi, crop dan timeline per frame. Uji simulasi 240 gerakan dalam 60 frame termasuk trim PiP Gaming Facecam, magnet, pembatalan dan pelepasan jari.
+- [ ] 26D · Bandingkan frame UI saat menggeser timeline dan lapisan di OPPO dengan 26C. Simulasi jumlah pembaruan belum mengukur FPS perangkat.
 - [ ] 26E · Pratinjau adaptif 360p, 540p dan 720p tanpa mengubah resolusi ekspor.
 - [ ] 26F · Ukur durasi render, suhu dan penggunaan CPU.
 - [ ] 26G · Uji video panjang dan proyek kompleks.
