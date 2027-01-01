@@ -2,7 +2,7 @@ import { gamingSquad } from "../gaming-squad";
 import { router } from "expo-router";
 import { useAccountKeys } from "../account-keys";
 import { MomentList } from "./moment-list";
-import { detectFacecam } from "../facecam-import";
+import { detectFacecam, scanSquadHost } from "../facecam-import";
 import { LinkModelSwitch } from "./link-model-switch";
 import { providerLabel } from "../analysis-routing";
 import { AnalysisFallback } from "./analysis-fallback";
@@ -347,8 +347,12 @@ export function YoutubeAiPanel({
           {
             prepare: async (doc) => {
               if (active()) show("Memeriksa facecam…");
-              const detected = await detectFacecam(doc);
-              return squad ? gamingSquad(detected) : detected;
+              return squad
+                ? gamingSquad(
+                    doc,
+                    await scanSquadHost(doc.uri, doc.start, doc.end),
+                  )
+                : detectFacecam(doc);
             },
             stopped: () => !active(),
             get: (m) => {
@@ -707,8 +711,8 @@ export function YoutubeAiPanel({
             <Text style={[s.label, { flex: 1 }]}>Gaming Squad</Text>
           </View>
           <Text style={s.hint}>
-            Untuk rekaman 16:9 yang memuat facecam, baris Discord dan gameplay.
-            Sesuaikan potongan di Bingkai.
+            Cari facecam utama di perangkat untuk setiap klip 16:9. Sesuaikan
+            potongan di Bingkai.
           </Text>
           <Button
             label={

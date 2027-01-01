@@ -14,7 +14,11 @@ import {
   hostBottomRight,
   discordTopRight,
 } from "../src/gaming-squad.ts";
-import { followFacecamTrim, correctFacecam } from "../src/facecam.ts";
+import {
+  locateSquadHost,
+  followFacecamTrim,
+  correctFacecam,
+} from "../src/facecam.ts";
 
 const preset = projectPresets.find((p) => p.id === "gaming-squad");
 const video = { uri: demo, duration: 60000 };
@@ -105,5 +109,66 @@ test("Gaming Squad separates the lower-right host from all seven upper-right til
     assert.ok(row.facecam.left < 0.34 && row.facecam.left > 0.32);
     assert.equal(row.facecam.right, 1);
     assert.equal(row.facecam.top, 0);
+  }
+});
+
+const scanAt = (...faces) => ({
+  aspect: 16 / 9,
+  samples: Array.from({ length: 5 }, (_, i) => ({
+    movement: 0,
+    detail: 0,
+    faces: faces.map(([x, y, w, h]) => [x + 0.001 * i, y, w, h]),
+  })),
+});
+const tiles = Array.from({ length: 7 }, (_, i) => [
+  0.38 + i * 0.095,
+  0.055,
+  0.04,
+  0.065,
+]);
+test("Automatic template uses a stable host around all edges without selecting the Discord row", () => {
+  const auto = projectPresets.find((p) => p.id === "gaming-squad-auto").edit;
+  assert.equal(projectSlots(auto).videos, 1);
+  for (const [x, y] of [
+    [0.1, 0.12],
+    [0.1, 0.85],
+    [0.88, 0.85],
+    [0.11, 0.5],
+    [0.89, 0.5],
+    [0.5, 0.86],
+    [0.5, 0.15],
+    [0.89, 0.12],
+  ]) {
+    const area = locateSquadHost(scanAt(...tiles, [x, y, 0.09, 0.15]));
+    assert.ok(
+      area &&
+        area.left < x &&
+        x < area.right &&
+        area.top < y &&
+        y < area.bottom,
+    );
+    const layout = restoreProjectEdit(auto, media, area);
+    assert.deepEqual(layout.pip[0].facecam, area);
+    assert.deepEqual(applyEdit(doc, auto, area).pip[0].facecam, area);
+    const row = layout.pip[1].facecam;
+    assert.ok(
+      area.bottom <= row.top ||
+        area.top >= row.bottom ||
+        area.right <= row.left,
+    );
+  }
+});
+test("Squad ignores rows, central game characters, brief faces and ambiguous hosts", () => {
+  const face = [0.12, 0.14, 0.08, 0.14];
+  const brief = scanAt(face);
+  brief.samples.splice(2);
+  for (const scan of [
+    scanAt(...tiles),
+    scanAt([0.5, 0.5, 0.12, 0.2]),
+    brief,
+    scanAt(face, [0.9, 0.88, 0.08, 0.14]),
+    { ...scanAt(face), aspect: 9 / 16 },
+  ]) {
+    assert.equal(locateSquadHost(scan), undefined);
   }
 });

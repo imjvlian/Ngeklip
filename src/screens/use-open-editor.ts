@@ -1,3 +1,4 @@
+import { gamingSquad } from "../gaming-squad";
 import { applyEdit, slotSummary } from "../edit-template";
 import { resolveYouTube, type LocalSelection } from "../vod";
 import type { ProjectDocument } from "../clip";
@@ -9,7 +10,7 @@ import { Keyboard } from "react-native";
 import { demo, localSource, source } from "../clip";
 import type { CaptionStyle } from "../presets";
 import { GalleryError, localFile, pickVideo } from "../gallery";
-import { galleryFacecam } from "../facecam-import";
+import { galleryFacecam, scanSquadHost } from "../facecam-import";
 import { editorSession, type Project, type Session } from "../editor-session";
 import { probeMP4, issues, type NativeProbe } from "../mp4";
 const native = requireOptionalNativeModule<{ probeRange?: NativeProbe }>(
@@ -23,7 +24,14 @@ export function useOpenEditor(
 ) {
   const navigation = useNavigation();
 
-  function launchEditor(session: Session) {
+  const autoSquad =
+    editTemplate &&
+    "timeline" in editTemplate &&
+    editTemplate.layout === "gaming-squad-auto";
+  function launchEditor(
+    session: Session,
+    detected?: import("../clip").FrameCrop,
+  ) {
     if (!navigation.isFocused() || editorSession.getState().current) {
       if (!session.project && localSource.safeParse(session.uri).success) {
         for (const uri of [
@@ -38,7 +46,11 @@ export function useOpenEditor(
     }
     if (session.project && editTemplate && "timeline" in editTemplate) {
       try {
-        const downloaded = applyEdit(session.project.data, editTemplate);
+        const downloaded = applyEdit(
+          session.project.data,
+          editTemplate,
+          detected,
+        );
         editorSession.setState({
           current: { uri: downloaded.uri, downloaded },
         });
@@ -50,6 +62,8 @@ export function useOpenEditor(
         );
         return;
       }
+    } else if (autoSquad && session.downloaded?.pip?.some((p) => p.discord)) {
+      editorSession.setState({ current: session });
     } else
       editorSession.setState({ current: { ...session, preset, editTemplate } });
     setSheet(null);
@@ -72,7 +86,7 @@ export function useOpenEditor(
     try {
       const video = await pickVideo(selection?.ranges.at(-1)?.endMs);
       if (video) {
-        const downloaded = await galleryFacecam(video, selection);
+        const downloaded = await galleryFacecam(video, selection, autoSquad);
         launchEditor({ ...video, startInAI, selection, downloaded });
       }
     } catch (err) {
@@ -96,6 +110,16 @@ export function useOpenEditor(
         return setError(
           "Salinan video tidak ditemukan. Impor ulang video dari galeri.",
         );
+      if (autoSquad) {
+        setBusy("gallery");
+        try {
+          const { uri, start, end } = project.data;
+          const detected = await scanSquadHost(uri, start, end);
+          return launchEditor({ uri, project }, detected);
+        } finally {
+          setBusy(null);
+        }
+      }
       return launchEditor({ uri: project.data.uri, project });
     }
     if (!project) {
@@ -153,8 +177,14 @@ export function useOpenEditor(
     playDemo,
     importVideo: () => importVideo(),
     importAI: () => importVideo(true),
-    openDownload: (downloaded: ProjectDocument) =>
-      launchEditor({ uri: downloaded.uri, downloaded }),
+    openDownload: async (downloaded: ProjectDocument) => {
+      if (autoSquad) {
+        const { uri, start, end } = downloaded;
+        const detected = await scanSquadHost(uri, start, end);
+        downloaded = gamingSquad(downloaded, detected);
+      }
+      launchEditor({ uri: downloaded.uri, downloaded });
+    },
     importSelection: (selection: LocalSelection) =>
       importVideo(false, selection),
     busy,

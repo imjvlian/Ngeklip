@@ -1,4 +1,4 @@
-import { projectSchema, type ProjectDocument } from "./clip.ts";
+import { projectSchema, type FrameCrop, type ProjectDocument } from "./clip.ts";
 import { facecamHeight } from "./facecam.ts";
 import { band } from "./smart-layout.ts";
 import { centered } from "./video-layers.ts";
@@ -46,7 +46,10 @@ export function canUseSquad(doc: ProjectDocument) {
   );
 }
 
-export function gamingSquad(doc: ProjectDocument): ProjectDocument {
+export function gamingSquad(
+  doc: ProjectDocument,
+  detected?: FrameCrop,
+): ProjectDocument {
   if (!canUseSquad(doc)) return doc;
   const { uri, start, end, duration } = doc;
   const source = { uri, start, end, duration, offset: 0 };
@@ -70,7 +73,7 @@ export function gamingSquad(doc: ProjectDocument): ProjectDocument {
       {
         ...source,
         ...host,
-        facecam: useCorner ? hostBottomRight : area,
+        facecam: detected ?? (useCorner ? hostBottomRight : area),
         transform: {
           ...centered,
           y: hostHeight / 2,
@@ -81,7 +84,12 @@ export function gamingSquad(doc: ProjectDocument): ProjectDocument {
       {
         ...source,
         discord: true,
-        facecam: discordTopRight,
+        facecam:
+          detected &&
+          detected.top < discordTopRight.bottom &&
+          detected.right > discordTopRight.left
+            ? discordCrop(1, 2 / 3)
+            : discordTopRight,
         transform: {
           ...centered,
           y: hostHeight + discordHeight / 2,

@@ -1,6 +1,12 @@
+import { gamingSquad } from "./gaming-squad";
 import { requireOptionalNativeModule } from "expo";
 import { initialStyle, localSource, type ProjectDocument } from "./clip";
-import { canSplitFacecam, splitFacecam, type FacecamScan } from "./facecam";
+import {
+  canSplitFacecam,
+  locateSquadHost,
+  splitFacecam,
+  type FacecamScan,
+} from "./facecam";
 import { localTrim, type LocalSelection } from "./vod";
 
 const native = requireOptionalNativeModule<{
@@ -10,6 +16,16 @@ const native = requireOptionalNativeModule<{
     end: number,
   ) => Promise<FacecamScan | null>;
 }>("NativeVideo");
+
+export async function scanSquadHost(uri: string, start: number, end: number) {
+  if (!native?.scanFacecam || !localSource.safeParse(uri).success) return;
+  try {
+    const scan = await native.scanFacecam(uri, start, end);
+    return scan ? locateSquadHost(scan) : undefined;
+  } catch {
+    return;
+  }
+}
 
 // Local copies only. Detection is optional and never blocks an ordinary
 // import on older APKs, unsupported codecs or a rejected detector task.
@@ -31,6 +47,7 @@ export async function detectFacecam(doc: ProjectDocument) {
 export async function galleryFacecam(
   video: { uri: string; fileName: string },
   selection?: LocalSelection,
+  autoSquad = false,
 ) {
   if (!native?.scanFacecam || (selection && selection.ranges.length !== 1))
     return;
@@ -46,6 +63,11 @@ export async function galleryFacecam(
     const trim = selection
       ? localTrim(selection, duration)
       : { start: 0, end: duration };
+    if (autoSquad)
+      return gamingSquad(
+        { ...initialStyle, ...video, ...trim, duration },
+        locateSquadHost(scan),
+      );
     const doc = splitFacecam(
       { ...initialStyle, ...video, ...trim, duration },
       scan,

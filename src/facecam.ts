@@ -98,6 +98,65 @@ export function locateFacecam({
   return matches[0];
 }
 
+// Explicit gaming mode: a host can be anywhere along the frame edges.
+// Reject moving subjects and tiled calls, without requiring a busy game scene.
+export function locateSquadHost({
+  aspect,
+  samples,
+}: FacecamScan): FrameCrop | undefined {
+  if (!(aspect >= 1.45 && aspect <= 2.6)) return;
+  const frames = samples.map(({ faces }) =>
+    faces.filter(
+      ([x, y, w, h]) =>
+        x >= 0 &&
+        x <= 1 &&
+        y >= 0 &&
+        y <= 1 &&
+        w >= 0.035 &&
+        w <= 0.26 &&
+        h >= 0.05 &&
+        h <= 0.45 &&
+        (x < 0.31 || x > 0.69 || y < 0.25 || y > 0.75),
+    ),
+  );
+  const stable: Face[] = [];
+  const close = (a: Face, b: Face) =>
+    Math.abs(a[0] - b[0]) < 0.042 &&
+    Math.abs(a[1] - b[1]) < 0.066 &&
+    Math.max(a[2], b[2]) <= 1.65 * Math.min(a[2], b[2]);
+  for (const seed of frames.flat()) {
+    if (stable.some((f) => close(f, seed))) continue;
+    const track = frames.flatMap((row) =>
+      row.filter((f) => close(f, seed)).slice(0, 1),
+    );
+    if (track.length < 3) continue;
+    const median = (i: number) =>
+      track.map((f) => f[i]).sort((a, b) => a - b)[
+        Math.floor(track.length / 2)
+      ];
+    stable.push([median(0), median(1), median(2), median(3)]);
+  }
+  const size = (f: Face) => f[2] * f[3];
+  const hosts = stable
+    .filter((f) => {
+      // Even if one of the thumbnails is missed, its neighbours reveal the row.
+      const row = stable.filter(
+        (g) =>
+          Math.abs(g[1] - f[1]) < 0.048 &&
+          g[2] >= f[2] * 0.55 &&
+          g[2] <= f[2] * 1.8,
+      );
+      return row.length < 3;
+    })
+    .sort((a, b) => size(b) - size(a));
+  const best = hosts[0];
+  if (!best || (hosts[1] && size(best) < 1.5 * size(hosts[1]))) return;
+  const [x, y, w, h] = best;
+  const width = Math.min(0.38, Math.max(0.2, w * 2.65, (h * 2.1) / aspect));
+  const height = width * aspect * 0.75;
+  return windowAt(x, y + height * 0.1, width, height);
+}
+
 export function canSplitFacecam(doc: ProjectDocument) {
   return (
     doc.fit === "cover" &&

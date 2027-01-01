@@ -310,6 +310,13 @@ function Detail({
                     : "Gaya teks"}
               </Text>
               <Text style={s.section}>{item.title}</Text>
+              {item.id === "gaming-squad-auto" && (
+                <Text style={s.hint}>
+                  Pilih rekaman horizontal. Ngeklip mencari facecam utama di
+                  perangkat. Jika wajah kurang jelas, periksa posisi di Bingkai.
+                  Baris Discord bisa digeser terpisah.
+                </Text>
+              )}
               {item.id === "gaming-squad" && (
                 <Text style={s.hint}>
                   Pilih satu rekaman 16:9. Facecam di atas, baris Discord di

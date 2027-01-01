@@ -1,3 +1,4 @@
+import { scanSquadHost } from "../facecam-import";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Modal, View, Text, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -66,6 +67,7 @@ export function TemplateMediaPicker({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const slots = useMemo(() => slotsFor(edit), [edit]);
+  const [host, setHost] = useState<import("../clip").FrameCrop>();
   const [choices, update] = useState<Record<number, Media>>({});
   const complete = slots.every((_, i) => !!choices[i]);
   const restored = useMemo(() => {
@@ -86,11 +88,11 @@ export function TemplateMediaPicker({
         input[slot.key].push(m);
     }
     try {
-      return restoreProjectEdit(edit, input);
+      return restoreProjectEdit(edit, input, host);
     } catch {
       return null;
     }
-  }, [edit, slots, choices, complete]);
+  }, [edit, slots, choices, complete, host]);
   function discard(uri?: string) {
     if (!uri || !owned.current.delete(uri)) return;
     void releaseAssets(db, [uri]).catch(() => {
@@ -124,6 +126,14 @@ export function TemplateMediaPicker({
         item = { ...video, duration: await readDuration(video.uri) };
       }
       if (!item) return;
+      if (
+        edit.layout === "gaming-squad-auto" &&
+        key === "videos" &&
+        "duration" in item
+      ) {
+        const area = await scanSquadHost(item.uri, 0, item.duration);
+        if (live.current) setHost(area);
+      }
       if (item.uri !== demo) owned.current.add(item.uri);
       if (!live.current) {
         discard(item.uri);
@@ -232,6 +242,13 @@ export function TemplateMediaPicker({
           {restored === null && (
             <Text style={s.error}>
               Media tidak cocok. Coba file yang lebih panjang.
+            </Text>
+          )}
+          {restored && !busy && edit.layout === "gaming-squad-auto" && (
+            <Text style={s.hint}>
+              {host
+                ? "Facecam ditemukan. Periksa hasil di pratinjau."
+                : "Posisi belum pasti. Sesuaikan facecam di Visual → Bingkai."}
             </Text>
           )}
           {restored && !busy && (

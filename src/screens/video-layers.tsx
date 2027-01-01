@@ -1,3 +1,4 @@
+import { scanSquadHost } from "../facecam-import";
 import { canUseSquad, gamingSquad } from "../gaming-squad";
 import { templatePoster } from "../template-poster";
 import { Image } from "expo-image";
@@ -873,6 +874,52 @@ export function VideoLayers({
     } else if (!overlay) change(patch);
   }
 
+  const [scanMessage, setScanMessage] = useState("");
+  async function scanHost(recheck = false) {
+    if (pending.current) return;
+    const target = recheck ? overlay : undefined;
+    const source = target ?? doc;
+    pending.current = true;
+    setBusy(true);
+    setScanMessage("Mencari facecam di perangkat…");
+    try {
+      const area = await scanSquadHost(source.uri, source.start, source.end);
+      if (!mounted.current) return;
+      if (latest.current.doc !== doc) {
+        setScanMessage("Proyek berubah. Ulangi pencarian facecam.");
+        return;
+      }
+      if (!area) {
+        setScanMessage(
+          target
+            ? "Facecam belum ditemukan. Posisi sebelumnya tetap dipakai."
+            : "Facecam belum ditemukan. Pilih Gaming Squad untuk mengatur posisi secara manual.",
+        );
+        return;
+      }
+      if (target) {
+        editPip({ facecam: area });
+      } else {
+        const next = gamingSquad(doc, area);
+        change({ fit: next.fit, transform: next.transform, pip: next.pip });
+        setAt(0);
+        onSeek?.(0, next);
+      }
+      const x = (area.left + area.right) / 2,
+        y = (area.top + area.bottom) / 2;
+      const side = x < 0.33 ? "kiri" : x > 0.67 ? "kanan" : "";
+      const vertical = y < 0.33 ? "atas" : y > 0.67 ? "bawah" : "";
+      setScanMessage(
+        "Facecam ditemukan di " +
+          ([side, vertical].filter(Boolean).join(" ") || "tengah") +
+          ".",
+      );
+    } finally {
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
   function editPip(patch: PipStyle & Pick<Pip, "facecam">) {
     change({
       pip: pip.map((item, i) => (i === index ? { ...item, ...patch } : item)),
@@ -1081,6 +1128,12 @@ export function VideoLayers({
           {canUseSquad(doc) && (
             <>
               <Button
+                label="Gaming Squad Otomatis"
+                disabled={busy}
+                onPress={() => void scanHost()}
+              />
+              <Button
+                disabled={busy}
                 label="Gaming Squad"
                 onPress={() => {
                   const next = gamingSquad(doc);
@@ -1099,6 +1152,14 @@ export function VideoLayers({
               </Text>
             </>
           )}
+          {overlay?.facecam && !overlay.discord && (
+            <Button
+              disabled={busy}
+              label="Deteksi ulang facecam"
+              onPress={() => void scanHost(true)}
+            />
+          )}
+          {!!scanMessage && <Text style={s.hint}>{scanMessage}</Text>}
           {pip.length > 0 ? (
             <LayoutControls
               doc={doc}

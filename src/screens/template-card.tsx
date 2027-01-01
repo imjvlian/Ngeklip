@@ -21,7 +21,7 @@ export function TemplateBackdrop({ item }: Poster) {
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, styles.art]}
     >
-      {id === "gaming-squad" ? (
+      {id === "gaming-squad" || id === "gaming-squad-auto" ? (
         <View style={StyleSheet.absoluteFill}>
           <View
             style={{ flex: 46, alignItems: "center", justifyContent: "center" }}

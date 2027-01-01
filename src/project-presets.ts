@@ -85,8 +85,11 @@ function example(gaming: boolean): Preset {
     edit: captureProjectEdit(doc, style, "title", true),
   };
 }
-function squad(): Preset {
-  const style = { ...initialStyle, caption: "GAMING SQUAD" };
+function squad(auto = false): Preset {
+  const style = {
+    ...initialStyle,
+    caption: auto ? "SQUAD AUTO" : "GAMING SQUAD",
+  };
   const doc = gamingSquad(
     projectSchema.parse({
       ...initialStyle,
@@ -96,11 +99,19 @@ function squad(): Preset {
     }),
   );
   return {
-    id: "gaming-squad",
-    title: "Gaming Squad",
-    poster: ["#942DC8", "#301436"],
+    id: auto ? "gaming-squad-auto" : "gaming-squad",
+    title: auto ? "Gaming Squad Otomatis" : "Gaming Squad",
+    poster: auto ? ["#B8335B", "#43204E"] : ["#942DC8", "#301436"],
     style,
-    edit: { ...captureProjectEdit(doc, style), layout: "gaming-squad" },
+    edit: {
+      ...captureProjectEdit(doc, style),
+      layout: auto ? "gaming-squad-auto" : "gaming-squad",
+    },
   };
 }
-export const projectPresets = [example(false), example(true), squad()];
+export const projectPresets = [
+  example(false),
+  example(true),
+  squad(true),
+  squad(),
+];
