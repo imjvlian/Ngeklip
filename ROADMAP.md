@@ -646,6 +646,25 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] Uji OPPO CPH2387 RAM 4 GB, Android 14, APK arm64 tanpa Metro. Tiny dipilih otomatis. Klip 480 × 480 berdurasi 10,064 detik dengan suara sintetis bahasa Inggris dan deteksi bahasa otomatis menghasilkan transkrip. Pada pengulangan dengan model tersimpan, dialog selesai sekitar 21,7 detik sejak ketukan, termasuk pemuatan dan ekstraksi. Sampel PSS aplikasi 157 MiB sebelum, tertinggi 324 MiB. Setelah membatalkan percobaan berikutnya pemutar berjalan lagi, transkrip lama tetap tersimpan dan sampel PSS 181 MiB. Proyek serta video uji di HP dibersihkan. TypeScript, 337 tes JavaScript dan 134 tes Kotlin lulus.
 - [ ] Ulangi pengukuran pada 4 GB dan 6 GB dengan video panjang serta proyek berlapis. Bandingkan ketepatan kata Tiny, Small dan Large V3 untuk ucapan bahasa Indonesia.
 
+- [x] Siapkan evaluasi otomatis ketepatan kata bahasa Indonesia dan ukur Tiny Q5_1 di komputer.
+- [ ] Uji Small Q5_1 dan Large V3 Q5_0 pada sampel yang sama, lalu validasi dengan rekaman percakapan berizin dan teks acuan yang diperiksa manusia.
+
+### Evaluasi kata Whisper bahasa Indonesia
+
+Empat klip sintetis eSpeak NG dengan satu suara mencakup narasi, percakapan, gim dan angka. FFmpeg menghasilkan PCM mono 16 kHz. Whisper.cpp b5907 berjalan di CPU dengan dua utas, bahasa id, best-of 1, tanpa teks petunjuk. Model Tiny Q5_1 cocok dengan SHA-256 pada LocalSpeech.kt. Teks acuan hanya dipakai untuk membuat suara dan menghitung kesalahan.
+
+| Metode Tiny | Kata diganti | Hilang | Tambahan | WER (64 kata) | Waktu |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Greedy | 25 | 4 | 4 | 51,56% | 3,25 dtk |
+| Beam 3 | 31 | 4 | 2 | 57,81% | 6,45 dtk |
+
+WER membagi jumlah penggantian, penghapusan dan penyisipan dengan jumlah kata acuan. Huruf besar dan tanda baca diabaikan, imbuhan dan pengulangan kata dipertahankan. Waktu satu putaran mencakup empat kali memuat model. Beam 3 mengurangi kesalahan pada klip angka tetapi menaikkannya pada klip gim. Pengaturan aplikasi tetap. Sampel sintetis ini belum mengukur percakapan asli, pemotongan audio lintas bagian atau kinerja Android.
+
+Untuk mengulang dari direktori proyek, sediakan FFmpeg dan whisper-cli di PATH atau melalui variabel FFMPEG dan WHISPER_CLI. Gunakan berkas model lokal sebagai argumen. Audio sementara dibersihkan setelah proses selesai.
+
+    npm install --prefix .expo/whisper-eval --ignore-scripts --no-audit --no-fund espeak-ng@1.0.2
+    node scripts/whisper-id.mjs .expo/whisper-tiny-q5.bin
+
 ## Tahap 26 · Optimasi aplikasi untuk RAM 4 GB
 
 - [x] 26A · Jeda pemutaran dan hentikan pembaruan waktu saat editor tidak terlihat. Lepas lapisan pratinjau dan pemutar tambahan. Pertahankan posisi pemutar utama serta riwayat edit. Hentikan juga pratinjau template dan audio pustaka saat layar ditinggalkan.
