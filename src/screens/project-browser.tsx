@@ -4,7 +4,7 @@ import { homeLayout } from "../home-layout";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useScrollToTop } from "expo-router";
 import Storage from "expo-sqlite/kv-store";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -83,10 +83,17 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
     );
   }
 
-  function options(p: Project) {
+  const [visible, setVisible] = useState(new Set<number>());
+  const onVisible = useCallback(
+    ({ viewableItems }: { viewableItems: { item: { id: number } }[] }) => {
+      setVisible(new Set(viewableItems.map((v) => v.item.id)));
+    },
+    [],
+  );
+  const options = useCallback((p: Project) => {
     Keyboard.dismiss();
     setSelected(p);
-  }
+  }, []);
 
   return (
     <>
@@ -126,8 +133,13 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
         key={grid ? "grid" : "list"}
         numColumns={grid ? 2 : 1}
         data={projects}
+        initialNumToRender={6}
+        windowSize={5}
+        maxToRenderPerBatch={6}
+        onViewableItemsChanged={onVisible}
         renderItem={({ item }) => (
           <ProjectCard
+            visible={visible.has(item.id)}
             project={item}
             grid={grid}
             open={open}

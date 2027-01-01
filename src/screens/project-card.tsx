@@ -1,3 +1,4 @@
+import { memo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { clock } from "../clip";
@@ -7,6 +8,7 @@ import { ProjectCover } from "./project-cover";
 import { useAppearance } from "./ui";
 
 type Props = {
+  visible: boolean;
   project: Project;
   grid: boolean;
   busy: boolean;
@@ -14,7 +16,14 @@ type Props = {
   options: (project: Project) => void;
 };
 
-export function ProjectCard({ project, grid, busy, open, options }: Props) {
+export const ProjectCard = memo(function ProjectCard({
+  visible,
+  project,
+  grid,
+  busy,
+  open,
+  options,
+}: Props) {
   const { s, colors } = useAppearance();
   const { name, data, updatedAt } = project;
   const duration = clock(outputDuration(data)).split(".")[0];
@@ -53,7 +62,7 @@ export function ProjectCard({ project, grid, busy, open, options }: Props) {
           ]}
         >
           <ProjectCover
-            key={data.uri + updatedAt}
+            visible={visible}
             uri={data.uri}
             durationMs={data.duration}
             size={grid ? 30 : 24}
@@ -120,7 +129,7 @@ export function ProjectCard({ project, grid, busy, open, options }: Props) {
       </Pressable>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { borderRadius: 18 },

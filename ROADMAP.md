@@ -511,10 +511,10 @@ Cakupan meliputi lima tab utama, onboarding, akun, halaman detail dan alur impor
 - [x] Samakan pilihan durasi 15, 30 atau 60 detik dan batas 1, 3 atau 5 klip dengan panel analisis editor.
 - [x] Tampilkan simulasi tarif sebelum persetujuan, progres per tahap serta estimasi dari durasi audio dan jumlah token saat tarif tersedia.
 - [x] Lanjutkan analisis teks yang terputus dengan persetujuan ulang selama panel terbuka. Gunakan kembali transkrip dan bagian yang selesai jika pengaturan tetap sama.
-- [x] Tampilkan skor, waktu, alasan, pilihan massal dan pratinjau video sebelum impor. Pakai kembali file pratinjau saat impor dan bersihkan sisanya saat panel ditutup.
+- [x] Tampilkan skor, waktu, alasan, pilihan massal dan pratinjau video sebelum impor. Sejak 26B, gunakan sematan YouTube dan ambil file hanya saat impor.
 - [x] Gunakan ulang informasi stream publik hingga 20 menit dan beralih ke pemotongan presisi jika potong cepat gagal validasi dua kali berturut-turut.
 - [x] Simpan setiap proyek YouTube segera setelah klip siap. Pertahankan pilihan yang belum diimpor selama panel masih terbuka. Uji pengulangan impor tanpa mengunduh ulang klip yang siap.
-- [x] Uji modul di OPPO CPH2387 dengan enam rekomendasi lama dari video yang sama. Dua file pratinjau dipakai kembali dan enam proyek tersimpan. Total pengambilan 421,42 detik sebelum penambahan aturan melewati potong cepat. Analisis baru OpenCode terkena 429.
+- [x] Uji modul di OPPO CPH2387 dengan enam rekomendasi lama dari video yang sama. Pada versi sebelum 26B, dua file pratinjau dipakai kembali dan enam proyek tersimpan. Total pengambilan 421,42 detik sebelum penambahan aturan melewati potong cepat. Analisis baru OpenCode terkena 429.
 - [ ] Verifikasi pemutaran, pemulihan jaringan, biaya dan waktu setelah aturan pemotongan presisi aktif di HP.
 
 ## Tahap 23 · Editor kreatif
@@ -650,7 +650,9 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 
 - [x] 26A · Jeda pemutaran dan hentikan pembaruan waktu saat editor tidak terlihat. Lepas lapisan pratinjau dan pemutar tambahan. Pertahankan posisi pemutar utama serta riwayat edit. Hentikan juga pratinjau template dan audio pustaka saat layar ditinggalkan.
 - [x] 26A · OPPO CPH2387, Android 14, APK arm64 tanpa Metro. Proyek Senja Gaming Facecam empat detik kembali pada 00:02.598 dengan kedua video dan teks. Putar, jeda dan pencarian waktu berfungsi setelah tiga siklus tambahan.
-- [ ] 26B · Optimalkan thumbnail, cache dan daftar proyek.
+- [x] 26B · Muat thumbnail hanya untuk kartu yang terlihat, gabungkan permintaan duplikat, pulihkan JPEG rusak dan bersihkan gambar tanpa sumber. Gunakan kembali dokumen proyek yang belum berubah. Antrean diuji dengan 300 permintaan simulasi.
+- [x] 26B · Pratinjau rentang manual dan rekomendasi YouTube memakai pemutar sematan. Pengambilan MP4 dimulai saat impor.
+- [x] 26B · OPPO CPH2387, APK arm64 tanpa Metro. Thumbnail proyek sintetis tujuh detik identik setelah aplikasi dibuka ulang. Uji manual Big Buck Bunny 00:00–00:15 berhasil diputar, diulang dan kembali ke pilihan rentang. Jalur AI dan impor tidak diuji ulang di HP.
 - [ ] 26C · Optimalkan dekoder dan pratinjau video.
 - [ ] 26D · Ukur kelancaran timeline dan gestur multilapis.
 - [ ] 26E · Pratinjau adaptif 360p, 540p dan 720p tanpa mengubah resolusi ekspor.

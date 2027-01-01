@@ -21,7 +21,8 @@ import {
   type CaptionLanguage,
 } from "../youtube-signals";
 import { clock } from "../clip";
-import { CandidateVideo, previewFiles, removeClip } from "./youtube-preview";
+import { localFile } from "../gallery";
+import { CandidateVideo } from "./youtube-preview";
 import { MomentOptions, EstimateCard, Processing } from "./youtube-analysis-ui";
 import { modelPreferenceKey, readModels } from "../model-preferences";
 import { momentDestination } from "../moments";
@@ -153,8 +154,7 @@ export function YoutubeAiPanel({
   const shortlist = mode === "shortlist";
   const singleRequest = mode === "single";
   const [step, setStep] = useState(0);
-  const [preview, view] = useState<{ index: number; uri: string }>();
-  const [files] = useState(previewFiles);
+  const [preview, view] = useState<{ index: number }>();
   const resume = useRef<ResumePoint | undefined>(undefined);
   const [resuming, setResuming] = useState(false);
   const [approved, approve] = useState(false);
@@ -202,10 +202,9 @@ export function YoutubeAiPanel({
       mounted.current = false;
       sub.remove();
       cancel();
-      files.clear();
       resume.current = undefined;
     };
-  }, [files]);
+  }, []);
   const checked = useRef<{ key: string; data: Signals } | undefined>(undefined);
   const [captionNotice, setCaptionNotice] = useState("");
   const [checking, setChecking] = useState(false);
@@ -244,7 +243,7 @@ export function YoutubeAiPanel({
       if (mounted.current) setChecking(false);
     }
   }
-  async function run(previewIndex?: number) {
+  async function run() {
     const client = api;
     if (
       current.current ||
@@ -338,18 +337,6 @@ export function YoutubeAiPanel({
       } else {
         const get = (m: LinkResult["items"][number]) =>
           native.fetchYoutube(id, video.providerVideoId, m.start, m.end);
-        if (previewIndex !== undefined) {
-          show("Menyiapkan pratinjau klip " + (previewIndex + 1) + "…");
-          const uri = await files.prepare(
-            result,
-            previewIndex,
-            () => get(result.items[previewIndex]),
-            () => !active(),
-          );
-          if (!active()) throw new FlowError("cancelled");
-          view({ index: previewIndex, uri });
-          return;
-        }
         const total = selected.length;
         let position = 0;
         await importYoutubeProjects(
@@ -361,16 +348,15 @@ export function YoutubeAiPanel({
               return detectFacecam(doc);
             },
             stopped: () => !active(),
-            get: (m, index) => {
+            get: (m) => {
               setImporting({ position: ++position, total });
-              show(
-                files.ready(index)
-                  ? "Menggunakan pratinjau…"
-                  : "Mengambil klip…",
-              );
-              return files.take(index, () => get(m));
+              show("Mengambil klip…");
+              return get(m);
             },
-            remove: removeClip,
+            remove: (uri) => {
+              const file = localFile(uri);
+              if (file.exists) file.delete();
+            },
             save: async (sql, params) => {
               committing.current = true;
               show("Menyimpan proyek…");
@@ -391,7 +377,6 @@ export function YoutubeAiPanel({
             projectsChanged();
           },
         );
-        files.clear();
         if (mounted.current) setCount(saved.length + total);
       }
     } catch (e) {
@@ -514,7 +499,7 @@ export function YoutubeAiPanel({
         <Text style={s.time}>
           {clock(m.start)} – {clock(m.end)} · {m.score}/100
         </Text>
-        <CandidateVideo uri={preview.uri} />
+        <CandidateVideo video={video} start={m.start} end={m.end} />
         <Text style={s.hint}>
           Klip sumber sebelum subtitle dan penyesuaian editor.
         </Text>
@@ -618,8 +603,8 @@ export function YoutubeAiPanel({
             )}
           </View>
           <Text style={s.hint}>
-            Pratinjau mengambil potongan video dan memakai kuota. Klip yang
-            sudah tersedia dipakai kembali saat impor.
+            Pratinjau diputar lewat YouTube dan memakai internet. Video klip
+            diambil saat impor.
           </Text>
           <Button
             label={
@@ -686,9 +671,9 @@ export function YoutubeAiPanel({
                   <Text style={s.hint}>{m.reason}</Text>
                   <View style={[s.row, { flexWrap: "wrap" }]}>
                     <Button
-                      label={files.ready(i) ? "Putar ulang" : "Pratinjau"}
+                      label="Pratinjau"
                       icon="play"
-                      onPress={() => void run(i)}
+                      onPress={() => view({ index: i })}
                     />
                     <Button
                       active={selected.includes(i)}
@@ -707,9 +692,8 @@ export function YoutubeAiPanel({
               : "Setiap klip menjadi proyek dengan subtitle dari transkrip Ngeklip."}
           </Text>
           <Text style={s.hint}>
-            {selected.filter((i) => files.ready(i)).length}/{selected.length}{" "}
-            pratinjau siap. Setiap klip langsung disimpan sebagai proyek setelah
-            selesai diambil.
+            Setiap klip langsung disimpan sebagai proyek setelah selesai
+            diambil.
           </Text>
           <Button
             label={

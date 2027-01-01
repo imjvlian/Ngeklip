@@ -1,5 +1,5 @@
 import { createVideoPlayer } from "expo-video";
-import { coverTimes, createCoverQueue } from "./cover-queue";
+import { coverTimes, createCoverQueue, orphanCover } from "./cover-queue";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import type { VideoPlayer } from "expo-video";
@@ -40,7 +40,12 @@ export async function saveCover(
           return;
         }
         if (target.exists) target.delete();
-        await temporary.move(target);
+        try {
+          await temporary.move(target);
+        } catch (error) {
+          if (temporary.exists) temporary.delete();
+          throw error;
+        }
       } finally {
         image.release();
       }
@@ -55,20 +60,52 @@ export async function saveCover(
 const enqueue = createCoverQueue();
 
 // Older projects can lack a JPEG. Use at most one temporary player for the list.
-export function restoreCover(uri: string, durationMs: number) {
-  return enqueue(uri, async () => {
-    const source = localFile(uri);
-    if (!source.exists) throw new Error("Local video unavailable");
-    const target = coverFile(uri);
-    if (target.exists && target.size > 0) return;
-    const player = createVideoPlayer({
-      uri: playbackSource(uri),
-      contentType: "progressive",
-    });
-    try {
-      await saveCover(player, uri, durationMs);
-    } finally {
-      player.release();
+export function restoreCover(
+  uri: string,
+  durationMs: number,
+  wanted: () => boolean,
+) {
+  return enqueue(
+    uri,
+    async () => {
+      const source = localFile(uri);
+      if (!source.exists) throw new Error("Local video unavailable");
+      const target = coverFile(uri);
+      // Called only after the image loader failed. Replace unreadable JPEGs too.
+      if (target.exists) target.delete();
+      const player = createVideoPlayer({
+        uri: playbackSource(uri),
+        contentType: "progressive",
+      });
+      try {
+        await saveCover(player, uri, durationMs);
+      } finally {
+        player.release();
+      }
+    },
+    wanted,
+  );
+}
+
+let swept = false;
+export function sweepCovers() {
+  if (swept) return;
+  const dir = imports();
+  if (!dir.exists) return;
+  const entries = dir.list();
+  const sources = new Set(entries.map((e) => e.name));
+  swept = true;
+  for (const entry of entries) {
+    if (
+      entry instanceof File &&
+      orphanCover(entry.name, sources) &&
+      !new File(dir, entry.name.slice(0, -4)).exists
+    ) {
+      try {
+        entry.delete();
+      } catch {
+        /* another cleanup can race this one */
+      }
     }
-  });
+  }
 }

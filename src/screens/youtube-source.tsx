@@ -1,3 +1,4 @@
+import { CandidateVideo } from "./youtube-preview";
 import { YoutubeAiPanel } from "./youtube-ai-panel";
 import { requireOptionalNativeModule } from "expo";
 import type { ProjectDocument } from "../clip";
@@ -49,6 +50,7 @@ export function YouTubeSource({
   initialUrl: string;
 }) {
   const { s, colors } = useAppearance();
+  const [preview, setPreview] = useState<number>();
   const [analysisVideo, analyze] = useState<VODReference>();
   const [url, setUrl] = useState(initialUrl);
   const [ref, setRef] = useState<VODReference>();
@@ -218,6 +220,23 @@ export function YouTubeSource({
       if (e instanceof VodError) accessMessage = e.message;
     }
   }
+  if (preview !== undefined && selection?.ranges[preview]) {
+    const range = selection.ranges[preview];
+    return (
+      <>
+        <Text style={s.label}>Pratinjau rentang {preview + 1}</Text>
+        <CandidateVideo
+          video={selection.ref}
+          start={range.startMs}
+          end={range.endMs}
+        />
+        <Button
+          label="Kembali ke rentang"
+          onPress={() => setPreview(undefined)}
+        />
+      </>
+    );
+  }
   if (analysisVideo)
     return (
       <YoutubeAiPanel
@@ -345,6 +364,13 @@ export function YouTubeSource({
                   </View>
                 ))}
               </View>
+              {selection && (
+                <Button
+                  label={"Pratinjau rentang " + (i + 1)}
+                  icon="play"
+                  onPress={() => setPreview(i)}
+                />
+              )}
               {rows.length > 1 && (
                 <Button
                   label={"Hapus rentang " + (i + 1)}

@@ -5,8 +5,9 @@ import { useScrollToTop } from "expo-router";
 import { useOpenEditor } from "./use-open-editor";
 import { useProjects } from "./use-projects";
 import ProjectBrowser from "./project-browser";
-import { useRef } from "react";
+import { useRef, useState, useCallback } from "react";
 import {
+  FlatList,
   ActivityIndicator,
   Keyboard,
   Pressable,
@@ -61,7 +62,13 @@ export default function Library({
     projects.length === 1
       ? Math.min(width - layout.gutter * 2, 400)
       : layout.cardWidth;
-  const cards = projects.map((p) => {
+  const [visible, setVisible] = useState(new Set<number>());
+  const onVisible = useCallback(
+    ({ viewableItems }: { viewableItems: { item: { id: number } }[] }) =>
+      setVisible(new Set(viewableItems.map((v) => v.item.id))),
+    [],
+  );
+  const card = ({ item: p }: { item: (typeof projects)[number] }) => {
     const duration = clock(outputDuration(p.data)).split(".")[0];
     const edited = new Date(p.updatedAt).toLocaleString("id-ID", {
       day: "numeric",
@@ -90,7 +97,7 @@ export default function Library({
       >
         <View style={[styles.cover, { backgroundColor: colors.button }]}>
           <ProjectCover
-            key={p.data.uri + p.updatedAt}
+            visible={visible.has(p.id)}
             uri={p.data.uri}
             durationMs={p.data.duration}
           />
@@ -122,7 +129,7 @@ export default function Library({
         </View>
       </Pressable>
     );
-  });
+  };
   return (
     <SafeAreaView style={s.page} edges={["top", "left", "right"]}>
       {projectsOnly ? (
@@ -172,7 +179,11 @@ export default function Library({
           ) : !projects.length ? (
             !loadError && <DemoRow onPress={playDemo} disabled={!!busy} />
           ) : (
-            <ScrollView
+            <FlatList
+              data={projects}
+              keyExtractor={(p) => String(p.id)}
+              renderItem={card}
+              onViewableItemsChanged={onVisible}
               key={projects[0].id}
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -183,9 +194,7 @@ export default function Library({
                 paddingHorizontal: layout.gutter,
                 gap: layout.railGap,
               }}
-            >
-              {cards}
-            </ScrollView>
+            />
           )}
           <SectionTitle title="Template pilihan" href="/templates" />
           <Templates featured disabled={!!busy} />
