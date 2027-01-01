@@ -661,7 +661,7 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26E.1 · Uji ulang pada Samsung SM-F721B sesuai pilihan pengguna. Periksa frame awal template dan editor, putar, jeda, seek, geser facecam dan urungkan. Hasil Samsung dicatat terpisah.
 - [ ] Bandingkan ulang dengan 26C pada OPPO CPH2387 saat tersedia.
 - [x] 26F · Ukur waktu ekspor, suhu AP dan baterai, serta penggunaan CPU proses pada Samsung SM-F721B.
-- [ ] 26G · Uji video panjang dan proyek kompleks.
+- [x] 26G · Uji video panjang dan proyek kompleks.
 - [ ] 26H · Ulangi pengukuran dan pemeriksaan stabilitas.
 
 ### Pengukuran awal 26A
@@ -726,6 +726,16 @@ Samsung SM-F721B, Android 16, APK arm64 tanpa Metro, Senja Gaming Facecam 4 deti
 | 1080 × 1920 | 1,192 dtk | 2,553 dtk | 1,49 dtk | 1,18 | 41,2 → 41,2 °C | 36,6 → 36,6 °C |
 
 Sampel CPU terdekat setelah awal penyimpanan terlambat 67 dan 74 ms. Status termal Android 0 pada awal dan akhir kedua uji. FFmpeg berhasil mendekode masing-masing 96 frame H.264 pada 24 fps sesuai sumber dan audio AAC. Durasi kontainer 4,027 detik. Frame 24 memuat video, PiP dan teks pada kedua hasil. Pengaruh urutan dan inisialisasi pertama belum diisolasi. Untuk perbandingan berikutnya, selang-seling urutan resolusi dan pisahkan hasil pertama dari pengulangan.
+
+### Proyek panjang 26G
+
+- Simulasi data proyek dengan sumber 30 menit, 64 potongan, 12 klip tambahan, 32 lapisan teks, enam gambar, dua PiP dan 3.720 subtitle. Durasi hasil 31 menit. Uji serialisasi JSON, pembacaan ulang, 1.000 perpindahan waktu, klip terakhir dan batas subtitle. Simulasi ini tidak membuka dekoder.
+- Pada 40.000 subtitle sintetis, pencarian biner memilih blok yang sama dengan pemindaian berurutan. Untuk lebar 360 dp, jumlah akses elemen saat membuka lima detik terakhir turun dari 40.001 menjadi 166. Saat seluruh durasi terlihat, jumlahnya turun dari 40.001 menjadi 1.040. Angka dihitung dengan Proxy JavaScript terhadap versi 290540b. Ini mengukur akses array saat memilih blok tampilan.
+
+- Samsung SM-F721B, Android 16, APK 26G tanpa Metro. Proyek video sintetis 30 menit (H.264 720p, 24 fps, sekitar 93 kb/s, tanpa suara) berhasil disimpan dan dibuka ulang dengan PiP tata letak Gaming dan teks. Setelah tiga geseran 800 ms, video mencapai 29:47, bisa diputar hingga 29:50 lalu dijeda. Android mencatat 1 dari 162 frame UI tersendat (0,62%), median 8 ms, P95 11 ms dan P99 12 ms.
+- Sampel RAM PSS aplikasi sebesar 270,2 MiB untuk video utama, 336,4 MiB setelah proyek berlapis dibuka ulang, 342,9 MiB setelah geseran dan 357,3 MiB saat diputar mendekati akhir. Puncak penggunaan belum diukur.
+- Pada enam ketukan di linimasa, sampel gambar pertama yang cocok dengan pola warna akhir terlihat dalam 387–840 ms. Angka ini mencakup transfer ADB dan interval pengambilan layar sekitar 400 ms sehingga waktu seek aktual belum diketahui secara presisi.
+- Uji ini belum mencakup pemutaran kontinu 30 menit, video berbitrate tinggi, deteksi wajah atau perangkat RAM 4 GB. Proyek dan sumber uji dihapus setelah pengukuran. Verifikasi otomatis lulus untuk 360 tes JS, 134 tes Android, TypeScript dan pemeriksaan ML Kit.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

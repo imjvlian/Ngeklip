@@ -12,17 +12,39 @@ export function visibleBlocks(
 ) {
   if (row[0]?.group !== "subtitles") return row;
   const chosen: Block[] = [];
-  let last = -Infinity;
   const spacing = (6 * span) / Math.max(1, width);
-  for (const b of row) {
-    if (b.end <= start) continue;
-    if (b.start >= start + span) break;
-    if (b.start - last < spacing) {
-      if ("subtitles" + b.index === selected) chosen[chosen.length - 1] = b;
-      continue;
+  // Subtitle intervals are sorted, disjoint and indexed in cue order.
+  // Seek directly to the visible window and skip dense groups by binary search.
+  const selectedIndex = selected?.startsWith("subtitles")
+    ? Number(selected.slice("subtitles".length))
+    : -1;
+  const selectedCue = row[selectedIndex];
+  let i = 0,
+    hi = row.length;
+  while (i < hi) {
+    const mid = (i + hi) >>> 1;
+    if (row[mid].end <= start) i = mid + 1;
+    else hi = mid;
+  }
+  const stop = start + span;
+  while (i < row.length && row[i].start < stop) {
+    const first = row[i++];
+    if (i < row.length && row[i].start - first.start < spacing) {
+      hi = row.length;
+      while (i < hi) {
+        const mid = (i + hi) >>> 1;
+        if (row[mid].start - first.start < spacing) i = mid + 1;
+        else hi = mid;
+      }
     }
-    last = b.start;
-    chosen.push(b);
+    chosen.push(
+      selectedCue &&
+        selectedCue.index >= first.index &&
+        selectedIndex < i &&
+        selectedCue.start < stop
+        ? selectedCue
+        : first,
+    );
   }
   return chosen;
 }
