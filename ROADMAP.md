@@ -662,7 +662,8 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [ ] Bandingkan ulang dengan 26C pada OPPO CPH2387 saat tersedia.
 - [x] 26F · Ukur waktu ekspor, suhu AP dan baterai, serta penggunaan CPU proses pada Samsung SM-F721B.
 - [x] 26G · Uji video panjang dan proyek kompleks.
-- [ ] 26H · Ulangi pengukuran dan pemeriksaan stabilitas.
+- [x] 26H · Ulangi pengukuran dan pemeriksaan stabilitas di Samsung SM-F721B.
+- [ ] Ulangi 26G dan 26H di OPPO 4 GB dengan proyek panjang berlapis, termasuk pemeriksaan sinkronisasi suara.
 
 ### Pengukuran awal 26A
 
@@ -736,6 +737,24 @@ Sampel CPU terdekat setelah awal penyimpanan terlambat 67 dan 74 ms. Status term
 - Sampel RAM PSS aplikasi sebesar 270,2 MiB untuk video utama, 336,4 MiB setelah proyek berlapis dibuka ulang, 342,9 MiB setelah geseran dan 357,3 MiB saat diputar mendekati akhir. Puncak penggunaan belum diukur.
 - Pada enam ketukan di linimasa, sampel gambar pertama yang cocok dengan pola warna akhir terlihat dalam 387–840 ms. Angka ini mencakup transfer ADB dan interval pengambilan layar sekitar 400 ms sehingga waktu seek aktual belum diketahui secara presisi.
 - Uji ini belum mencakup pemutaran kontinu 30 menit, video berbitrate tinggi, deteksi wajah atau perangkat RAM 4 GB. Proyek dan sumber uji dihapus setelah pengukuran. Verifikasi otomatis lulus untuk 360 tes JS, 134 tes Android, TypeScript dan pemeriksaan ML Kit.
+
+### Stabilitas editor 26H
+
+Samsung SM-F721B, Android 16, APK 26G tanpa Metro. Lima kali membuka demo Senja Gaming Facecam dari daftar Proyek, memutar hingga 00:04 dan kembali ke daftar. Pada putaran 1, 3 dan 5, aplikasi masuk latar belakang sebelum pemutaran. Semua putaran selesai dengan PID yang sama. Proyek uji dihapus. Seluruh 360 tes JavaScript dan pemeriksaan TypeScript lulus.
+
+PSS aplikasi dalam MiB dari dumpsys meminfo. Sampel diambil sekitar 3 detik setelah membuka editor, 11 detik setelah kembali ke beranda Android, 3 detik setelah memulihkan aplikasi dan sekitar 5 detik setelah menutup editor. Tanda — berarti aplikasi tetap di depan.
+
+| Putaran | Editor | Latar belakang | Editor kembali | Daftar proyek |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 292,2 | 221,0 | 268,4 | 279,0 |
+| 2 | 279,9 | — | — | 282,3 |
+| 3 | 281,1 | 222,2 | 270,1 | 282,5 |
+| 4 | 282,2 | — | — | 285,7 |
+| 5 | 286,2 | 231,7 | 276,1 | 285,4 |
+
+Sebelum pengulangan, PSS daftar proyek 294,7 MiB. Dari penutupan pertama hingga kelima PSS naik 6,3 MiB (selisih dihitung sebelum pembulatan), lalu turun ke 275,0 MiB setelah tambahan 11 detik. Memori grafis saat di latar belakang berkisar 13,5–14,8 MiB. Lima putaran pendek belum cukup untuk menyingkirkan kemungkinan kebocoran memori selama sesi panjang atau menguji pemulihan setelah Android menghentikan proses.
+
+**Evaluasi tahap 26.** OPPO 4 GB sudah diuji untuk pelepasan pratinjau, thumbnail, pemutaran dan gestur. Pengukuran gestur 26D–26E di OPPO memburuk dibanding 26C. Uji lanjutan 26E.1, ekspor 26F, proyek panjang 26G dan stabilitas 26H dilakukan di Samsung. Perlu pengukuran ulang pada OPPO yang sama sebelum menyimpulkan performa akhir di RAM 4 GB.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 
