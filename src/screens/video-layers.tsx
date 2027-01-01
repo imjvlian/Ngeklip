@@ -328,28 +328,32 @@ export function AuxiliaryVideo({
         grade={clip.grade}
         cutout={"offset" in clip ? clip.cutout : undefined}
       >
-        <FacecamWindow
-          discord={"offset" in clip && clip.discord}
-          crop={"offset" in clip ? clip.facecam : undefined}
-        >
-          <VideoView
-            player={player}
-            onFirstFrameRender={muted ? () => setFirstFrame(true) : undefined}
-            contentFit={fit}
-            style={StyleSheet.absoluteFill}
-            surfaceType="textureView"
-            nativeControls={false}
-          />
-          {wantPoster && (still || poster) && (
-            <Image
-              pointerEvents="none"
-              style={StyleSheet.absoluteFill}
-              source={still ?? poster}
-              cachePolicy="none"
+        {/* NativeColor can lay its direct child out at full canvas size.
+            Keep the source window inside a React Native positioning layer. */}
+        <View collapsable={false} style={StyleSheet.absoluteFill}>
+          <FacecamWindow
+            discord={"offset" in clip && clip.discord}
+            crop={"offset" in clip ? clip.facecam : undefined}
+          >
+            <VideoView
+              player={player}
+              onFirstFrameRender={muted ? () => setFirstFrame(true) : undefined}
               contentFit={fit}
+              style={StyleSheet.absoluteFill}
+              surfaceType="textureView"
+              nativeControls={false}
             />
-          )}
-        </FacecamWindow>
+            {wantPoster && (still || poster) && (
+              <Image
+                pointerEvents="none"
+                style={StyleSheet.absoluteFill}
+                source={still ?? poster}
+                cachePolicy="none"
+                contentFit={fit}
+              />
+            )}
+          </FacecamWindow>
+        </View>
       </ColorVideo>
     ),
     [clip, player, muted, wantPoster, still, poster, fit],
