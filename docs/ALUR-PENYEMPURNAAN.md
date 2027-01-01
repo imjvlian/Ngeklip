@@ -45,7 +45,7 @@ Urutan kerja dimulai dari R01 dan rancangan pengukuran R10. Berikutnya jalankan 
 | [ ] R06 · Editor | Bisakah pengguna memperbaiki hasil tanpa mencari banyak menu? | Prototipe alur koreksi crop, menu transkrip di Teks dan penerapan gaya. Hitung salah ketuk dan waktu tugas pada layar kecil dalam dua tema. |
 | [ ] R07 · RAM dan antrean | Bisakah enam proyek selesai tanpa kehilangan progres? | Rancang pengujian satu render aktif, pembatalan dan pemulihan. Bandingkan RAM puncak, suhu, durasi dan keberhasilan dengan tahap 26 pada perangkat yang sama. |
 | [ ] R08 · Template | Bagian proyek mana aman dan berguna untuk digunakan ulang? | Daftar gaya, lapisan, animasi, transisi dan slot pengganti. Uji pemetaan ulang sumber. Kecualikan media pribadi, kunci dan identitas akun dari template bersama. |
-| [ ] R09 · Pendapatan | Bagaimana menjaga alur ekspor beruntun tetap nyaman? | Simulasikan satu dan enam ekspor, iklan tidak tersedia dan Nova. Ukur gangguan dan biaya. Pertahankan render lokal tanpa kredit. Frekuensi iklan antrean perlu keputusan. |
+| [ ] R09 · Pendapatan | Bagaimana menjaga alur ekspor beruntun tetap nyaman? | Ikuti [rencana Unity Ads melalui LevelPlay](MONETISASI.md). Bandingkan satu dan enam ekspor dengan iklan uji, iklan tidak tersedia dan Nova. Ukur gangguan, RAM dan biaya. Pertahankan render lokal tanpa kredit. Frekuensi iklan antrean perlu keputusan. |
 | [ ] R10 · Beta | Apakah hasil lebih cepat disiapkan dan tetap layak tayang? | Skenario tes tertutup, kriteria penerimaan, daftar masalah berdasarkan dampak dan keputusan lanjut atau ulang per tahap. |
 
 ### Referensi pembanding awal
