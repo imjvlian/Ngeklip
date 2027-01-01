@@ -1,3 +1,4 @@
+import { usePreviewVisible } from "./use-preview-visible";
 import { SubtitleAnimations } from "./subtitle-animations";
 import { subtitleIndex } from "../subtitles";
 import { transitionPlan } from "../joins";
@@ -256,8 +257,10 @@ export default function Editor({
       ),
     );
   }
+  const visible = usePreviewVisible();
   const [speechBusy, setSpeechBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const previewActive = visible && !exporting && !speechBusy;
   const [makingTemplate, setMakingTemplate] = useState(false);
   const [info, setInfo] = useState("");
   const [fileSize] = useState(() =>
@@ -286,7 +289,6 @@ export default function Editor({
       ? require("../../assets/senja.mp4")
       : { uri: playbackUri, contentType: "progressive" },
     (p) => {
-      p.timeUpdateEventInterval = 0.1;
       p.bufferOptions = bufferFor(preview);
       p.preservesPitch = true;
       p.audioMixingMode = "mixWithOthers";
@@ -300,8 +302,16 @@ export default function Editor({
     !!doc.segments?.some((p) => p.entry) ||
     !!doc.clips?.[0]?.entry;
   useEffect(() => {
-    player.timeUpdateEventInterval = analyzed ? 1 / 30 : 0.1;
-  }, [player, analyzed]);
+    if (!previewActive) {
+      player.pause();
+      setPlayingExtra(false);
+    }
+    player.timeUpdateEventInterval = !previewActive
+      ? 0
+      : analyzed
+        ? 1 / 30
+        : 0.1;
+  }, [player, analyzed, previewActive]);
   const length = clipDuration(doc);
   const rates = useMemo(() => speedMap(length, doc.speed), [length, doc.speed]);
   const syncRate = useCallback(
@@ -458,7 +468,7 @@ export default function Editor({
     setReady(true);
   });
   useEventListener(player, "timeUpdate", (e) => {
-    if (!ready) return;
+    if (!ready || !previewActive) return;
     const ms = Math.round(e.currentTime * 1000);
     if (typeof doc.speed === "object") syncRate(ms);
     if (!player.playing) return;
@@ -468,7 +478,9 @@ export default function Editor({
       advance();
     } else if (next !== ms) player.currentTime = next / 1000;
   });
-  useEventListener(player, "playToEnd", advance);
+  useEventListener(player, "playToEnd", () => {
+    if (previewActive) advance();
+  });
   async function save() {
     if (saving || store.pending.current) return;
     pause();
@@ -577,7 +589,7 @@ export default function Editor({
             doc={doc}
             hideCaption
             overlays={
-              ready ? (
+              ready && previewActive ? (
                 <TextOverlays
                   extra={appended ? extra : null}
                   player={player}
@@ -596,7 +608,7 @@ export default function Editor({
               player={player}
               extra={appended ? extra : null}
               target={
-                !ready || exporting || fullscreen || compact
+                !ready || !previewActive || fullscreen || compact
                   ? undefined
                   : tab === "Gambar"
                     ? { group: "images", index: imageIndex }
@@ -608,8 +620,7 @@ export default function Editor({
               pause={pause}
             >
               {(previewDoc) =>
-                !exporting &&
-                !speechBusy && (
+                previewActive && (
                   <PreviewVideo
                     player={player}
                     doc={previewDoc}

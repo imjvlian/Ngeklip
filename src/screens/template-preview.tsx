@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
-import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
-import { View, Text, Pressable, AppState } from "react-native";
+import { usePreviewVisible } from "./use-preview-visible";
+import { View, Text, Pressable } from "react-native";
 import { clock, type ProjectDocument } from "../clip";
 import type { ProjectEdit } from "../edit-template";
 import { previewProject } from "../project-presets";
@@ -31,13 +30,6 @@ export function TemplatePreview({
   doc?: ProjectDocument;
   canvasHeight: number;
 }) {
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
   const { s } = useAppearance();
   const data = useMemo(() => {
     try {
@@ -46,7 +38,6 @@ export function TemplatePreview({
       return null;
     }
   }, [doc, edit]);
-  if (!focused) return null;
   if (!data)
     return (
       <Text style={s.hint}>Pilih media pengganti untuk melihat pratinjau.</Text>
@@ -63,6 +54,7 @@ function Playback({
   height: number;
 }) {
   const { s, colors } = useAppearance();
+  const visible = usePreviewVisible();
   const [ms, seek] = useState(0);
   const [playing, play] = useState(false);
   const total = outputDuration(doc);
@@ -85,9 +77,10 @@ function Playback({
   }, [doc]);
   useEffect(() => {
     if (!playing) return;
-    const listener = AppState.addEventListener("change", (v) => {
-      if (v !== "active") play(false);
-    });
+    if (!visible) {
+      play(false);
+      return;
+    }
     let last = Date.now();
     const timer = setInterval(() => {
       const now = Date.now(),
@@ -95,14 +88,12 @@ function Playback({
       last = now;
       seek((t) => Math.min(total, t + delta));
     }, 66);
-    return () => {
-      clearInterval(timer);
-      listener.remove();
-    };
-  }, [playing, total]);
+    return () => clearInterval(timer);
+  }, [playing, total, visible]);
   useEffect(() => {
     if (ms >= total) play(false);
   }, [ms, total]);
+  if (!visible) return null;
   return (
     <View style={{ width: "100%", gap: 8 }}>
       <ClipCanvas canvasHeight={height} doc={doc} hideCaption>

@@ -1,3 +1,4 @@
+import { usePreviewVisible } from "./use-preview-visible";
 import { useState, useRef, useEffect } from "react";
 import { Text, TextInput, View, Linking, Alert } from "react-native";
 import { Image } from "expo-image";
@@ -146,7 +147,15 @@ function AudioCollection({
   const player = useVideoPlayer(null, (p) => {
     p.volume = 0.65;
   });
+  const visible = usePreviewVisible();
   const generation = useRef(0);
+  useEffect(() => {
+    if (visible) return;
+    generation.current++;
+    player.pause();
+    setPlaying("");
+    void player.replaceAsync(null).catch(() => {});
+  }, [player, visible]);
   useEffect(() => {
     const sub = player.addListener("playToEnd", () => setPlaying(""));
     const status = player.addListener("statusChange", (e) => {
@@ -168,7 +177,7 @@ function AudioCollection({
   }
   async function listen(id: string, uri: () => Promise<string>) {
     stop();
-    if (playing === id) return;
+    if (!visible || playing === id) return;
     const token = generation.current;
     pause();
     try {

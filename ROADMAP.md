@@ -646,6 +646,30 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] Uji OPPO CPH2387 RAM 4 GB, Android 14, APK arm64 tanpa Metro. Tiny dipilih otomatis. Klip 480 × 480 berdurasi 10,064 detik dengan suara sintetis bahasa Inggris dan deteksi bahasa otomatis menghasilkan transkrip. Pada pengulangan dengan model tersimpan, dialog selesai sekitar 21,7 detik sejak ketukan, termasuk pemuatan dan ekstraksi. Sampel PSS aplikasi 157 MiB sebelum, tertinggi 324 MiB. Setelah membatalkan percobaan berikutnya pemutar berjalan lagi, transkrip lama tetap tersimpan dan sampel PSS 181 MiB. Proyek serta video uji di HP dibersihkan. TypeScript, 337 tes JavaScript dan 134 tes Kotlin lulus.
 - [ ] Ulangi pengukuran pada 4 GB dan 6 GB dengan video panjang serta proyek berlapis. Bandingkan ketepatan kata Tiny, Small dan Large V3 untuk ucapan bahasa Indonesia.
 
+## Tahap 26 · Optimasi aplikasi untuk RAM 4 GB
+
+- [x] 26A · Jeda pemutaran dan hentikan pembaruan waktu saat editor tidak terlihat. Lepas lapisan pratinjau dan pemutar tambahan. Pertahankan posisi pemutar utama serta riwayat edit. Hentikan juga pratinjau template dan audio pustaka saat layar ditinggalkan.
+- [x] 26A · OPPO CPH2387, Android 14, APK arm64 tanpa Metro. Proyek Senja Gaming Facecam empat detik kembali pada 00:02.598 dengan kedua video dan teks. Putar, jeda dan pencarian waktu berfungsi setelah tiga siklus tambahan.
+- [ ] 26B · Optimalkan thumbnail, cache dan daftar proyek.
+- [ ] 26C · Optimalkan dekoder dan pratinjau video.
+- [ ] 26D · Ukur kelancaran timeline dan gestur multilapis.
+- [ ] 26E · Pratinjau adaptif 360p, 540p dan 720p tanpa mengubah resolusi ekspor.
+- [ ] 26F · Ukur durasi render, suhu dan penggunaan CPU.
+- [ ] 26G · Uji video panjang dan proyek kompleks.
+- [ ] 26H · Ulangi pengukuran dan pemeriksaan stabilitas.
+
+### Pengukuran awal 26A
+
+Dua sampel per versi dengan proyek yang sama di OPPO. Nilai dalam MiB dari Android dumpsys meminfo. Waktu dihitung dari saat kembali ke layar utama Android.
+
+| Pengukuran | Sebelum 26A | 26A |
+| --- | --- | --- |
+| PSS aplikasi setelah 11 detik di latar belakang | 197,3 dan 164,0 | 138,8 dan 130,1 |
+| Memori grafis setelah 11 detik di latar belakang | 26,8 dan 27,1 | 15,0 dan 14,6 |
+| Memori grafis 2 detik setelah editor muncul kembali | 46,9 dan 46,9 | 59,4 dan 59,1 |
+
+Memori grafis naik sementara saat pratinjau dibuat ulang. Pada pengulangan kedua, nilainya kembali ke 46,2 MiB setelah menunggu. Sesi, kondisi awal dan penggunaan swap berbeda. Uji ini belum mengukur penggunaan memori selama pengeditan panjang.
+
 ## Pemeriksaan sebelum rilis · §15 dan §18
 
 Catat model HP, RAM, versi Android, build, sumber video dan hasil setiap pengujian. Prioritaskan HP kelas menengah. Optimasi pratinjau harus mempertahankan fitur dan pilihan kualitas ekspor.
