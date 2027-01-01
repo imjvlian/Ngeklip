@@ -1,3 +1,10 @@
+// whisper.rn wraps at token boundaries when maxLen is positive. A token
+// can be only part of a word. Let buildSubtitles wrap the original segments.
+export const localSegmentOptions = {
+  maxLen: 0,
+  tokenTimestamps: true,
+} as const;
+
 export const localModels = [
   { id: "large-v3-q5_0", name: "Large V3", size: "1,08 GB" },
   { id: "small-q5_1", name: "Small", size: "190 MB" },

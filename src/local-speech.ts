@@ -9,6 +9,7 @@ import {
 
 import {
   speechProfile,
+  localSegmentOptions,
   needsSpeechWarning,
   type SpeechProfile,
   withSpeechSlot,
@@ -99,8 +100,7 @@ async function runLocalSpeech(
         const task = context.transcribe(temp, {
           language,
           ...profile.options,
-          maxLen: 48,
-          tokenTimestamps: true,
+          ...localSegmentOptions,
           translate: false,
         });
         update(label, task.stop);

@@ -4,11 +4,16 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { localSegmentOptions } from "../src/speech-profile.ts";
 import { scoreWords, summarize } from "./word-error.mjs";
 
 const models = process.argv.slice(2);
+const legacyWrap = models[0] === "--legacy-wrap";
+if (legacyWrap) models.shift();
 if (!models.length)
-  throw Error("Usage: node scripts/whisper-id.mjs model.bin [...]");
+  throw Error(
+    "Usage: node scripts/whisper-id.mjs [--legacy-wrap] model.bin [...]",
+  );
 const dir = resolve(".expo/whisper-eval/node_modules/espeak-ng/dist");
 const { default: synth } = await import(
   pathToFileURL(join(dir, "espeak-ng.js"))
@@ -93,7 +98,7 @@ try {
             "-bo",
             "1",
             "-ml",
-            "48",
+            String(legacyWrap ? 48 : localSegmentOptions.maxLen),
             "-nt",
             "-np",
             "-ng",

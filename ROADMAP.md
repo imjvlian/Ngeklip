@@ -649,7 +649,8 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] Siapkan evaluasi otomatis ketepatan kata bahasa Indonesia dan ukur Tiny Q5_1 di komputer.
 - [x] Bandingkan Tiny, Small dan Large V3 pada empat klip sintetis yang sama di komputer.
 - [x] Uji klip percakapan sintetis di OPPO dengan Tiny dan Samsung dengan Small.
-- [ ] Cegah kata terbelah saat pergantian segmen. Uji ulang waktu subtitle dan ketepatan kata di HP.
+- [x] Hapus pemisahan paksa pada 48 karakter di Whisper lokal. Periksa kata dan waktu subtitle baru di kedua HP.
+- [ ] Uji batas antarbagian audio 28 detik dan kata yang masih digabung model pada rekaman percakapan panjang.
 - [ ] Validasi dengan rekaman percakapan berizin dan teks acuan yang diperiksa manusia.
 
 ### Evaluasi kata Whisper bahasa Indonesia
@@ -670,7 +671,7 @@ WER membagi jumlah penggantian, penghapusan dan penyisipan dengan jumlah kata ac
 Untuk mengulang dari direktori proyek, sediakan FFmpeg dan whisper-cli di PATH atau melalui variabel FFMPEG dan WHISPER_CLI. Gunakan berkas model lokal sebagai argumen. Audio sementara dibersihkan setelah proses selesai.
 
     npm install --prefix .expo/whisper-eval --ignore-scripts --no-audit --no-fund espeak-ng@1.0.2
-    node scripts/whisper-id.mjs .expo/whisper-tiny-q5.bin .expo/whisper-eval/small-q5_1.bin .expo/whisper-eval/large-v3-q5_0.bin
+    node scripts/whisper-id.mjs --legacy-wrap .expo/whisper-tiny-q5.bin .expo/whisper-eval/small-q5_1.bin .expo/whisper-eval/large-v3-q5_0.bin
 
 ### Uji Whisper di HP · APK 26G tanpa Metro
 
@@ -681,7 +682,18 @@ Satu kalimat percakapan sintetis 15 kata dikemas sebagai video 480 × 480 dengan
 | OPPO CPH2387 Android 14 | Tiny | 12/15 | 80,00% | ~20 dtk | 321 MiB |
 | Samsung SM-F721B Android 16 | Small | 7/15 | 46,67% | ~17 dtk | 781 MiB |
 
-Waktu Samsung diambil dari pengulangan karena pembacaan status pertama terputus. Pratinjau memisahkan “l” dan “upa” pada 3,25 detik. Batas 48 karakter di local-speech.ts dan penyatuan segmen dengan spasi di transcript.ts perlu diperiksa. Percobaan komputer pada audio AAC yang sama tidak mereproduksi pemisahan persis ini. Perangkat, profil dan format audio berbeda dari uji WAV di komputer. Hasil satu kalimat belum mewakili percakapan asli. Sumber video dan proyek uji di kedua HP sudah dihapus.
+Waktu Samsung diambil dari pengulangan karena pembacaan status pertama terputus. Pratinjau memisahkan “l” dan “upa” pada 3,25 detik. Saat itu Whisper lokal membatasi segmen hingga 48 karakter dan tampilan transkrip menyisipkan spasi saat menyatukan segmen. Percobaan komputer pada audio AAC yang sama tidak mereproduksi pemisahan persis ini. Perangkat, profil dan format audio berbeda dari uji WAV di komputer. Hasil satu kalimat belum mewakili percakapan asli. Sumber video dan proyek uji di kedua HP sudah dihapus.
+
+### Batas kata Whisper lokal · APK WhisperWords
+
+Whisper.rn dapat memotong di tengah kata saat membatasi panjang segmen. Pengaturan maxLen 0 mempertahankan segmen asli Whisper. Pembuat subtitle tetap membagi teks menurut spasi dengan batas 28 karakter. Saat mengulang evaluasi komputer, hilangkan opsi --legacy-wrap untuk memakai pengaturan baru.
+
+| Perangkat | Kesalahan sebelumnya | Kesalahan setelah perubahan | Pratinjau subtitle baru |
+| --- | ---: | ---: | --- |
+| OPPO CPH2387 · Tiny | 12/15 | 11/15 | Empat baris, “komentar” utuh pada 3,605 detik |
+| Samsung SM-F721B · Small | 7/15 | 5/15 | Tiga baris, “lupa” utuh pada 1,847 detik dan “komentar” pada 3,482 detik |
+
+APK ARM64 tanpa Metro diuji dalam mode standar dengan MP4 sintetis yang sama. Waktu di tabel menunjukkan awal baris. Akhir segmen tetap 5,440 detik di OPPO dan 5,400 detik di Samsung. Hasil Small masih menggabungkan “kalau kalian”. Kasus “komentar” terbelah pada eksperimen Flash belum diuji ulang dengan Flash aktif. Perubahan hanya berlaku saat membuat transkrip lokal baru. Pada empat WAV sintetis di komputer, jumlah kesalahan Tiny tetap sama dengan dan tanpa batas 48 karakter.
 
 ### Uji kapasitas Whisper Large V3 Q5_0 di HP
 
