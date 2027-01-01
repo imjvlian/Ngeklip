@@ -131,7 +131,7 @@ internal class PipBlend(private val width: Int, private val layers: List<Picture
       if (layer.facecam != null) {
         // A 4:3 camera occupies 27/64 of the 9:16 tile before manual zoom.
         // Keep letterboxing transparent even after resetting the frame crop.
-        val half = (27f/128f) / (1f-2f*layer.motion.crop)
+        val half = (if (layer.discord) 0.03f else 27f/128f) / (1f-2f*layer.motion.crop)
         window[1] = maxOf(window[1], -half)
         window[3] = minOf(window[3], half)
       }

@@ -1,3 +1,4 @@
+import { gamingSquad } from "./gaming-squad.ts";
 import { demo, initialStyle, projectSchema } from "./clip.ts";
 import { inset, centered } from "./video-layers.ts";
 import {
@@ -84,4 +85,22 @@ function example(gaming: boolean): Preset {
     edit: captureProjectEdit(doc, style, "title", true),
   };
 }
-export const projectPresets = [example(false), example(true)];
+function squad(): Preset {
+  const style = { ...initialStyle, caption: "GAMING SQUAD" };
+  const doc = gamingSquad(
+    projectSchema.parse({
+      ...initialStyle,
+      ...sampleVideo,
+      start: 0,
+      end: sampleVideo.duration,
+    }),
+  );
+  return {
+    id: "gaming-squad",
+    title: "Gaming Squad",
+    poster: ["#942DC8", "#301436"],
+    style,
+    edit: { ...captureProjectEdit(doc, style), layout: "gaming-squad" },
+  };
+}
+export const projectPresets = [example(false), example(true), squad()];

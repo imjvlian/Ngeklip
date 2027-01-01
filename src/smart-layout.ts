@@ -14,7 +14,7 @@ export const layoutNames = {
 } as const;
 export type Layout = keyof typeof layoutNames;
 
-function band(height: number) {
+export function band(height: number) {
   return { left: 0, right: 1, top: (1 - height) / 2, bottom: (1 + height) / 2 };
 }
 

@@ -1,0 +1,82 @@
+import { projectSchema, type ProjectDocument } from "./clip.ts";
+import { facecamHeight } from "./facecam.ts";
+import { band } from "./smart-layout.ts";
+import { centered } from "./video-layers.ts";
+
+// Fractions of the portrait canvas. Both camera windows sample the
+// landscape recording, so the participants never need separate files.
+export const discordHeight = 0.06;
+const hostHeight = 0.46;
+const gameplayHeight = 1 - hostHeight - discordHeight;
+export function discordCrop(position = 1) {
+  const height = discordHeight * (16 / 9) ** 2;
+  const top = position * (1 - height);
+  return { left: 0, right: 1, top, bottom: top + height };
+}
+
+export function canUseSquad(doc: ProjectDocument) {
+  const cameras = doc.pip ?? [];
+  return (
+    !doc.clips?.length &&
+    (!doc.segments?.length ||
+      (doc.segments.length === 1 &&
+        doc.segments[0].start === doc.start &&
+        doc.segments[0].end === doc.end)) &&
+    !doc.camera &&
+    (!doc.speed || doc.speed === 1) &&
+    cameras.length <= 1 &&
+    cameras.every(
+      (p) =>
+        p.facecam &&
+        !p.discord &&
+        p.uri === doc.uri &&
+        p.start === doc.start &&
+        p.end === doc.end &&
+        p.offset === 0,
+    )
+  );
+}
+
+export function gamingSquad(doc: ProjectDocument): ProjectDocument {
+  if (!canUseSquad(doc)) return doc;
+  const { uri, start, end, duration } = doc;
+  const source = { uri, start, end, duration, offset: 0 };
+  const host = doc.pip?.[0];
+  return projectSchema.parse({
+    ...doc,
+    fit: "cover",
+    transform: {
+      ...centered,
+      y: 1 - gameplayHeight / 2,
+      frameCrop: band(gameplayHeight),
+    },
+    pip: [
+      {
+        ...source,
+        ...host,
+        facecam: host?.facecam ?? {
+          left: 0,
+          top: 0,
+          right: 0.27,
+          bottom: 0.36,
+        },
+        transform: {
+          ...centered,
+          y: hostHeight / 2,
+          scale: hostHeight / facecamHeight,
+          frameCrop: band(facecamHeight),
+        },
+      },
+      {
+        ...source,
+        discord: true,
+        facecam: discordCrop(),
+        transform: {
+          ...centered,
+          y: hostHeight + discordHeight / 2,
+          frameCrop: band(discordHeight),
+        },
+      },
+    ],
+  });
+}

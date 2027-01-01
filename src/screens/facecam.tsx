@@ -1,3 +1,4 @@
+import { discordCrop, discordHeight } from "../gaming-squad";
 import { type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { type FrameCrop } from "../clip";
@@ -6,12 +7,15 @@ import { Button, useAppearance } from "./ui";
 
 export function FacecamWindow({
   crop,
+  discord,
   children,
 }: {
+  discord?: boolean;
   crop?: FrameCrop;
   children: ReactNode;
 }) {
   if (!crop) return <>{children}</>;
+  const height = discord ? discordHeight : facecamHeight;
   const w = crop.right - crop.left,
     h = crop.bottom - crop.top;
   // Keep the TextureView bounded even for a small source crop. Scale the
@@ -23,8 +27,8 @@ export function FacecamWindow({
         position: "absolute",
         left: 0,
         right: 0,
-        top: `${50 * (1 - facecamHeight)}%`,
-        height: `${100 * facecamHeight}%`,
+        top: `${50 * (1 - height)}%`,
+        height: `${100 * height}%`,
         overflow: "hidden",
       }}
     >
@@ -47,10 +51,12 @@ export function FacecamWindow({
 
 export function FacecamControls({
   crop,
+  discord,
   change,
   remove,
   only,
 }: {
+  discord?: boolean;
   crop: FrameCrop;
   change: (next: FrameCrop) => void;
   remove: () => void;
@@ -59,12 +65,34 @@ export function FacecamControls({
   const { s } = useAppearance();
   return (
     <>
-      <Text style={s.label}>Area facecam</Text>
+      <Text style={s.label}>{discord ? "Baris Discord" : "Area facecam"}</Text>
       <Text style={s.hint}>
-        Geser area sumber jika wajah terpotong. Atur posisi lapisan langsung di
-        kanvas.
+        {discord
+          ? "Pilih letak baris kamera dalam rekaman, lalu sesuaikan dengan tombol arah."
+          : "Geser area sumber jika wajah terpotong. Atur posisi lapisan langsung di kanvas."}
       </Text>
       <View style={[s.row, { gap: 6, flexWrap: "wrap" }]}>
+        {discord
+          ? ["Baris atas", "Baris tengah", "Baris bawah"].map((label, i) => (
+              <Button
+                key={label}
+                label={label}
+                onPress={() => change(discordCrop(i / 2))}
+              />
+            ))
+          : ["Kiri atas", "Kanan atas", "Kiri bawah", "Kanan bawah"].map(
+              (label, i) => (
+                <Button
+                  key={label}
+                  label={label}
+                  onPress={() =>
+                    change(
+                      correctFacecam(crop, i % 2 ? 20 : -20, i >= 2 ? 20 : -20),
+                    )
+                  }
+                />
+              ),
+            )}
         <Button
           label="Kiri"
           onPress={() => change(correctFacecam(crop, -0.08))}
@@ -90,7 +118,13 @@ export function FacecamControls({
           onPress={() => change(correctFacecam(crop, 0, 0, 1 / 1.1))}
         />
         <Button
-          label={only ? "Kembali ke satu lapisan" : "Hapus facecam"}
+          label={
+            only
+              ? "Kembali ke satu lapisan"
+              : discord
+                ? "Hapus Discord"
+                : "Hapus facecam"
+          }
           onPress={remove}
         />
       </View>

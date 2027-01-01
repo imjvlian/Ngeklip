@@ -1,3 +1,4 @@
+import { canUseSquad, gamingSquad } from "../gaming-squad";
 import { templatePoster } from "../template-poster";
 import { Image } from "expo-image";
 import { LiveTransform } from "./live-transform";
@@ -327,7 +328,10 @@ export function AuxiliaryVideo({
         grade={clip.grade}
         cutout={"offset" in clip ? clip.cutout : undefined}
       >
-        <FacecamWindow crop={"offset" in clip ? clip.facecam : undefined}>
+        <FacecamWindow
+          discord={"offset" in clip && clip.discord}
+          crop={"offset" in clip ? clip.facecam : undefined}
+        >
           <VideoView
             player={player}
             onFirstFrameRender={muted ? () => setFirstFrame(true) : undefined}
@@ -740,7 +744,12 @@ function LayoutControls({
     <>
       <Text style={s.hint}>
         Mengganti bingkai dan keyframe Utama serta{" "}
-        {pip.facecam ? "Facecam" : "PiP " + (index + 1)}. Waktu dan audio tetap.{" "}
+        {pip.discord
+          ? "Discord"
+          : pip.facecam
+            ? "Facecam"
+            : "PiP " + (index + 1)}
+        . Waktu dan audio tetap.{" "}
         {short ? "Podcast menutup setengah layar hanya selama PiP tampil." : ""}
       </Text>
       <View style={[s.row, styles.wrap]}>
@@ -1050,7 +1059,13 @@ export function VideoLayers({
         {pip.map((_, i) => (
           <Button
             key={"pip" + i}
-            label={pip[i].facecam ? "Facecam" : "PiP " + (i + 1)}
+            label={
+              pip[i].discord
+                ? "Discord"
+                : pip[i].facecam
+                  ? "Facecam"
+                  : "PiP " + (i + 1)
+            }
             active={group === "pip" && index === i}
             onPress={() => select({ group: "pip", index: i })}
           />
@@ -1059,6 +1074,27 @@ export function VideoLayers({
       {section === "Bingkai" && !clip && (
         <>
           <Text style={s.label}>Tata letak cerdas</Text>
+          {canUseSquad(doc) && (
+            <>
+              <Button
+                label="Gaming Squad"
+                onPress={() => {
+                  const next = gamingSquad(doc);
+                  change({
+                    fit: next.fit,
+                    transform: next.transform,
+                    pip: next.pip,
+                  });
+                  setAt(0);
+                  onSeek?.(0, next);
+                }}
+              />
+              <Text style={s.hint}>
+                Susun facecam, baris Discord dan gameplay dari satu rekaman
+                16:9.
+              </Text>
+            </>
+          )}
           {pip.length > 0 ? (
             <LayoutControls
               doc={doc}
@@ -1096,6 +1132,7 @@ export function VideoLayers({
       )}
       {overlay?.facecam && (section === "Susun" || section === "Bingkai") && (
         <FacecamControls
+          discord={overlay.discord}
           crop={overlay.facecam}
           change={(facecam) => editPip({ facecam })}
           remove={remove}

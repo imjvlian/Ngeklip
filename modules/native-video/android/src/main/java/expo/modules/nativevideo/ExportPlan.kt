@@ -39,7 +39,7 @@ private fun JSONObject.sourceUri(): Uri {
 }
 
 @UnstableApi
-internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?, val style: PipStyle, val facecam: FrameCrop? = null)
+internal data class PictureInPicture(val uri: Uri, val span: OverlaySpan, val motion: VideoMotion, val color: GlEffect?, val style: PipStyle, val facecam: FrameCrop? = null, val discord: Boolean = false)
 
 private class RangeSpeed(private val rates: List<Rate>, private val offset: Long, private val length: Long) : SpeedProvider {
   override fun getSpeed(timeUs: Long): Float =
@@ -116,7 +116,7 @@ internal class ExportPlan(json: JSONObject) {
   private val overlays = json.rows("pip").asReversed().mapNotNull {
     val span = OverlaySpan(it.getLong("offset"), it.range()).clipped(duration) ?: return@mapNotNull null
     val motion = VideoMotion(it.optJSONObject("transform"), it.layerMotion(beats), span.offset)
-    PictureInPicture(it.sourceUri(), span, motion, it.colorEffect(), it.pipStyle(), it.optJSONObject("facecam")?.let(::FrameCrop))
+    PictureInPicture(it.sourceUri(), span, motion, it.colorEffect(), it.pipStyle(), it.optJSONObject("facecam")?.let(::FrameCrop), it.optBoolean("discord"))
   }
 
   init {
@@ -203,6 +203,7 @@ internal class ExportPlan(json: JSONObject) {
         .setRemoveAudio(true)
         .setEffects(Effects(emptyList(), framing(if (pip.facecam == null) "cover" else "contain", pip.motion).apply {
           // Crop in source coordinates before the 9:16 presentation loses the corners.
+          if (pip.discord) add(0, Presentation.createForAspectRatio(16f / 9f, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
           pip.facecam?.let { add(0, Crop(2f*it.left-1f, 2f*it.right-1f, 1f-2f*it.bottom, 1f-2f*it.top)) }
           pip.color?.let { add(0, it) }
         }))

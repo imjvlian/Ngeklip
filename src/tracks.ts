@@ -77,7 +77,11 @@ export function trackRows(doc: ProjectDocument) {
       {
         group: "pip",
         index,
-        label: p.facecam ? "Facecam" : "PiP " + (index + 1),
+        label: p.discord
+          ? "Discord"
+          : p.facecam
+            ? "Facecam"
+            : "PiP " + (index + 1),
         start: p.offset,
         end: p.offset + p.end - p.start,
       },

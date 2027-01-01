@@ -232,6 +232,7 @@ export const projectSchema = z
             ...part,
             ...pipFields,
             facecam: frameCrop,
+            discord: z.literal(true).optional(),
             layerMotion: layerMotionSchema.optional(),
             grade: gradeSchema.optional(),
             offset: z.int().nonnegative(),

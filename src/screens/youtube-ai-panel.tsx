@@ -1,3 +1,4 @@
+import { gamingSquad } from "../gaming-squad";
 import { router } from "expo-router";
 import { useAccountKeys } from "../account-keys";
 import { MomentList } from "./moment-list";
@@ -147,6 +148,7 @@ export function YoutubeAiPanel({
     useState<import("../model-preferences").ModelChoice>();
   const [autoFree, setAutoFree] = useState<string[]>();
   const [fallback, setModelFallback] = useState<FallbackMode>("family");
+  const [squad, setSquad] = useState(false);
   const [target, setTarget] = useState(30);
   const [limit, setLimit] = useState(0);
   const [focus, setFocus] = useState("");
@@ -345,7 +347,8 @@ export function YoutubeAiPanel({
           {
             prepare: async (doc) => {
               if (active()) show("Memeriksa facecam…");
-              return detectFacecam(doc);
+              const detected = await detectFacecam(doc);
+              return squad ? gamingSquad(detected) : detected;
             },
             stopped: () => !active(),
             get: (m) => {
@@ -694,6 +697,18 @@ export function YoutubeAiPanel({
           <Text style={s.hint}>
             Setiap klip langsung disimpan sebagai proyek setelah selesai
             diambil.
+          </Text>
+          <View style={s.row}>
+            <Switch
+              accessibilityLabel="Gaming Squad"
+              value={squad}
+              onValueChange={setSquad}
+            />
+            <Text style={[s.label, { flex: 1 }]}>Gaming Squad</Text>
+          </View>
+          <Text style={s.hint}>
+            Untuk rekaman 16:9 yang memuat facecam, baris Discord dan gameplay.
+            Sesuaikan potongan di Bingkai.
           </Text>
           <Button
             label={

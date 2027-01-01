@@ -310,6 +310,13 @@ function Detail({
                     : "Gaya teks"}
               </Text>
               <Text style={s.section}>{item.title}</Text>
+              {item.id === "gaming-squad" && (
+                <Text style={s.hint}>
+                  Pilih satu rekaman 16:9. Facecam di atas, baris Discord di
+                  tengah dan gameplay di bawah. Sesuaikan area sumber di
+                  Bingkai.
+                </Text>
+              )}
             </View>
             {full && (
               <Button

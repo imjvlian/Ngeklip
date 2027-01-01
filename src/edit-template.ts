@@ -1,3 +1,4 @@
+import { canUseSquad, gamingSquad } from "./gaming-squad.ts";
 import { z } from "zod";
 import {
   projectSchema,
@@ -80,6 +81,7 @@ export const editSchema = z
   );
 const projectEditSchema = z
   .strictObject({
+    layout: z.literal("gaming-squad").optional(),
     timeline: timelineSchema,
     visual: visualSchema,
     mix: templateAudioSchema.optional(),
@@ -268,6 +270,17 @@ export function restoreProjectEdit(
   for (const key of ["videos", "pip", "images", "tracks"] as const)
     if (media[key].length !== need[key])
       throw new RangeError("Media yang diperlukan: " + slotSummary(edit));
+  if (edit.layout === "gaming-squad") {
+    const video = media.videos[0];
+    return gamingSquad(
+      projectSchema.parse({
+        ...initialStyle,
+        ...video,
+        start: 0,
+        end: video.duration,
+      }),
+    );
+  }
   const timeline = restoreTimeline(edit.timeline, media.videos);
   const base = projectSchema.parse({
     ...initialStyle,
@@ -331,6 +344,13 @@ export function applyEdit(
   doc: ProjectDocument,
   edit: EditTemplate,
 ): ProjectDocument {
+  if ("timeline" in edit && edit.layout === "gaming-squad") {
+    if (!canUseSquad(doc))
+      throw new RangeError(
+        "Gaming Squad memerlukan satu klip dengan kecepatan normal dan ruang untuk dua kamera.",
+      );
+    return gamingSquad(doc);
+  }
   if ("timeline" in edit)
     return restoreProjectEdit(edit, mediaFromProject(doc, edit));
   const { layers, effects } = retimeStyles(doc, edit);

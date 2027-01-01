@@ -37,6 +37,7 @@ export type ExtraClip = VideoStyle & {
 };
 export type Pip = PipStyle & {
   facecam?: FrameCrop;
+  discord?: true;
   layerMotion?: import("./layer-motion").LayerMotion;
   grade?: Grade;
   uri: string;

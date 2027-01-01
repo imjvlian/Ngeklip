@@ -21,7 +21,52 @@ export function TemplateBackdrop({ item }: Poster) {
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, styles.art]}
     >
-      {id === "senja" || personalKey(id) !== null ? (
+      {id === "gaming-squad" ? (
+        <View style={StyleSheet.absoluteFill}>
+          <View
+            style={{ flex: 46, alignItems: "center", justifyContent: "center" }}
+          >
+            <Ionicons name="person-circle" size={48} color="#FFE6FF" />
+          </View>
+          <View
+            style={{
+              flex: 6,
+              flexDirection: "row",
+              backgroundColor: "#120B20",
+              gap: 2,
+              paddingVertical: 1,
+            }}
+          >
+            {[
+              "#C46090",
+              "#5D6CCA",
+              "#9B64DF",
+              "#308088",
+              "#B44980",
+              "#C27350",
+              "#536FC9",
+            ].map((color) => (
+              <View
+                key={color}
+                style={{
+                  flex: 1,
+                  backgroundColor: color,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="person" size={8} color="#FFF" />
+              </View>
+            ))}
+          </View>
+          <LinearGradient
+            colors={["#2D1D53", "#16102A"]}
+            style={{ flex: 48, alignItems: "center", paddingTop: "4%" }}
+          >
+            <Ionicons name="game-controller" size={32} color="#EDACFF" />
+          </LinearGradient>
+        </View>
+      ) : id === "senja" || personalKey(id) !== null ? (
         <Image
           accessible={false}
           source={require("../../assets/senja.jpg")}
