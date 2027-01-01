@@ -657,7 +657,8 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26D · Gabungkan pembaruan geser, cubit, rotasi, crop dan timeline per frame. Uji simulasi 240 gerakan dalam 60 frame termasuk trim PiP Gaming Facecam, magnet, pembatalan dan pelepasan jari.
 - [x] 26D · Ukur frame UI saat menggeser timeline dan facecam di OPPO. Perbandingan mencakup perubahan 26D dan 26E sekaligus.
 - [x] 26E · Pratinjau adaptif 360p, 540p dan 720p di editor dan template. Batas berlaku pada komposisi. Sumber dekoder, koordinat edit dan pengaturan ekspor tetap terpisah.
-- [ ] 26E · Selidiki kenaikan waktu frame saat menggeser dan kemunculan sesaat video utama hitam pada pembukaan template.
+- [x] 26E.1 · Pisahkan transformasi video sementara dari dokumen pemutaran. Gerakkan penanda timeline dengan Reanimated. Saat template dijeda dan pemutar siap tetapi belum menampilkan frame setelah 450 ms, minta satu gambar dari posisi sumber.
+- [ ] 26E.1 · Ulangi pengukuran di OPPO dan cek frame pertama template saat aplikasi baru dibuka. Verifikasi putar, seek dan hasil akhir transformasi.
 - [ ] 26F · Ukur durasi render, suhu dan penggunaan CPU.
 - [ ] 26G · Uji video panjang dan proyek kompleks.
 - [ ] 26H · Ulangi pengukuran dan pemeriksaan stabilitas.
@@ -696,6 +697,10 @@ OPPO CPH2387, Senja Gaming Facecam empat detik. Android gfxinfo direset sebelum 
 | Facecam | 3/151 (1,99%), 24 ms | 8/147 (5,44%), 34 ms |
 
 Setelah proyek dibuka ulang, dua ulangan timeline Otomatis menghasilkan 3,36% dan 3,28% frame tersendat. Tiga pengukuran dengan batas 720p menghasilkan 4,72%, 2,40% dan 1,40%. Area editor biasa lebih kecil daripada batas 720p. Hasil belum menunjukkan peningkatan kelancaran. Uji perangkat mencakup penyimpanan pilihan 720p, pemulihan Otomatis, layar penuh, putar, jeda dan posisi lapisan. Pada pembukaan pertama template, area video utama hitam sampai pemutaran dimulai. Gejala tidak terulang saat template dibuka lagi, termasuk setelah aplikasi dihentikan. Mode 540p diuji secara otomatis. Tidak ada ekspor pada uji ini.
+
+### Pemeriksaan 26E.1
+
+Simulasi lokal membandingkan 120 gerakan pada komponen 26E dan 26E.1 dengan data Gaming Facecam. Dengan properti induk tetap, pemanggilan ulang fungsi pembuat isi pratinjau selama geser PiP turun dari 120 ke 0. Kedua versi menyimpan satu perubahan yang identik saat dilepas. Urutan 21 permintaan seek tetap sama. Simulasi memakai pengganti hook React dan pemutar. Angka ini tidak mengukur frame GPU atau latensi layar. Pengaturan resolusi dan komposisi video 26E dipertahankan agar dapat dibandingkan.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

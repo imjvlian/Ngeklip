@@ -1,3 +1,6 @@
+import { templatePoster } from "../template-poster";
+import { Image } from "expo-image";
+import { LiveTransform } from "./live-transform";
 import type { Section } from "../editor-groups";
 import { CropWindow } from "./crop-window";
 import {
@@ -22,8 +25,16 @@ import {
   useVideoPlayer,
   VideoView,
   type VideoSource,
+  type VideoThumbnail,
 } from "expo-video";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -73,6 +84,8 @@ type ClockCallbacks = {
   onError?: (message: string) => void;
 };
 type TransformProps = {
+  clipIndex?: number;
+  pipIndex?: number;
   frame?: LayerFrame;
   camera?: Camera;
   sourceMs?: number;
@@ -85,16 +98,25 @@ type TransformProps = {
 };
 
 export function PrimaryTransform({
+  clipIndex,
+  pipIndex,
   frame,
   camera,
   sourceMs = 0,
   pip,
-  transform = centered,
+  transform: saved = centered,
   transition,
   time,
   duration,
   children,
 }: TransformProps) {
+  const live = useContext(LiveTransform);
+  const transform =
+    (pipIndex !== undefined
+      ? live?.pip?.[pipIndex]?.transform
+      : clipIndex !== undefined
+        ? live?.clips?.[clipIndex]?.transform
+        : live?.transform) ?? saved;
   const base = poseAt(transform, time, duration);
   const pose = frame
     ? {
@@ -181,6 +203,7 @@ function playerSource(uri: string): VideoSource {
 }
 
 type AuxiliaryProps = ClockCallbacks & {
+  templateMain?: boolean;
   animatedCaptions?: boolean;
   clip: ExtraClip | Pip;
   sourceMs: number;
@@ -189,6 +212,7 @@ type AuxiliaryProps = ClockCallbacks & {
 };
 
 export function AuxiliaryVideo({
+  templateMain,
   animatedCaptions,
   clip,
   sourceMs,
@@ -208,6 +232,8 @@ export function AuxiliaryVideo({
     p.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
     p.timeUpdateEventInterval = muted ? 0 : 0.1;
   });
+  const [firstFrame, setFirstFrame] = useState(false);
+  const [poster, setPoster] = useState<VideoThumbnail>();
   const analyzed = animatedCaptions || ("fit" in clip && !!activeCamera(clip));
   useEffect(() => {
     player.timeUpdateEventInterval = muted ? 0 : analyzed ? 1 / 30 : 0.1;
@@ -218,6 +244,10 @@ export function AuxiliaryVideo({
   useEffect(() => {
     player.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
   }, [player, muted, volume]);
+  useEffect(() => {
+    if (templateMain && !playing && !firstFrame && status === "readyToPlay")
+      return templatePoster(player, sourceMs, setPoster);
+  }, [templateMain, firstFrame, playing, player, status, sourceMs]);
   const speed = "fit" in clip ? clip.speed : undefined;
   const map = useMemo(
     () => speedMap(clip.end - clip.start, speed),
@@ -255,7 +285,8 @@ export function AuxiliaryVideo({
     ) {
       // A seek may emit loading → ready again for the same paused frame.
       pausedTarget.current = playing ? null : sourceMs;
-      player.currentTime = sourceMs / 1000;
+      if (initialized.current || sourceMs !== 0 || player.currentTime !== 0)
+        player.currentTime = sourceMs / 1000;
       initialized.current = true;
       finished.current = false;
     }
@@ -277,6 +308,12 @@ export function AuxiliaryVideo({
     if (ms >= clip.end) finish();
     else if (ms >= clip.start) onTime(map.toOutput(ms - clip.start));
   });
+  const fit =
+    "fit" in clip
+      ? activeCamera(clip)?.mode === "speaker"
+        ? "contain"
+        : clip.fit
+      : "cover";
   const surface = useMemo(
     () => (
       <ColorVideo
@@ -286,21 +323,27 @@ export function AuxiliaryVideo({
         <FacecamWindow crop={"offset" in clip ? clip.facecam : undefined}>
           <VideoView
             player={player}
-            contentFit={
-              "fit" in clip
-                ? activeCamera(clip)?.mode === "speaker"
-                  ? "contain"
-                  : clip.fit
-                : "cover"
+            onFirstFrameRender={
+              templateMain ? () => setFirstFrame(true) : undefined
             }
+            contentFit={fit}
             style={StyleSheet.absoluteFill}
             surfaceType="textureView"
             nativeControls={false}
           />
+          {templateMain && !firstFrame && !playing && poster && (
+            <Image
+              pointerEvents="none"
+              style={StyleSheet.absoluteFill}
+              source={poster}
+              cachePolicy="none"
+              contentFit={fit}
+            />
+          )}
         </FacecamWindow>
       </ColorVideo>
     ),
-    [clip, player],
+    [clip, player, templateMain, firstFrame, playing, poster, fit],
   );
   if (!source || status === "error")
     return (
@@ -311,7 +354,8 @@ export function AuxiliaryVideo({
   return (
     <>
       {surface}
-      {status === "loading" && (
+      {(status === "loading" ||
+        (templateMain && !playing && !poster && !firstFrame)) && (
         <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
       )}
     </>
@@ -338,6 +382,7 @@ export function AppendedPreview({
       style={[StyleSheet.absoluteFill, { backgroundColor: "black" }]}
     >
       <PrimaryTransform
+        clipIndex={index}
         camera={activeCamera(clip)}
         frame={
           clip.layerMotion &&
@@ -384,6 +429,7 @@ export function Pips({ doc, time, playing, beats }: PreviewProps) {
         return (
           <PrimaryTransform
             key={index + ":" + clip.uri}
+            pipIndex={index}
             pip={clip}
             frame={
               clip.layerMotion &&

@@ -1,5 +1,6 @@
+import { LiveTransform } from "./live-transform";
 import { useGestureFrame } from "./use-gesture-frame";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   StyleSheet,
   Pressable,
@@ -81,10 +82,16 @@ export function CanvasTools({
       ? drag.pose
       : layer?.pose;
   const liveCrop = crop ? (draft ?? layer?.crop) : layer?.crop;
-  const preview =
+  const patch =
     target && layer && pose && (crop || drag?.id === id)
-      ? { ...doc, ...canvasPatch(doc, target, layer, pose, liveCrop, crop) }
-      : doc;
+      ? canvasPatch(doc, target, layer, pose, liveCrop, crop)
+      : undefined;
+  // Keep video players, effects and audio mounted with stable props while dragging.
+  const images = patch?.images;
+  const content = useMemo(
+    () => children(images ? { ...doc, images } : doc),
+    [children, doc, images],
+  );
   const points = (e: GestureResponderEvent) =>
     Array.from(e.nativeEvent.touches)
       .slice(0, 2)
@@ -103,7 +110,9 @@ export function CanvasTools({
       : [];
   return (
     <>
-      {children(preview)}
+      <LiveTransform.Provider value={images ? undefined : patch}>
+        {content}
+      </LiveTransform.Provider>
       {target && layer && pose && (
         <View
           style={StyleSheet.absoluteFill}

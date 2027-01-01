@@ -1,3 +1,7 @@
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useGestureFrame } from "./use-gesture-frame";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -267,6 +271,12 @@ export function Timeline({
     ],
   );
   const time = preview?.ms ?? now;
+  // Move the playhead without laying out the timeline on each touch.
+  const finger = useSharedValue<number | null>(null);
+  const duration = doc.duration;
+  const playhead = useAnimatedStyle(() => ({
+    transform: [{ translateX: ((finger.value ?? time) * width) / duration }],
+  }));
   function update(pageX: number, finish = false) {
     const current = drag.current;
     if (!current) return;
@@ -277,6 +287,7 @@ export function Timeline({
       width,
       doc,
     );
+    if (current.target === "playhead") finger.value = finish ? null : ms;
     if (
       ms !== current.lastMs &&
       (finish || Date.now() - current.lastSeek >= 90)
@@ -286,6 +297,7 @@ export function Timeline({
       current.lastSeek = Date.now();
     }
     if (!finish) {
+      if (current.target === "playhead") return;
       setPreview((old) =>
         old?.ms === ms && old.target === current.target
           ? old
@@ -372,7 +384,9 @@ export function Timeline({
         onStartShouldSetResponder={() => true}
         onResponderGrant={begin}
         onResponderMove={({ nativeEvent: { pageX } }) =>
-          frame.queue(() => update(pageX))
+          drag.current?.target === "playhead"
+            ? update(pageX)
+            : frame.queue(() => update(pageX))
         }
         onResponderRelease={(e) => {
           frame.cancel();
@@ -381,6 +395,7 @@ export function Timeline({
         onResponderTerminationRequest={() => false}
         onResponderTerminate={() => {
           frame.cancel();
+          finger.value = null;
           drag.current = null;
           setPreview(null);
         }}
@@ -396,18 +411,21 @@ export function Timeline({
           style={{ height, width, transform: [{ translateX: -offset }] }}
         >
           {strip}
-          <View
-            style={{
-              position: "absolute",
-              left: position(time) - 2,
-              top: -6,
-              bottom: -6,
-              width: 4,
-              backgroundColor: "white",
-              borderWidth: 1,
-              borderColor: "#271335",
-              borderRadius: 3,
-            }}
+          <Animated.View
+            style={[
+              playhead,
+              {
+                position: "absolute",
+                left: -2,
+                top: -6,
+                bottom: -6,
+                width: 4,
+                backgroundColor: "white",
+                borderWidth: 1,
+                borderColor: "#271335",
+                borderRadius: 3,
+              },
+            ]}
           >
             <View
               style={{
@@ -419,7 +437,7 @@ export function Timeline({
                 backgroundColor: colors.text,
               }}
             />
-          </View>
+          </Animated.View>
         </View>
       </View>
     </View>
