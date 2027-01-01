@@ -37,7 +37,9 @@ import { effectsSchema } from "./effects.ts";
 import { layerMotionSchema } from "./layer-motion.ts";
 import { joinSchema, junctions } from "./joins.ts";
 import { captionOnly, textLayers, type CaptionStyle } from "./presets.ts";
-import { outputDuration } from "./video-layers.ts";
+import { facecamHeight } from "./facecam.ts";
+import { band } from "./smart-layout.ts";
+import { inset, outputDuration } from "./video-layers.ts";
 import { captionRange } from "./tracks.ts";
 
 // A template can only refer to slots. No media identifiers, analysis, captions
@@ -87,7 +89,7 @@ export const editSchema = z
 const projectEditSchema = z
   .strictObject({
     layout: z
-      .enum(["gaming-squad", "gaming-squad-auto", "speaker-call"])
+      .enum(["gaming-cam", "gaming-squad", "gaming-squad-auto", "speaker-call"])
       .optional(),
     timeline: timelineSchema,
     visual: visualSchema,
@@ -269,6 +271,36 @@ export function mediaFromProject(
   };
 }
 
+function gamingFacecam(
+  doc: ProjectDocument,
+  edit: ProjectEdit,
+  area?: import("./clip.ts").FrameCrop,
+) {
+  const { uri, start, end, duration } = doc;
+  // A camera is a time-linked crop of the gameplay. Never substitute the
+  // full frame or an existing project's unverified overlay for a missing face.
+  const pip = area
+    ? [
+        {
+          uri,
+          start,
+          end,
+          duration,
+          offset: 0,
+          facecam: area,
+          transform: { ...inset, frameCrop: band(facecamHeight) },
+        },
+      ]
+    : [];
+  const { layers } = retimeStyles(doc, edit);
+  return projectSchema.parse({
+    ...doc,
+    pip,
+    layers,
+    caption: layers[0]?.caption ?? "",
+  });
+}
+
 export function restoreProjectEdit(
   edit: ProjectEdit,
   media: TemplateMedia,
@@ -280,6 +312,12 @@ export function restoreProjectEdit(
       throw new RangeError("Media yang diperlukan: " + slotSummary(edit));
   if (edit.layout) {
     const video = media.videos[0];
+    if (edit.layout === "gaming-cam")
+      return gamingFacecam(
+        { ...initialStyle, ...video, start: 0, end: video.duration },
+        edit,
+        detected,
+      );
     return (edit.layout === "speaker-call" ? speakerCall : gamingSquad)(
       projectSchema.parse({
         ...initialStyle,
@@ -355,6 +393,11 @@ export function applyEdit(
   detected?: import("./clip.ts").FrameCrop,
 ): ProjectDocument {
   if ("timeline" in edit && edit.layout) {
+    if (edit.layout === "gaming-cam") {
+      if (!canUseCall(doc))
+        throw new RangeError("Gunakan satu rekaman gameplay.");
+      return gamingFacecam(doc, edit, detected);
+    }
     if (edit.layout === "speaker-call") {
       if (!canUseCall(doc))
         throw new RangeError("Gunakan satu rekaman panggilan.");

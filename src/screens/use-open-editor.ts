@@ -28,6 +28,10 @@ export function useOpenEditor(
     !!editTemplate &&
     "timeline" in editTemplate &&
     editTemplate.layout === "speaker-call";
+  const gaming =
+    editTemplate &&
+    "timeline" in editTemplate &&
+    editTemplate.layout === "gaming-cam";
   const autoSquad =
     call ||
     (editTemplate &&
@@ -56,6 +60,12 @@ export function useOpenEditor(
           editTemplate,
           detected,
         );
+        if (gaming && !downloaded.pip?.length) {
+          setError(
+            "Facecam belum ditemukan. Pilih proyek gameplay dengan wajah pemain yang jelas di tepi layar.",
+          );
+          return;
+        }
         editorSession.setState({
           current: { uri: downloaded.uri, downloaded },
         });
@@ -120,7 +130,7 @@ export function useOpenEditor(
         return setError(
           "Salinan video tidak ditemukan. Impor ulang video dari galeri.",
         );
-      if (autoSquad) {
+      if (autoSquad || gaming) {
         setBusy("gallery");
         try {
           const { uri, start, end } = project.data;

@@ -1,4 +1,5 @@
-import { previewProject, projectPresets } from "../src/project-presets.ts";
+import { restoreProjectEdit } from "../src/edit-template.ts";
+import { sampleVideo, projectPresets } from "../src/project-presets.ts";
 import { timelineRows } from "../src/tracks.ts";
 import { editBlock } from "../src/track-edit.ts";
 import test from "node:test";
@@ -66,8 +67,15 @@ test("updates during a draw are deferred to the following frame", () => {
 });
 
 test("coalescing preserves facecam trim with snapping and a release between frames", () => {
-  const doc = previewProject(
+  const doc = restoreProjectEdit(
     projectPresets.find((p) => p.id === "gaming-cam").edit,
+    {
+      videos: [{ ...sampleVideo, duration: 4000 }],
+      pip: [],
+      images: [],
+      tracks: [],
+    },
+    { left: 0, top: 0, right: 0.18, bottom: 0.24 },
   );
   const pip = timelineRows(doc)
     .flat()

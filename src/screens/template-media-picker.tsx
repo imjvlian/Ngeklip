@@ -66,10 +66,17 @@ export function TemplateMediaPicker({
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const slots = useMemo(() => slotsFor(edit), [edit]);
+  const gaming = edit.layout === "gaming-cam";
+  const slots = useMemo<Slot[]>(
+    () =>
+      gaming
+        ? [{ key: "videos", title: "Gameplay dengan kamera pemain" }]
+        : slotsFor(edit),
+    [gaming, edit],
+  );
   const [host, setHost] = useState<import("../clip").FrameCrop>();
   const [choices, update] = useState<Record<number, Media>>({});
-  const complete = slots.every((_, i) => !!choices[i]);
+  const complete = slots.every((_, i) => !!choices[i]) && (!gaming || !!host);
   const restored = useMemo(() => {
     if (!complete) return;
     const input: TemplateMedia = {
@@ -127,7 +134,8 @@ export function TemplateMediaPicker({
       }
       if (!item) return;
       if (
-        (edit.layout === "gaming-squad-auto" ||
+        (gaming ||
+          edit.layout === "gaming-squad-auto" ||
           edit.layout === "speaker-call") &&
         key === "videos" &&
         "duration" in item
@@ -182,10 +190,13 @@ export function TemplateMediaPicker({
           </Text>
         </View>
         <ScrollView contentContainerStyle={s.body}>
-          <Text style={s.section}>Pilih media per slot</Text>
+          <Text style={s.section}>
+            {gaming ? "Sumber facecam" : "Pilih media per slot"}
+          </Text>
           <Text style={s.hint}>
-            Potongan berulang memakai video yang sama. Periksa kembali posisi
-            facecam dan gerak kamera di editor.
+            {gaming
+              ? "Ngeklip mencari wajah pemain di rekaman gameplay pada perangkat ini."
+              : "Potongan berulang memakai video yang sama. Periksa kembali posisi facecam dan gerak kamera di editor."}
           </Text>
           {slots.map((slot, i) => {
             const media = choices[i];
@@ -221,18 +232,22 @@ export function TemplateMediaPicker({
                 <View style={[s.row, { flexWrap: "wrap" }]}>
                   <Button
                     label={
-                      media
-                        ? "Ganti media"
-                        : video
-                          ? "Pilih video"
-                          : slot.key === "images"
-                            ? "Pilih gambar"
-                            : "Pilih audio"
+                      gaming
+                        ? media
+                          ? "Ganti gameplay"
+                          : "Pilih gameplay"
+                        : media
+                          ? "Ganti media"
+                          : video
+                            ? "Pilih video"
+                            : slot.key === "images"
+                              ? "Pilih gambar"
+                              : "Pilih audio"
                     }
                     disabled={busy}
                     onPress={() => choose(i)}
                   />
-                  {video && (
+                  {video && !gaming && (
                     <Button
                       label="Video contoh Senja"
                       disabled={busy}
@@ -245,6 +260,13 @@ export function TemplateMediaPicker({
           })}
           {busy && <Text style={s.hint}>Memeriksa media…</Text>}
           {!!error && <Text style={s.error}>{error}</Text>}
+          {gaming && choices[0] && !busy && (
+            <Text style={host ? s.hint : s.error}>
+              {host
+                ? "Facecam ditemukan. Periksa wajah pemain di pratinjau."
+                : "Facecam belum ditemukan. Pilih rekaman gameplay horizontal dengan wajah pemain yang terlihat jelas di tepi layar."}
+            </Text>
+          )}
           {restored === null && (
             <Text style={s.error}>
               Media tidak cocok. Coba file yang lebih panjang.

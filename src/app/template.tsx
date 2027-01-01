@@ -253,7 +253,7 @@ function Detail({
                 onPress={() => setLimit((n) => n + 10)}
               />
             )}
-            {!multi && (
+            {!multi && item.id !== "gaming-cam" && (
               <Button
                 active
                 label="Buat proyek baru"
@@ -310,6 +310,13 @@ function Detail({
                     : "Gaya teks"}
               </Text>
               <Text style={s.section}>{item.title}</Text>
+              {item.id === "gaming-cam" && (
+                <Text style={s.hint}>
+                  Pilih satu rekaman gameplay horizontal yang sudah memuat wajah
+                  pemain. Ngeklip mendeteksi dan memotong area wajah di
+                  perangkat.
+                </Text>
+              )}
               {item.id === "speaker-call" && (
                 <Text style={s.hint}>
                   Untuk rekaman panggilan 16:9 dengan pembicara besar dan
@@ -335,13 +342,17 @@ function Detail({
             {full && (
               <Button
                 active
-                label="Pilih media per slot"
+                label={
+                  item.id === "gaming-cam"
+                    ? "Pilih rekaman gameplay"
+                    : "Pilih media per slot"
+                }
                 icon="layers-outline"
                 disabled={!!busy}
                 onPress={() => setSlots(true)}
               />
             )}
-            {!multi && (
+            {!multi && item.id !== "gaming-cam" && (
               <Button
                 label="Gunakan di video baru"
                 icon="add"
@@ -364,7 +375,7 @@ function Detail({
                 onPress={() => setEditing(true)}
               />
             )}
-            {!multi && (
+            {!multi && item.id !== "gaming-cam" && (
               <Button
                 label="Coba dengan video Senja"
                 icon="play"
@@ -390,12 +401,18 @@ function Detail({
             <Text style={s.hint}>
               {full ? (
                 <>
-                  Durasi {(full.duration / 1000).toFixed(1)} dtk ·{" "}
+                  {full.layout === "gaming-cam"
+                    ? "Durasi mengikuti gameplay"
+                    : "Durasi " +
+                      (full.duration / 1000).toFixed(1) +
+                      " dtk"}{" "}
+                  ·{" "}
                   {(full.timeline.segments?.length || 1) +
                     full.timeline.clips.length}{" "}
-                  klip · {full.visual.pip.length} PiP ·{" "}
-                  {full.visual.images.length} gambar{"\n"}Media yang dibutuhkan
-                  · {slotSummary(full)}
+                  klip ·{" "}
+                  {full.layout === "gaming-cam" ? 1 : full.visual.pip.length}{" "}
+                  PiP · {full.visual.images.length} gambar{"\n"}Media yang
+                  dibutuhkan · {slotSummary(full)}
                   {"\n"}Ganti media untuk melihat susunan lapisan sebelum
                   membuat proyek baru.
                 </>

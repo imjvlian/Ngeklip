@@ -36,12 +36,12 @@ test("removing a favorite or download updates counts without modifying the selec
   assert.deepEqual(first.downloads, [community[0]]);
 });
 
-test("sample templates replay the saved motion and linked gaming camera", () => {
+test("sample templates replay motion without duplicating the landscape as a camera", () => {
   const [motion, gaming] = projectPresets.map((p) =>
     previewProject(JSON.parse(JSON.stringify(p.edit))),
   );
   assert.equal(motion.layers.length, 2);
   assert.equal(motion.transform.end.scale, 1.22);
-  assert.equal(gaming.pip[0].uri, gaming.uri);
-  assert.ok(gaming.pip[0].facecam);
+  assert.deepEqual(gaming.pip, []);
+  assert.equal(gaming.layers[0].caption, "PLAY OF THE DAY");
 });

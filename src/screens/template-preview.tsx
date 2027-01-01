@@ -1,3 +1,4 @@
+import { FacecamExample } from "./template-card";
 import { PreviewSurface } from "./preview-surface";
 import { useState, useMemo, useEffect } from "react";
 import { usePreviewVisible } from "./use-preview-visible";
@@ -43,15 +44,24 @@ export function TemplatePreview({
     return (
       <Text style={s.hint}>Pilih media pengganti untuk melihat pratinjau.</Text>
     );
-  return <Playback doc={data} sample={!doc} height={canvasHeight} />;
+  return (
+    <Playback
+      doc={data}
+      sample={!doc}
+      showFacecamExample={!doc && edit.layout === "gaming-cam"}
+      height={canvasHeight}
+    />
+  );
 }
 function Playback({
   doc,
   sample,
+  showFacecamExample,
   height,
 }: {
   doc: ProjectDocument;
   sample: boolean;
+  showFacecamExample: boolean;
   height: number;
 }) {
   const { s, colors } = useAppearance();
@@ -134,7 +144,11 @@ function Playback({
               />
             </PrimaryTransform>
           </ColorVideo>
-          <Pips beats={beats} doc={doc} time={time} playing={playing} />
+          {showFacecamExample ? (
+            <FacecamExample />
+          ) : (
+            <Pips beats={beats} doc={doc} time={time} playing={playing} />
+          )}
           <Pictures doc={doc} sample={sample} beats={beats} time={time} />
         </PreviewSurface>
         {doc.layers?.map((l) =>
@@ -165,7 +179,12 @@ function Playback({
       </View>
       <Seek time={ms} total={total} color={colors.accent} seek={seek} />
       <Text style={s.hint}>
-        {sample ? "Contoh Senja" : "Media pilihan"} · Pratinjau tanpa suara
+        {showFacecamExample
+          ? "Ilustrasi posisi facecam"
+          : sample
+            ? "Contoh Senja"
+            : "Media pilihan"}{" "}
+        · Pratinjau tanpa suara
       </Text>
     </View>
   );

@@ -10,7 +10,29 @@ type Poster = { item: Preset };
 
 const waveform = [16, 32, 22, 49, 74, 29, 52, 94, 42, 25, 68, 48, 18, 30, 15];
 
-// Detail uses the same artwork underneath the editable canvas renderer.
+export function FacecamExample() {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        right: "7%",
+        top: "17%",
+        width: "38%",
+        height: "16%",
+        borderWidth: 1.5,
+        borderRadius: 8,
+        borderColor: "#F1AFF9",
+        backgroundColor: "#371846",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Ionicons name="person" size={24} color="#FFE6FF" />
+    </View>
+  );
+}
+
 export function TemplateBackdrop({ item }: Poster) {
   const { id } = item;
   return (
@@ -21,9 +43,14 @@ export function TemplateBackdrop({ item }: Poster) {
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, styles.art]}
     >
-      {id === "speaker-call" ||
-      id === "gaming-squad" ||
-      id === "gaming-squad-auto" ? (
+      {id === "gaming-cam" ? (
+        <>
+          <Ionicons name="game-controller" size={65} color="#DAB7FF88" />
+          <FacecamExample />
+        </>
+      ) : id === "speaker-call" ||
+        id === "gaming-squad" ||
+        id === "gaming-squad-auto" ? (
         <View style={StyleSheet.absoluteFill}>
           <View
             style={{

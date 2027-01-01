@@ -1,6 +1,6 @@
 import { gamingSquad, speakerCall } from "./gaming-squad.ts";
 import { demo, initialStyle, projectSchema } from "./clip.ts";
-import { inset, centered } from "./video-layers.ts";
+import { centered } from "./video-layers.ts";
 import {
   captureProjectEdit,
   projectSlots,
@@ -16,7 +16,11 @@ export function previewProject(edit: ProjectEdit) {
   return restoreProjectEdit(
     { ...edit, mix: undefined },
     {
-      videos: Array(slots.videos).fill(sampleVideo),
+      videos: Array(slots.videos).fill(
+        edit.layout === "gaming-cam"
+          ? { ...sampleVideo, duration: edit.duration }
+          : sampleVideo,
+      ),
       pip: Array(slots.pip).fill(sampleVideo),
       images: Array.from({ length: slots.images }, (_, i) => ({
         uri: "image:preview" + i + ".png",
@@ -62,16 +66,7 @@ function example(gaming: boolean): Preset {
           ]),
     ],
     ...(gaming
-      ? {
-          pip: [
-            {
-              ...video,
-              offset: 0,
-              transform: inset,
-              facecam: { left: 0.2, top: 0.2, right: 0.75, bottom: 0.75 },
-            },
-          ],
-        }
+      ? {}
       : {
           transform: { ...centered, end: { ...centered, scale: 1.22 } },
           effects: [{ kind: "shake", start: 800, end: 1050, intensity: 0.2 }],
@@ -82,7 +77,10 @@ function example(gaming: boolean): Preset {
     title: gaming ? "Gaming Facecam" : "Senja Bergerak",
     poster: gaming ? ["#542B91", "#16102A"] : ["#A9395B", "#25102B"],
     style,
-    edit: captureProjectEdit(doc, style, "title", true),
+    edit: {
+      ...captureProjectEdit(doc, style, "title", true),
+      ...(gaming ? { layout: "gaming-cam" as const } : {}),
+    },
   };
 }
 function squad(auto = false): Preset {
