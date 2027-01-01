@@ -686,7 +686,7 @@ Waktu Samsung diambil dari pengulangan karena pembacaan status pertama terputus.
 ### Uji kapasitas Whisper Large V3 Q5_0 di HP
 
 - [x] Uji Large V3 lokal di OPPO dan Samsung dengan APK 26G dan video sintetis 13,439 detik yang identik dengan tes Tiny dan Small. Kedua percobaan berakhir tanpa transkrip yang bisa diperiksa.
-- [ ] Periksa kesiapan memori sebelum memuat model dan tawarkan model lebih ringan saat RAM terbatas.
+- [x] Periksa RAM sebelum persiapan model dan sebelum pemuatan. Beri pilihan membatalkan, beralih ke model lebih ringan atau tetap lanjut. Groq tetap memerlukan persetujuan pengiriman audio.
 - [ ] Uji pembatalan pekerjaan native serta pemulihan editor ketika Android membuat ulang Activity. Ulangi pengukuran di Samsung setelah perbaikan.
 
 | Perangkat | MemAvailable awal | PSS aplikasi tertinggi teramati | Hasil |
@@ -699,6 +699,14 @@ OPPO memeriksa model yang sudah ada. Saat pengamatan pada detik ke-48, proses te
 Samsung mengunduh model hingga sekitar detik ke-104 termasuk pemeriksaan awal. Transkripsi teramati pada detik ke-110. Antara detik ke-141 dan 151 Android membuat ulang MainActivity dalam proses yang sama dan aplikasi kembali ke Beranda. Penyebab pembuatan ulang belum dipastikan. CPU tetap aktif dan sisa swap sistem turun hingga 36 KiB. PSS mencakup swap, sehingga angka ini tidak seluruhnya berada di RAM fisik. Setelah penghentian manual dan pembukaan ulang, PSS aplikasi turun ke 172 MiB. Suhu baterai dari 36,3 °C menjadi 40,1 °C. Status termal yang terbaca tetap 0.
 
 Sumber uji telah dihapus dari kedua perangkat dan tidak ada proyek uji yang terlihat di daftar. Model tetap tersedia. Untuk sementara gunakan Tiny di OPPO dan Small di Samsung. Satu percobaan per perangkat belum cukup untuk menentukan batas minimum RAM bagi Large V3.
+
+### Rekomendasi dan optimasi Whisper lokal
+
+- [x] Tiny untuk kelas 4 GB, RAM tidak terdeteksi, RAM tersedia di bawah 1.024 MiB atau perangkat yang melaporkan memori rendah. Small untuk kelas 6–8 GB. Large V3 tetap opsional dan eksperimental. Rekomendasi otomatis Large memakai perkiraan kelas 12 GB atau lebih (minimal 10.240 MiB terbaca Android) dengan minimal 4.096 MiB tersedia. Ambang ini perlu divalidasi di HP 12 GB. [MemoryInfo Android](https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo) melaporkan RAM yang dapat diakses sistem.
+- [x] Uji komputer dengan Whisper.cpp b5907, Large V3 Q5_0, dua utas CPU, bahasa id, best-of 1, batas 48 karakter dan WAV percakapan 15 kata dari skrip evaluasi. Urutan tanpa, dengan, dengan, tanpa Flash Attention. Puncak memori fisik proses Windows (PeakWorkingSet64) masing-masing 1.663, 1.513, 1.513 dan 1.663 MiB. Durasi 41,87, 38,86, 39,72 dan 45,74 detik. Keempat hasil cocok dengan teks acuan. Angka Windows tidak dapat dibandingkan langsung dengan PSS Android.
+- [ ] Uji Flash Attention di Android pada perangkat dengan RAM cukup sebelum menerapkannya. [whisper.rn](https://github.com/mybigday/whisper.rn/blob/main/src/index.ts) menonaktifkannya secara bawaan dan menyarankan GPU. Aplikasi memakai CPU. Penghematan 150 MiB pada satu klip di komputer belum membuktikan Large aman di OPPO.
+- [ ] Ukur pengaruh bestOf 1 saat pengenalan diulang pada segmen sulit. Bandingkan kesalahan kata dan puncak RAM. Model saat ini sudah memakai [kuantisasi Q5](https://github.com/ggml-org/whisper.cpp#quantization).
+- [ ] Uji peringatan dan pilihan model di layar HP tanpa menjalankan ulang Large di perangkat yang kekurangan RAM.
 
 ## Tahap 26 · Optimasi aplikasi untuk RAM 4 GB
 

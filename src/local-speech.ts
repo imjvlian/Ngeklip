@@ -9,6 +9,8 @@ import {
 
 import {
   speechProfile,
+  needsSpeechWarning,
+  type SpeechProfile,
   withSpeechSlot,
   type LocalModel,
 } from "./speech-profile";
@@ -30,8 +32,12 @@ async function runLocalSpeech(
   language: string,
   active: () => boolean,
   update: (value: string, stop?: () => Promise<void>) => void,
+  checkMemory: (profile: SpeechProfile, warning: boolean) => Promise<boolean>,
 ) {
   if (!api?.localWav || !api.prepareSpeechModel) throw Error("update");
+  const initial = deviceSpeechProfile();
+  const warned = needsSpeechWarning(model, initial);
+  if (!(await checkMemory(initial, warned)) || !active()) return;
   const name = "Whisper " + model.name;
   const wav = api.localWav;
   const stop = async () => {
@@ -60,6 +66,12 @@ async function runLocalSpeech(
   }
   if (!active()) return;
   const profile = deviceSpeechProfile();
+  const warnAgain = needsSpeechWarning(
+    model,
+    profile,
+    warned ? initial.recommended : undefined,
+  );
+  if (!(await checkMemory(profile, warnAgain)) || !active()) return;
   update("Memuat " + name + "…");
   // Use the package declarations, not its React Native source, for type checking.
   const {

@@ -1,7 +1,9 @@
+import { registerHooks } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   speechProfile,
+  needsSpeechWarning,
   withSpeechSlot,
   localModels,
 } from "../src/speech-profile.ts";
@@ -24,15 +26,42 @@ test("local profiles use physical memory and lower the recommendation under pres
       bestOf: 1,
     });
   }
-  for (const p of [phone(5750), phone(6144), phone(8192, 1600)]) {
+  for (const p of [
+    phone(5750),
+    phone(6144),
+    phone(8192, 1600),
+    phone(8192, 6000),
+    phone(11500, 4095),
+  ]) {
     assert.equal(p.recommended.name, "Small");
     assert.deepEqual(p.options, { maxThreads: 2, nProcessors: 1, bestOf: 2 });
   }
-  assert.equal(phone(7600).recommended.name, "Large V3");
+  assert.equal(phone(11500, 4096).recommended.name, "Large V3");
   assert.deepEqual(
     localModels.map((m) => m.name),
     ["Large V3", "Small", "Tiny"],
   );
+});
+
+test("a fresh RAM check only repeats a warning when pressure increases", () => {
+  const [large, small, tiny] = localModels;
+  const balanced = speechProfile({
+    totalMiB: 7268,
+    availableMiB: 2078,
+    low: false,
+  });
+  const constrained = speechProfile({
+    totalMiB: 3787,
+    availableMiB: 1048,
+    low: false,
+  });
+  assert.equal(needsSpeechWarning(large, balanced), true);
+  assert.equal(needsSpeechWarning(small, balanced), false);
+  assert.equal(needsSpeechWarning(large, balanced, small), false);
+  assert.equal(needsSpeechWarning(large, constrained, small), true);
+  assert.equal(needsSpeechWarning(small, constrained), true);
+  assert.equal(needsSpeechWarning(tiny, constrained), false);
+  assert.equal(needsSpeechWarning(large, speechProfile()), true);
 });
 
 test("a cancelled run retains its slot through asynchronous release, even after failure", async () => {
@@ -100,4 +129,61 @@ test("local audio windows reduce calls and preserve source cuts and edited timin
   const long = { uri: "local:one.mp4", start: 0, end: 300000 };
   assert.equal(speechPlan(long, "local").parts.length, 11);
   assert.equal(speechPlan(long, true).parts.length, 15);
+});
+
+test("declining local speech prevents download or initialization when RAM drops", async () => {
+  const mocks = new Map([
+    ["expo-file-system", "export class File {}"],
+    ["./transcript", "export const timedCues = null, transcriptSchema = null"],
+    [
+      "./ai-client",
+      `export const calls = [];
+      let availableMiB = 2200;
+      export const api = {
+        speechMemory: () => ({totalMiB: 7500, availableMiB, low: false}),
+        localWav() { throw Error('unexpected extraction') },
+        async prepareSpeechModel(id, download) {
+          calls.push(download);
+          if (download) { availableMiB = 500; return 'dummy.bin'; }
+          return '';
+        },
+      };`,
+    ],
+  ]);
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (name === "./speech-profile")
+        return next("./speech-profile.ts", context);
+      if (!mocks.has(name)) return next(name, context);
+      return {
+        shortCircuit: true,
+        url: "data:text/javascript," + encodeURIComponent(mocks.get(name)),
+      };
+    },
+  });
+  try {
+    const { localSpeech } = await import("../src/local-speech.ts");
+    const { calls } = await import("./ai-client");
+    const run = (check) =>
+      localSpeech(
+        localModels[0],
+        {},
+        "id",
+        () => true,
+        () => {},
+        check,
+      );
+    await run(async () => false);
+    assert.deepEqual(calls, []);
+    const advised = [];
+    await run(async (profile, warning) => {
+      assert.equal(warning, true);
+      advised.push(profile.recommended.name);
+      return advised.length === 1;
+    });
+    assert.deepEqual(advised, ["Small", "Tiny"]);
+    assert.deepEqual(calls, [false, true]);
+  } finally {
+    hooks.deregister();
+  }
 });

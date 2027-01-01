@@ -14,11 +14,14 @@ export type SpeechMemory = {
 // Headroom is a scheduling hint, not a guarantee that a particular model fits.
 export function speechProfile(memory?: SpeechMemory) {
   const [large, small, tiny] = localModels;
-  const total = memory?.totalMiB ?? 0;
-  const free = memory?.availableMiB ?? 0;
+  const total = memory?.totalMiB || 0;
+  const free = memory?.availableMiB || 0;
   const constrained = !total || total <= 4608 || free < 1024 || memory?.low;
-  const balanced = !constrained && (total <= 6656 || free < 2560);
+  // Android reports usable RAM. Leave room for hardware reservations on
+  // 12 GB phones, and avoid recommending Large on the tested 8 GB class.
+  const balanced = !constrained && (total < 10240 || free < 4096);
   return {
+    availableMiB: free > 0 ? free : undefined,
     recommended: constrained ? tiny : balanced ? small : large,
     options: {
       maxThreads: constrained || balanced ? 2 : 3,
@@ -27,6 +30,20 @@ export function speechProfile(memory?: SpeechMemory) {
       bestOf: constrained ? 1 : balanced ? 2 : 5,
     },
   };
+}
+
+export type SpeechProfile = ReturnType<typeof speechProfile>;
+
+// Acknowledgement lasts for one attempt. If the recommendation drops again
+// during a download, the previous warning no longer covers the new risk.
+export function needsSpeechWarning(
+  selected: LocalModel,
+  profile: SpeechProfile,
+  acknowledged?: LocalModel,
+) {
+  const rank = (model: LocalModel) =>
+    localModels.findIndex((item) => item.id === model.id);
+  return rank(acknowledged ?? selected) < rank(profile.recommended);
 }
 
 let running = false;

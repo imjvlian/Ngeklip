@@ -1,5 +1,9 @@
 import { localSpeech, deviceSpeechProfile } from "../local-speech";
-import { localModels, type LocalModel } from "../speech-profile";
+import {
+  localModels,
+  needsSpeechWarning,
+  type LocalModel,
+} from "../speech-profile";
 import {
   freeSpeechRoutes,
   groqWhisper,
@@ -77,7 +81,7 @@ export function TranscriptPanel({
     auto = mode === "Auto Free",
     groq = mode === "Groq";
   const [turbo, setTurbo] = useState(false);
-  const [profile] = useState(deviceSpeechProfile);
+  const [profile, setProfile] = useState(deviceSpeechProfile);
   const [localModel, setLocalModel] = useState<LocalModel>(profile.recommended);
   const [candidate, setCandidate] = useState<ProjectDocument["transcript"]>();
   const [language, setLanguage] = useState("id");
@@ -93,6 +97,7 @@ export function TranscriptPanel({
         ? undefined
         : manual;
   function switchMode(value: typeof mode) {
+    if (value === "Lokal") setProfile(deviceSpeechProfile());
     setMode(value);
     setRoutes([]);
     setError("");
@@ -215,6 +220,35 @@ export function TranscriptPanel({
             halt.current = abort;
             setActiveModel(msg);
           }
+        },
+        async (latest, warning) => {
+          if (!active()) return false;
+          setProfile(latest);
+          if (!warning) return true;
+          const lighter = latest.recommended;
+          return new Promise<boolean>((resolve) => {
+            halt.current = async () => resolve(false);
+            Alert.alert(
+              "Model ini membutuhkan banyak RAM",
+              `Saat memakai ${localModel.name}, editor bisa melambat atau tertutup sebelum transkrip selesai. Pilih ${lighter.name} untuk mengurangi penggunaan RAM.`,
+              [
+                {
+                  text: "Batal",
+                  style: "cancel",
+                  onPress: () => resolve(false),
+                },
+                { text: "Tetap lanjut", onPress: () => resolve(true) },
+                {
+                  text: `Pilih ${lighter.name}`,
+                  onPress: () => {
+                    if (active()) setLocalModel(lighter);
+                    resolve(false);
+                  },
+                },
+              ],
+              { cancelable: true, onDismiss: () => resolve(false) },
+            );
+          });
         },
       );
       if (active() && transcript) {
@@ -524,6 +558,9 @@ export function TranscriptPanel({
         <>
           <Text style={s.label}>
             Disarankan untuk HP ini · {profile.recommended.name}
+            {profile.availableMiB
+              ? ` · RAM tersedia ${(profile.availableMiB / 1024).toFixed(1).replace(".", ",")} GB`
+              : ""}
           </Text>
           <View style={s.row}>
             {localModels.map((m) => (
@@ -531,18 +568,34 @@ export function TranscriptPanel({
                 key={m.id}
                 label={m.name}
                 active={localModel.id === m.id}
-                onPress={() => setLocalModel(m)}
+                onPress={() => {
+                  setProfile(deviceSpeechProfile());
+                  setLocalModel(m);
+                }}
               />
             ))}
           </View>
           <Text style={s.hint}>
             Unduhan awal {localModel.size} · Audio tetap di HP.
             {localModel.name === "Tiny"
-              ? " Paling ringan. Jika ada kata yang kurang tepat, coba Small."
+              ? " Tiny paling hemat RAM."
               : localModel.name === "Small"
                 ? " Lebih ringan daripada Large V3. Jika HP terasa lambat, coba Tiny."
-                : " Membutuhkan banyak memori. Jika HP terasa lambat, coba Small atau Tiny."}
+                : " Large V3 masih eksperimental. Sebaiknya gunakan HP dengan RAM 12 GB atau lebih."}
           </Text>
+          {needsSpeechWarning(localModel, profile) && (
+            <Text style={s.error}>
+              Editor bisa melambat atau tertutup. Untuk HP ini, pilih{" "}
+              {profile.recommended.name}.
+            </Text>
+          )}
+          {(localModel.name === "Large V3" ||
+            needsSpeechWarning(localModel, profile)) && (
+            <Text style={s.hint}>
+              Untuk memakai Large V3 secara daring, pilih Groq di atas. Perlu
+              kunci API. Audio hanya dikirim dengan persetujuanmu.
+            </Text>
+          )}
           <View style={s.row}>
             <Button
               label="Indonesia"
