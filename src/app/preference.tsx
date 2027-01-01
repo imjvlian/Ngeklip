@@ -10,6 +10,7 @@ import { AiSettings } from "../screens/ai-settings";
 import { Onboarding } from "../screens/onboarding";
 import { PromoSettings } from "../screens/promo-settings";
 import { usePreferences } from "../preferences-store";
+import { previewQualities } from "../preferences";
 import { deviceBuffer } from "../preview-player";
 import { isSettingsPage, settingsItems } from "../settings-menu";
 
@@ -125,6 +126,17 @@ export default function Preference() {
           )}
           {section === "preview" && (
             <>
+              <Options
+                title="Resolusi pratinjau"
+                current={values.previewQuality}
+                values={previewQualities}
+                choose={(previewQuality) => save({ previewQuality })}
+              />
+              <Text style={s.hint}>
+                Otomatis menyesuaikan resolusi dengan memori dan jumlah lapisan.
+                Pilihan ini membatasi detail pratinjau sesuai ukuran layar. Teks
+                dan hasil ekspor tetap tajam.
+              </Text>
               <Options
                 title="Penggunaan memori"
                 current={values.preview}

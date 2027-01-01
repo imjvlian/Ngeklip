@@ -655,8 +655,9 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26B · OPPO CPH2387, APK arm64 tanpa Metro. Thumbnail proyek sintetis tujuh detik identik setelah aplikasi dibuka ulang. Uji manual Big Buck Bunny 00:00–00:15 berhasil diputar, diulang dan kembali ke pilihan rentang. Jalur AI dan impor tidak diuji ulang di HP.
 - [x] 26C · Sesuaikan buffer pratinjau dengan RAM, nonaktifkan trek audio Android untuk lapisan senyap dan hindari seek berulang pada frame jeda yang sama. Uji putar, jeda dan seek Senja Gaming Facecam di OPPO CPH2387.
 - [x] 26D · Gabungkan pembaruan geser, cubit, rotasi, crop dan timeline per frame. Uji simulasi 240 gerakan dalam 60 frame termasuk trim PiP Gaming Facecam, magnet, pembatalan dan pelepasan jari.
-- [ ] 26D · Bandingkan frame UI saat menggeser timeline dan lapisan di OPPO dengan 26C. Simulasi jumlah pembaruan belum mengukur FPS perangkat.
-- [ ] 26E · Pratinjau adaptif 360p, 540p dan 720p tanpa mengubah resolusi ekspor.
+- [x] 26D · Ukur frame UI saat menggeser timeline dan facecam di OPPO. Perbandingan mencakup perubahan 26D dan 26E sekaligus.
+- [x] 26E · Pratinjau adaptif 360p, 540p dan 720p di editor dan template. Batas berlaku pada komposisi. Sumber dekoder, koordinat edit dan pengaturan ekspor tetap terpisah.
+- [ ] 26E · Selidiki kenaikan waktu frame saat menggeser dan kemunculan sesaat video utama hitam pada pembukaan template.
 - [ ] 26F · Ukur durasi render, suhu dan penggunaan CPU.
 - [ ] 26G · Uji video panjang dan proyek kompleks.
 - [ ] 26H · Ulangi pengukuran dan pemeriksaan stabilitas.
@@ -684,6 +685,17 @@ OPPO CPH2387, APK arm64 tanpa Metro. Satu pengukuran per versi dari aplikasi ter
 | Setelah seek ke 2,614 detik | 213,2 | 196,0 |
 
 Swap PSS setelah seek naik dari 0,3 menjadi 12,7 MiB. Kondisi memori berbeda dan video sangat pendek. Hasil ini belum mengukur performa proyek panjang atau membuktikan penghematan yang konsisten.
+
+### Pengukuran 26D–26E
+
+OPPO CPH2387, Senja Gaming Facecam empat detik. Android gfxinfo direset sebelum tiga geseran masing-masing 800 ms. Angka menunjukkan frame UI tersendat dan waktu frame persentil ke-95. Pengujian membandingkan 26C dan gabungan 26D–26E. Dampak penjadwalan gestur dan perubahan komposisi belum diisolasi.
+
+| Gerakan | 26C | 26E Otomatis |
+| --- | --- | --- |
+| Timeline | 4/214 (1,87%), 27 ms | 7/216 (3,24%), 36 ms |
+| Facecam | 3/151 (1,99%), 24 ms | 8/147 (5,44%), 34 ms |
+
+Setelah proyek dibuka ulang, dua ulangan timeline Otomatis menghasilkan 3,36% dan 3,28% frame tersendat. Tiga pengukuran dengan batas 720p menghasilkan 4,72%, 2,40% dan 1,40%. Area editor biasa lebih kecil daripada batas 720p. Hasil belum menunjukkan peningkatan kelancaran. Uji perangkat mencakup penyimpanan pilihan 720p, pemulihan Otomatis, layar penuh, putar, jeda dan posisi lapisan. Pada pembukaan pertama template, area video utama hitam sampai pemutaran dimulai. Gejala tidak terulang saat template dibuka lagi, termasuk setelah aplikasi dihentikan. Mode 540p diuji secara otomatis. Tidak ada ekspor pada uji ini.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

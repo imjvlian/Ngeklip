@@ -1,3 +1,4 @@
+import { PreviewSurface } from "./preview-surface";
 import { useState, useMemo, useEffect } from "react";
 import { usePreviewVisible } from "./use-preview-visible";
 import { View, Text, Pressable } from "react-native";
@@ -97,40 +98,44 @@ function Playback({
   return (
     <View style={{ width: "100%", gap: 8 }}>
       <ClipCanvas canvasHeight={height} doc={doc} hideCaption>
-        <ColorVideo
-          effects={effects}
-          time={time}
-          join={join ? [join.effect, (time - join.cut) / join.half] : undefined}
-        >
-          <PrimaryTransform
-            camera={activeCamera(clip)}
-            sourceMs={sourceMs}
-            transform={clip.transform}
-            transition={clip.transition}
-            time={time - offset}
-            duration={duration}
-            frame={
-              clip.layerMotion &&
-              layerFrame(
-                clip.layerMotion,
-                time,
-                offset,
-                offset + duration,
-                beats,
-              )
+        <PreviewSurface height={height} doc={doc}>
+          <ColorVideo
+            effects={effects}
+            time={time}
+            join={
+              join ? [join.effect, (time - join.cut) / join.half] : undefined
             }
           >
-            <AuxiliaryVideo
-              key={(part?.index ?? -1) + clip.uri}
-              muted
-              clip={clip}
-              playing={playing}
+            <PrimaryTransform
+              camera={activeCamera(clip)}
               sourceMs={sourceMs}
-            />
-          </PrimaryTransform>
-        </ColorVideo>
-        <Pips beats={beats} doc={doc} time={time} playing={playing} />
-        <Pictures doc={doc} sample={sample} beats={beats} time={time} />
+              transform={clip.transform}
+              transition={clip.transition}
+              time={time - offset}
+              duration={duration}
+              frame={
+                clip.layerMotion &&
+                layerFrame(
+                  clip.layerMotion,
+                  time,
+                  offset,
+                  offset + duration,
+                  beats,
+                )
+              }
+            >
+              <AuxiliaryVideo
+                key={(part?.index ?? -1) + clip.uri}
+                muted
+                clip={clip}
+                playing={playing}
+                sourceMs={sourceMs}
+              />
+            </PrimaryTransform>
+          </ColorVideo>
+          <Pips beats={beats} doc={doc} time={time} playing={playing} />
+          <Pictures doc={doc} sample={sample} beats={beats} time={time} />
+        </PreviewSurface>
         {doc.layers?.map((l) =>
           time >= l.start && time < l.end ? (
             <CaptionOverlay

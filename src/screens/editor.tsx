@@ -1,3 +1,4 @@
+import { PreviewSurface } from "./preview-surface";
 import { usePreviewVisible } from "./use-preview-visible";
 import { SubtitleAnimations } from "./subtitle-animations";
 import { subtitleIndex } from "../subtitles";
@@ -622,18 +623,20 @@ export default function Editor({
             >
               {(previewDoc) =>
                 previewActive && (
-                  <PreviewVideo
-                    player={player}
-                    doc={previewDoc}
-                    extra={appended ? Math.min(total, extra!) : null}
-                    playingExtra={playingExtra}
-                    onTime={setExtra}
-                    onEnd={() => setPlayingExtra(false)}
-                    onError={(msg) => {
-                      setError(msg);
-                      jumpPrimary();
-                    }}
-                  />
+                  <PreviewSurface height={canvasHeight} doc={previewDoc}>
+                    <PreviewVideo
+                      player={player}
+                      doc={previewDoc}
+                      extra={appended ? Math.min(total, extra!) : null}
+                      playingExtra={playingExtra}
+                      onTime={setExtra}
+                      onEnd={() => setPlayingExtra(false)}
+                      onError={(msg) => {
+                        setError(msg);
+                        jumpPrimary();
+                      }}
+                    />
+                  </PreviewSurface>
                 )
               }
             </CanvasTools>
