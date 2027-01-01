@@ -8,11 +8,20 @@ import { centered } from "./video-layers.ts";
 export const discordHeight = 0.06;
 const hostHeight = 0.46;
 const gameplayHeight = 1 - hostHeight - discordHeight;
-export function discordCrop(position = 1) {
-  const height = discordHeight * (16 / 9) ** 2;
+export function discordCrop(position = 1, width = 1) {
+  const height = width * discordHeight * (16 / 9) ** 2;
   const top = position * (1 - height);
-  return { left: 0, right: 1, top, bottom: top + height };
+  return { left: 1 - width, right: 1, top, bottom: top + height };
 }
+
+// Source regions for the 16:9 Gaming Squad preset, independent of canvas position.
+export const discordTopRight = discordCrop(0, 2 / 3);
+export const hostBottomRight = {
+  left: 0.8,
+  top: 1 - (0.2 * 4) / 3,
+  right: 1,
+  bottom: 1,
+};
 
 export function canUseSquad(doc: ProjectDocument) {
   const cameras = doc.pip ?? [];
@@ -42,6 +51,13 @@ export function gamingSquad(doc: ProjectDocument): ProjectDocument {
   const { uri, start, end, duration } = doc;
   const source = { uri, start, end, duration, offset: 0 };
   const host = doc.pip?.[0];
+  const area = host?.facecam;
+  // A detected Discord participant must never become the main camera.
+  // Widen tight lower-right detections to include the host's shoulders.
+  const useCorner =
+    !area ||
+    (area.top < discordTopRight.bottom && area.right > discordTopRight.left) ||
+    (area.left >= hostBottomRight.left && area.top >= hostBottomRight.top);
   return projectSchema.parse({
     ...doc,
     fit: "cover",
@@ -54,12 +70,7 @@ export function gamingSquad(doc: ProjectDocument): ProjectDocument {
       {
         ...source,
         ...host,
-        facecam: host?.facecam ?? {
-          left: 0,
-          top: 0,
-          right: 0.27,
-          bottom: 0.36,
-        },
+        facecam: useCorner ? hostBottomRight : area,
         transform: {
           ...centered,
           y: hostHeight / 2,
@@ -70,7 +81,7 @@ export function gamingSquad(doc: ProjectDocument): ProjectDocument {
       {
         ...source,
         discord: true,
-        facecam: discordCrop(),
+        facecam: discordTopRight,
         transform: {
           ...centered,
           y: hostHeight + discordHeight / 2,

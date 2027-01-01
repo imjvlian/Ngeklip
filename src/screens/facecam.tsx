@@ -1,4 +1,9 @@
-import { discordCrop, discordHeight } from "../gaming-squad";
+import {
+  discordCrop,
+  discordHeight,
+  discordTopRight,
+  hostBottomRight,
+} from "../gaming-squad";
 import { type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { type FrameCrop } from "../clip";
@@ -71,6 +76,12 @@ export function FacecamControls({
           ? "Pilih letak baris kamera dalam rekaman, lalu sesuaikan dengan tombol arah."
           : "Geser area sumber jika wajah terpotong. Atur posisi lapisan langsung di kanvas."}
       </Text>
+      <Button
+        label={
+          discord ? "Tujuh kamera kanan atas" : "Facecam utama kanan bawah"
+        }
+        onPress={() => change(discord ? discordTopRight : hostBottomRight)}
+      />
       <View style={[s.row, { gap: 6, flexWrap: "wrap" }]}>
         {discord
           ? ["Baris atas", "Baris tengah", "Baris bawah"].map((label, i) => (

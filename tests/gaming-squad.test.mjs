@@ -8,7 +8,12 @@ import {
   restoreProjectEdit,
 } from "../src/edit-template.ts";
 import { projectPresets } from "../src/project-presets.ts";
-import { gamingSquad, discordCrop } from "../src/gaming-squad.ts";
+import {
+  gamingSquad,
+  discordCrop,
+  hostBottomRight,
+  discordTopRight,
+} from "../src/gaming-squad.ts";
 import { followFacecamTrim, correctFacecam } from "../src/facecam.ts";
 
 const preset = projectPresets.find((p) => p.id === "gaming-squad");
@@ -54,7 +59,7 @@ test("Gaming Squad fills 9:16 with three contiguous bands from one full recordin
 test("Existing camera, trim and caption survive applying Gaming Squad", () => {
   const original = gamingSquad(doc);
   const host = original.pip[0];
-  host.facecam = correctFacecam(host.facecam, 2);
+  host.facecam = correctFacecam(host.facecam, -2);
   const layout = applyEdit(
     { ...doc, pip: [host], caption: "Tes" },
     preset.edit,
@@ -79,4 +84,26 @@ test("Custom Discord framing survives project and template round trips", () => {
   assert.equal(restored.pip[1].discord, true);
   assert.deepEqual(restored.pip[1].facecam, crop);
   assert.equal(restored.end, doc.end);
+});
+
+test("Gaming Squad separates the lower-right host from all seven upper-right tiles", () => {
+  const host = gamingSquad(doc).pip[0];
+  for (const facecam of [
+    { left: 0.82, right: 0.96, top: 0, bottom: 0.185 },
+    { left: 0.85, right: 0.99, top: 0.77, bottom: 0.956 },
+    host.facecam,
+  ]) {
+    const [primary, row] = gamingSquad({
+      ...doc,
+      pip: [{ ...host, facecam }],
+    }).pip;
+    assert.deepEqual(primary.facecam, hostBottomRight);
+    assert.deepEqual(row.facecam, discordTopRight);
+    assert.ok(primary.facecam.top > row.facecam.bottom);
+    assert.equal(primary.facecam.bottom, 1);
+    assert.equal(primary.facecam.right, 1);
+    assert.ok(row.facecam.left < 0.34 && row.facecam.left > 0.32);
+    assert.equal(row.facecam.right, 1);
+    assert.equal(row.facecam.top, 0);
+  }
 });
