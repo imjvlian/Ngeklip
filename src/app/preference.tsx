@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, Redirect } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -10,7 +10,7 @@ import { AiSettings } from "../screens/ai-settings";
 import { Onboarding } from "../screens/onboarding";
 import { PromoSettings } from "../screens/promo-settings";
 import { usePreferences } from "../preferences-store";
-import { bufferFor } from "../preferences";
+import { deviceBuffer } from "../preview-player";
 import { isSettingsPage, settingsItems } from "../settings-menu";
 
 const themes = [
@@ -53,7 +53,10 @@ export default function Preference() {
   const { s, colors, mode, select } = useAppearance();
   const { values, save } = usePreferences();
   const [guide, setGuide] = useState(false);
-  const buffer = bufferFor(values.preview);
+  const buffer = useMemo(
+    () => deviceBuffer("main", values.preview),
+    [values.preview],
+  );
   if (!isSettingsPage(section)) return <Redirect href="/settings" />;
   const [title, icon] = settingsItems[section];
   return (
@@ -129,9 +132,9 @@ export default function Preference() {
                 choose={(preview) => save({ preview })}
               />
               <Text style={s.hint}>
-                Target buffer {buffer.maxBufferBytes / 1048576} MiB atau{" "}
-                {buffer.preferredForwardBufferDuration} detik saat membuka
-                editor. Pilih Hemat untuk membatasi penggunaan memori. Kualitas
+                Target pratinjau utama {buffer.maxBufferBytes / 1048576} MiB
+                atau {buffer.preferredForwardBufferDuration} detik. Target
+                menyesuaikan memori yang tersedia saat editor dibuka. Kualitas
                 ekspor tetap sama.
               </Text>
             </>

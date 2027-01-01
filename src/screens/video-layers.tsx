@@ -35,7 +35,7 @@ import {
 } from "react-native";
 import { clock, demo, localSource } from "../clip";
 import { GalleryError, localFile, pickVideo, playbackSource } from "../gallery";
-import { bufferFor } from "../preferences";
+import { deviceBuffer, silentPreview } from "../preview-player";
 import { inspectTracks } from "../video-info";
 import {
   appendedAt,
@@ -203,12 +203,9 @@ export function AuxiliaryVideo({
   const player = useVideoPlayer(source, (p) => {
     p.preservesPitch = true;
     p.audioMixingMode = "mixWithOthers";
-    p.muted = muted;
+    if (muted) silentPreview(p, "layer");
+    else p.bufferOptions = deviceBuffer("layer");
     p.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
-    p.bufferOptions = {
-      ...bufferFor("Hemat"),
-      maxBufferBytes: 4 * 1024 * 1024,
-    };
     p.timeUpdateEventInterval = muted ? 0 : 0.1;
   });
   const analyzed = animatedCaptions || ("fit" in clip && !!activeCamera(clip));
@@ -232,6 +229,7 @@ export function AuxiliaryVideo({
   }, [player, rate]);
   const finished = useRef(false);
   const initialized = useRef(false);
+  const pausedTarget = useRef<number | null>(null);
   const errorHandler = useRef(onError);
   useEffect(() => {
     errorHandler.current = onError;
@@ -244,15 +242,19 @@ export function AuxiliaryVideo({
       );
       return;
     }
+    if (playing) pausedTarget.current = null;
     if (status !== "readyToPlay") {
       if (!playing) player.pause();
       return;
     }
     if (
       !initialized.current ||
-      !playing ||
-      Math.abs(player.currentTime * 1000 - sourceMs) > 350
+      (playing
+        ? Math.abs(player.currentTime * 1000 - sourceMs) > 350
+        : pausedTarget.current !== sourceMs)
     ) {
+      // A seek may emit loading → ready again for the same paused frame.
+      pausedTarget.current = playing ? null : sourceMs;
       player.currentTime = sourceMs / 1000;
       initialized.current = true;
       finished.current = false;
@@ -420,8 +422,8 @@ export async function readDuration(uri: string) {
   const source = playerSource(uri);
   if (!source) throw new GalleryError("Salinan video tidak ditemukan.");
   const player = createVideoPlayer(source);
-  player.muted = true;
   try {
+    silentPreview(player, "probe");
     return await new Promise<number>((resolve, reject) => {
       const timeout = setTimeout(
         () => reject(new GalleryError("Video terlalu lama dimuat.")),

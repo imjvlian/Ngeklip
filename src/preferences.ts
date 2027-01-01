@@ -37,6 +37,38 @@ export function bufferFor(mode: Preferences["preview"]) {
   };
 }
 
+export function previewBuffer(
+  role: "main" | "layer" | "probe",
+  mode: Preferences["preview"],
+  memory?: import("./speech-profile").SpeechMemory,
+) {
+  const limited =
+    !memory ||
+    memory.low ||
+    memory.totalMiB <= 4608 ||
+    memory.availableMiB < 1024;
+  const normal = bufferFor(mode);
+  const [mb, seconds] =
+    role === "probe"
+      ? [1, 1]
+      : role === "layer"
+        ? limited
+          ? [2, 3]
+          : [4, 6]
+        : limited
+          ? { Hemat: [4, 3], Seimbang: [8, 6], Lancar: [12, 9] }[mode]
+          : [
+              normal.maxBufferBytes / 1048576,
+              normal.preferredForwardBufferDuration,
+            ];
+  return {
+    maxBufferBytes: mb * 1048576,
+    preferredForwardBufferDuration: seconds,
+    prioritizeTimeOverSizeThreshold: false,
+    minBufferForPlayback: 0.5,
+  };
+}
+
 export function formatSpace(bytes: number | null) {
   if (bytes === null || !Number.isFinite(bytes) || bytes < 0)
     return "Tidak tersedia";

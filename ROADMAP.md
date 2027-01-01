@@ -653,7 +653,7 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26B · Muat thumbnail hanya untuk kartu yang terlihat, gabungkan permintaan duplikat, pulihkan JPEG rusak dan bersihkan gambar tanpa sumber. Gunakan kembali dokumen proyek yang belum berubah. Antrean diuji dengan 300 permintaan simulasi.
 - [x] 26B · Pratinjau rentang manual dan rekomendasi YouTube memakai pemutar sematan. Pengambilan MP4 dimulai saat impor.
 - [x] 26B · OPPO CPH2387, APK arm64 tanpa Metro. Thumbnail proyek sintetis tujuh detik identik setelah aplikasi dibuka ulang. Uji manual Big Buck Bunny 00:00–00:15 berhasil diputar, diulang dan kembali ke pilihan rentang. Jalur AI dan impor tidak diuji ulang di HP.
-- [ ] 26C · Optimalkan dekoder dan pratinjau video.
+- [x] 26C · Sesuaikan buffer pratinjau dengan RAM, nonaktifkan trek audio Android untuk lapisan senyap dan hindari seek berulang pada frame jeda yang sama. Uji putar, jeda dan seek Senja Gaming Facecam di OPPO CPH2387.
 - [ ] 26D · Ukur kelancaran timeline dan gestur multilapis.
 - [ ] 26E · Pratinjau adaptif 360p, 540p dan 720p tanpa mengubah resolusi ekspor.
 - [ ] 26F · Ukur durasi render, suhu dan penggunaan CPU.
@@ -671,6 +671,18 @@ Dua sampel per versi dengan proyek yang sama di OPPO. Nilai dalam MiB dari Andro
 | Memori grafis 2 detik setelah editor muncul kembali | 46,9 dan 46,9 | 59,4 dan 59,1 |
 
 Memori grafis naik sementara saat pratinjau dibuat ulang. Pada pengulangan kedua, nilainya kembali ke 46,2 MiB setelah menunggu. Sesi, kondisi awal dan penggunaan swap berbeda. Uji ini belum mengukur penggunaan memori selama pengeditan panjang.
+
+### Pengukuran awal 26C
+
+OPPO CPH2387, APK arm64 tanpa Metro. Satu pengukuran per versi dari aplikasi tertutup dengan proyek Senja Gaming Facecam empat detik yang sama. PSS aplikasi dalam MiB dari Android dumpsys meminfo.
+
+| Posisi pengukuran | 26B | 26C |
+| --- | --- | --- |
+| Enam detik setelah membuka proyek | 224,1 | 198,1 |
+| Setelah putar dan jeda | 210,8 | 201,4 |
+| Setelah seek ke 2,614 detik | 213,2 | 196,0 |
+
+Swap PSS setelah seek naik dari 0,3 menjadi 12,7 MiB. Kondisi memori berbeda dan video sangat pendek. Hasil ini belum mengukur performa proyek panjang atau membuktikan penghematan yang konsisten.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

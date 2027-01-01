@@ -1,3 +1,4 @@
+import { silentPreview } from "./preview-player";
 import { createVideoPlayer } from "expo-video";
 import { coverTimes, createCoverQueue, orphanCover } from "./cover-queue";
 import { File } from "expo-file-system";
@@ -78,6 +79,7 @@ export function restoreCover(
         contentType: "progressive",
       });
       try {
+        silentPreview(player, "probe");
         await saveCover(player, uri, durationMs);
       } finally {
         player.release();

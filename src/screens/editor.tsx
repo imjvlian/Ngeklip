@@ -63,7 +63,8 @@ import { inspectTracks } from "../video-info";
 import { CaptionControls } from "./caption-controls";
 import { TemplateForm } from "./template-form";
 import { applyEdit, type EditTemplate } from "../edit-template";
-import { bufferFor, formatSpace } from "../preferences";
+import { deviceBuffer } from "../preview-player";
+import { formatSpace } from "../preferences";
 import { usePreferences } from "../preferences-store";
 import { ClipCanvas } from "./clip-canvas";
 import {
@@ -289,7 +290,7 @@ export default function Editor({
       ? require("../../assets/senja.mp4")
       : { uri: playbackUri, contentType: "progressive" },
     (p) => {
-      p.bufferOptions = bufferFor(preview);
+      p.bufferOptions = deviceBuffer("main", preview);
       p.preservesPitch = true;
       p.audioMixingMode = "mixWithOthers";
     },

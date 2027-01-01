@@ -6,7 +6,12 @@ import {
 } from "../src/settings-menu.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readPreferences, bufferFor, formatSpace } from "../src/preferences.ts";
+import {
+  readPreferences,
+  bufferFor,
+  previewBuffer,
+  formatSpace,
+} from "../src/preferences.ts";
 
 test("local settings survive reload, malformed values revert to defaults", () => {
   const defaults = readPreferences(null);
@@ -59,4 +64,34 @@ test("promos require explicit opt-in and preserve existing preferences", () => {
   assert.equal(promoStatus(enabled.promo, false), "Diblokir Android");
   assert.equal(promoStatus(enabled.promo, true), "Promo aktif");
   assert.deepEqual({ ...enabled, promo: false }, old);
+});
+
+test("4 GB phones and memory pressure reduce preview buffers without changing the mode", () => {
+  const MiB = 1048576;
+  const high = { totalMiB: 8192, availableMiB: 3200, low: false };
+  for (const memory of [
+    undefined,
+    { ...high, totalMiB: 4096 },
+    { ...high, availableMiB: 900 },
+    { ...high, low: true },
+  ]) {
+    const budgets = ["Hemat", "Seimbang", "Lancar"].map(
+      (mode) => previewBuffer("main", mode, memory).maxBufferBytes / MiB,
+    );
+    assert.deepEqual(budgets, [4, 8, 12]);
+    assert.equal(
+      previewBuffer("layer", "Lancar", memory).maxBufferBytes,
+      2 * MiB,
+    );
+  }
+  for (const mode of ["Hemat", "Seimbang", "Lancar"]) {
+    const profile = previewBuffer("main", mode, high);
+    assert.equal(profile.maxBufferBytes, bufferFor(mode).maxBufferBytes);
+    assert.equal(
+      profile.preferredForwardBufferDuration,
+      bufferFor(mode).preferredForwardBufferDuration,
+    );
+  }
+  assert.equal(previewBuffer("layer", "Hemat", high).maxBufferBytes, 4 * MiB);
+  assert.equal(previewBuffer("probe", "Lancar", high).maxBufferBytes, MiB);
 });
