@@ -1,11 +1,15 @@
-// Generate a 60 fps AV marker fixture, or verify four-second Senja Bergerak
-// exports made with the 30 fps cap. No project or gallery access is required.
+// generate creates a seven-second source for the senja and pulse export checks.
+// generate-long creates a 30-minute source with a moving bar and AV markers.
+// check-long samples four seconds near the beginning, middle and end.
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 const [mode, path] = process.argv.slice(2);
-if (!path || !["generate", "senja", "pulse"].includes(mode)) {
+if (
+  !path ||
+  !["generate", "senja", "pulse", "generate-long", "check-long"].includes(mode)
+) {
   throw Error(
-    "Usage: node scripts/export-timing.mjs generate|senja|pulse video.mp4",
+    "Usage: node scripts/export-timing.mjs generate|senja|pulse|generate-long|check-long video.mp4",
   );
 }
 function ffmpeg(...args) {
@@ -18,27 +22,35 @@ function ffmpeg(...args) {
   if (p.status !== 0) throw Error(p.stderr.toString().slice(-800));
   return p;
 }
-if (mode === "generate") {
+if (mode === "generate" || mode === "generate-long") {
+  const long = mode === "generate-long";
+  const seconds = long ? 1800 : 7;
   ffmpeg(
     "-n",
     "-f",
     "lavfi",
     "-i",
-    "color=c=0x183450:s=360x640:r=60:d=7",
+    long
+      ? "color=c=0x183450:s=1280x720:r=24:d=1800[bg];color=c=0xEC3FA2:s=96x720:r=24:d=1800[bar];[bg][bar]overlay=x='mod(t*296,1184)':y=0"
+      : "color=c=0x183450:s=360x640:r=60:d=7",
     "-f",
     "lavfi",
     "-i",
-    "aevalsrc=if(lt(mod(t+0.5\\,1)\\,0.035)\\,0.35*sin(2*PI*880*t)\\,0):s=48000:d=7",
+    "aevalsrc=if(lt(mod(t+0.5\\,1)\\,0.035)\\,0.35*sin(2*PI*880*t)\\,0):s=48000:d=" +
+      seconds,
     "-vf",
-    "drawbox=x=0:y=0:w=360:h=640:color=white:t=fill:enable='lt(mod(t+0.5,1),0.1)',drawbox=x=35:y=270:w=290:h=100:color=0xEC3FA2:t=fill",
+    long
+      ? "drawbox=color=white:t=fill:enable='lt(mod(t+0.5,1),0.1)'"
+      : "drawbox=x=0:y=0:w=360:h=640:color=white:t=fill:enable='lt(mod(t+0.5,1),0.1)',drawbox=x=35:y=270:w=290:h=100:color=0xEC3FA2:t=fill",
     "-pix_fmt",
     "yuv420p",
     "-c:v",
     "libx264",
+    ...(long ? ["-preset", "veryfast"] : []),
     "-bf",
     "3",
     "-g",
-    "120",
+    long ? "48" : "120",
     "-crf",
     "22",
     "-c:a",
@@ -48,10 +60,17 @@ if (mode === "generate") {
     path,
   );
 } else {
+  for (const start of mode === "check-long" ? [0, 900, 1796] : [0]) {
+    checkWindow(start);
+  }
+}
+function checkWindow(start) {
+  const long = mode === "check-long";
+  const input = long
+    ? ["-ss", String(start), "-t", "4", "-i", path]
+    : ["-copyts", "-i", path];
   const log = ffmpeg(
-    "-copyts",
-    "-i",
-    path,
+    ...input,
     "-vf",
     "scale=36:64,format=gray,showinfo",
     "-an",
@@ -62,10 +81,18 @@ if (mode === "generate") {
   const frames = [...log.matchAll(/pts_time:([\d.-]+).*?mean:\[(\d+)/g)].map(
     (m) => ({ ms: Number(m[1]) * 1000, bright: Number(m[2]) > 150 }),
   );
-  const rate = mode === "senja" ? 24 : 30;
+  const rate = mode === "pulse" ? 30 : 24;
   const last = frames.at(-1)?.ms;
-  console.log({ frames: frames.length, lastMs: last, tailMs: 4000 - last });
-  assert.match(log, /Duration: 00:00:04\.0[0-4]/);
+  console.log({
+    start,
+    frames: frames.length,
+    lastMs: last,
+    tailMs: 4000 - last,
+  });
+  assert.match(
+    log,
+    long ? /Duration: 00:30:00\.0[0-4]/ : /Duration: 00:00:04\.0[0-4]/,
+  );
   assert.equal(frames.length, rate * 4);
   for (const [i, f] of frames.entries()) {
     assert.ok(
@@ -73,11 +100,9 @@ if (mode === "generate") {
       "Unexpected timestamp at frame " + i,
     );
   }
-  if (mode === "pulse") {
+  if (mode === "pulse" || long) {
     const audio = ffmpeg(
-      "-copyts",
-      "-i",
-      path,
+      ...input,
       "-vn",
       "-af",
       "aresample=48000:async=0:first_pts=0",
@@ -97,15 +122,30 @@ if (mode === "generate") {
       )
         clicks.push(ms);
     }
-    assert.equal(flashes.length, 4);
-    assert.equal(clicks.length, 4);
+    assert.equal(
+      flashes.length,
+      4,
+      `Expected four flashes at ${start}s, got ${flashes.length}`,
+    );
+    assert.equal(
+      clicks.length,
+      4,
+      `Expected four clicks at ${start}s, got ${clicks.length}`,
+    );
     const offsets = clicks.map((ms, i) => ms - flashes[i].ms);
     console.log({
       audioMinusVideoMs: offsets.map((x) => Number(x.toFixed(2))),
     });
     for (const [i, offset] of offsets.entries()) {
-      assert.ok(Math.abs(flashes[i].ms - (500 + i * 1000)) < 1);
-      assert.ok(Math.abs(offset) <= 1000 / rate, "AV offset exceeds one frame");
+      const marker = start + i + 0.5;
+      assert.ok(
+        Math.abs(flashes[i].ms - (500 + i * 1000)) < 1,
+        `Unexpected flash timing at ${marker}s`,
+      );
+      assert.ok(
+        Math.abs(offset) <= 1000 / rate,
+        `AV offset exceeds one frame at ${marker}s (${offset.toFixed(2)} ms)`,
+      );
     }
   }
 }

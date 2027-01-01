@@ -663,6 +663,7 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26F · Ukur waktu ekspor, suhu AP dan baterai, serta penggunaan CPU proses pada Samsung SM-F721B.
 - [x] 26G · Uji video panjang dan proyek kompleks.
 - [x] 26H · Ulangi pengukuran dan pemeriksaan stabilitas di Samsung SM-F721B.
+- [x] Siapkan video sintetis 30 menit dengan penanda sinkronisasi gambar dan suara untuk pengujian ulang 4 GB.
 - [ ] Ulangi 26G dan 26H di OPPO 4 GB dengan proyek panjang berlapis, termasuk pemeriksaan sinkronisasi suara.
 
 ### Pengukuran awal 26A
@@ -755,6 +756,15 @@ PSS aplikasi dalam MiB dari dumpsys meminfo. Sampel diambil sekitar 3 detik sete
 Sebelum pengulangan, PSS daftar proyek 294,7 MiB. Dari penutupan pertama hingga kelima PSS naik 6,3 MiB (selisih dihitung sebelum pembulatan), lalu turun ke 275,0 MiB setelah tambahan 11 detik. Memori grafis saat di latar belakang berkisar 13,5–14,8 MiB. Lima putaran pendek belum cukup untuk menyingkirkan kemungkinan kebocoran memori selama sesi panjang atau menguji pemulihan setelah Android menghentikan proses.
 
 **Evaluasi tahap 26.** OPPO 4 GB sudah diuji untuk pelepasan pratinjau, thumbnail, pemutaran dan gestur. Pengukuran gestur 26D–26E di OPPO memburuk dibanding 26C. Uji lanjutan 26E.1, ekspor 26F, proyek panjang 26G dan stabilitas 26H dilakukan di Samsung. Perlu pengukuran ulang pada OPPO yang sama sebelum menyimpulkan performa akhir di RAM 4 GB.
+
+### Persiapan uji ulang 4 GB
+
+Dengan FFmpeg di PATH atau variabel FFMPEG menunjuk ke berkas program, jalankan dua perintah berikut dari direktori proyek. Gunakan nama berkas baru saat membuat sumber. Untuk memeriksa ulang berkas yang sudah ada, cukup jalankan perintah kedua.
+
+    node scripts/export-timing.mjs generate-long .expo/26h-sync.mp4
+    node scripts/export-timing.mjs check-long .expo/26h-sync.mp4
+
+Sumber sintetis H.264 720p 24 fps dan AAC 48 kHz memuat garis bergerak, kilatan dan klik tiap detik. Pemeriksa membaca empat detik mulai 00:00, 15:00 dan 29:56, memeriksa waktu setiap frame dan menolak selisih suara lebih dari satu frame. Pada komputer, seluruh 288 frame dan 12 pasangan penanda lulus dengan selisih +0,04 ms. Salinan dengan audio sengaja ditunda 125 ms ditolak pada penanda pertama (+124,38 ms). Hasil ini hanya memvalidasi berkas sumber. Sinkronisasi pratinjau di OPPO masih perlu diukur.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 
