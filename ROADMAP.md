@@ -683,6 +683,23 @@ Satu kalimat percakapan sintetis 15 kata dikemas sebagai video 480 × 480 dengan
 
 Waktu Samsung diambil dari pengulangan karena pembacaan status pertama terputus. Pratinjau memisahkan “l” dan “upa” pada 3,25 detik. Batas 48 karakter di local-speech.ts dan penyatuan segmen dengan spasi di transcript.ts perlu diperiksa. Percobaan komputer pada audio AAC yang sama tidak mereproduksi pemisahan persis ini. Perangkat, profil dan format audio berbeda dari uji WAV di komputer. Hasil satu kalimat belum mewakili percakapan asli. Sumber video dan proyek uji di kedua HP sudah dihapus.
 
+### Uji kapasitas Whisper Large V3 Q5_0 di HP
+
+- [x] Uji Large V3 lokal di OPPO dan Samsung dengan APK 26G dan video sintetis 13,439 detik yang identik dengan tes Tiny dan Small. Kedua percobaan berakhir tanpa transkrip yang bisa diperiksa.
+- [ ] Periksa kesiapan memori sebelum memuat model dan tawarkan model lebih ringan saat RAM terbatas.
+- [ ] Uji pembatalan pekerjaan native serta pemulihan editor ketika Android membuat ulang Activity. Ulangi pengukuran di Samsung setelah perbaikan.
+
+| Perangkat | MemAvailable awal | PSS aplikasi tertinggi teramati | Hasil |
+| --- | ---: | ---: | --- |
+| OPPO CPH2387 4 GB | 1.048 MiB | 1.030 MiB | Android menghentikan proses karena LOW_MEMORY |
+| Samsung SM-F721B 8 GB | 2.078 MiB | 1.997 MiB | Activity dibuat ulang, hasil tidak muncul dan proses dihentikan manual |
+
+OPPO memeriksa model yang sudah ada. Saat pengamatan pada detik ke-48, proses telah berhenti. Sampel PSS terakhir sebelum penghentian diambil sekitar detik ke-29 sehingga penggunaan puncak sebenarnya tidak diketahui.
+
+Samsung mengunduh model hingga sekitar detik ke-104 termasuk pemeriksaan awal. Transkripsi teramati pada detik ke-110. Antara detik ke-141 dan 151 Android membuat ulang MainActivity dalam proses yang sama dan aplikasi kembali ke Beranda. Penyebab pembuatan ulang belum dipastikan. CPU tetap aktif dan sisa swap sistem turun hingga 36 KiB. PSS mencakup swap, sehingga angka ini tidak seluruhnya berada di RAM fisik. Setelah penghentian manual dan pembukaan ulang, PSS aplikasi turun ke 172 MiB. Suhu baterai dari 36,3 °C menjadi 40,1 °C. Status termal yang terbaca tetap 0.
+
+Sumber uji telah dihapus dari kedua perangkat dan tidak ada proyek uji yang terlihat di daftar. Model tetap tersedia. Untuk sementara gunakan Tiny di OPPO dan Small di Samsung. Satu percobaan per perangkat belum cukup untuk menentukan batas minimum RAM bagi Large V3.
+
 ## Tahap 26 · Optimasi aplikasi untuk RAM 4 GB
 
 - [x] 26A · Jeda pemutaran dan hentikan pembaruan waktu saat editor tidak terlihat. Lepas lapisan pratinjau dan pemutar tambahan. Pertahankan posisi pemutar utama serta riwayat edit. Hentikan juga pratinjau template dan audio pustaka saat layar ditinggalkan.
