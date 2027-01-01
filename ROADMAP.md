@@ -640,6 +640,8 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 
 ## Optimasi Whisper lokal · prioritas HP 4 GB
 
+**Ditunda sejak 2 Januari 2027.** Saat dilanjutkan, mulai dari pengukuran memori decoder dengan `bestOf: 1` dan uji percakapan panjang berbahasa Indonesia di batas 28 detik. Gunakan hasil APK WhisperWords sebagai pembanding. Flash Attention tetap eksperimental.
+
 - [x] Pilih model awal sesuai RAM fisik dan memori tersedia. Tiny untuk 4 GB, Small untuk 6 GB dan Large V3 bila memori cukup. Semua pilihan manual tetap tersedia. Tidak ada pengiriman otomatis ke layanan lain.
 - [x] Batasi pemrosesan pada HP 4 GB ke dua utas, satu bagian dan satu kandidat saat percobaan ulang. Potong maksimal 28 detik per bagian lokal. Uji lima menit menghasilkan 11 bagian, sebelumnya 15. Waktu dan rentang klip tetap mengikuti proyek.
 - [x] Lepas pratinjau saat transkripsi lokal, hentikan ekstraksi saat dibatalkan dan tunggu model lama dilepas sebelum memulai tugas berikutnya. Gunakan kembali hasil verifikasi dalam proses yang sama selama identitas, ukuran dan waktu perubahan berkas privat tetap sama.
