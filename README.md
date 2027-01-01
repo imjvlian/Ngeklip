@@ -2,6 +2,8 @@
 
 [Buka roadmap dan checklist pengembangan](ROADMAP.md)
 
+[Alur penyempurnaan Ngeklip dari riset kompetitor sampai beta](docs/ALUR-PENYEMPURNAAN.md)
+
 Prototipe studio klip Android dengan Expo SDK 58, React Native, TypeScript dan Kotlin. [Spesifikasi v1.3](docs/Ngeklip_Technical_Specification_v1.3.md) memuat seluruh cakupan, urutan tahap, serta kriteria penerimaan. Tabel berikut merangkum progres.
 
 ## Navigasi utama
