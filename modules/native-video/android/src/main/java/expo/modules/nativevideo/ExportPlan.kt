@@ -201,11 +201,15 @@ internal class ExportPlan(json: JSONObject) {
     sequence.addItem(
       EditedMediaItem.Builder(media(pip.uri, pip.span.source))
         .setRemoveAudio(true)
-        .setEffects(Effects(emptyList(), framing(if (pip.facecam == null) "cover" else "contain", pip.motion).apply {
-          // Crop in source coordinates before the 9:16 presentation loses the corners.
-          if (pip.discord) add(0, Presentation.createForAspectRatio(16f / 9f, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
-          pip.facecam?.let { add(0, Crop(2f*it.left-1f, 2f*it.right-1f, 1f-2f*it.bottom, 1f-2f*it.top)) }
-          pip.color?.let { add(0, it) }
+        .setEffects(Effects(emptyList(), buildList<Effect> {
+          pip.color?.let { add(it) }
+          // Match FacecamWindow: fit the recording to 16:9 before selecting
+          // the wide Discord strip. Fitting the strip itself cuts off both ends.
+          if (pip.discord) {
+            add(Presentation.createForAspectRatio(16f / 9f, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
+          }
+          pip.facecam?.let { add(Crop(2f*it.left-1f, 2f*it.right-1f, 1f-2f*it.bottom, 1f-2f*it.top)) }
+          addAll(framing(if (pip.facecam == null) "cover" else "contain", pip.motion))
         }))
         .build()
     )
