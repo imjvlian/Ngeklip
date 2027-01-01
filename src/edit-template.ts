@@ -1,4 +1,6 @@
 import {
+  gamingHostTransform,
+  gameplayTransform,
   canUseSquad,
   gamingSquad,
   canUseCall,
@@ -37,9 +39,7 @@ import { effectsSchema } from "./effects.ts";
 import { layerMotionSchema } from "./layer-motion.ts";
 import { joinSchema, junctions } from "./joins.ts";
 import { captionOnly, textLayers, type CaptionStyle } from "./presets.ts";
-import { facecamHeight } from "./facecam.ts";
-import { band } from "./smart-layout.ts";
-import { inset, outputDuration } from "./video-layers.ts";
+import { outputDuration } from "./video-layers.ts";
 import { captionRange } from "./tracks.ts";
 
 // A template can only refer to slots. No media identifiers, analysis, captions
@@ -288,13 +288,14 @@ function gamingFacecam(
           duration,
           offset: 0,
           facecam: area,
-          transform: { ...inset, frameCrop: band(facecamHeight) },
+          transform: gamingHostTransform(),
         },
       ]
     : [];
   const { layers } = retimeStyles(doc, edit);
   return projectSchema.parse({
     ...doc,
+    ...(area ? { fit: "cover", transform: gameplayTransform(false) } : {}),
     pip,
     layers,
     caption: layers[0]?.caption ?? "",

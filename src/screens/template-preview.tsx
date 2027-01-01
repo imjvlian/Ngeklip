@@ -1,3 +1,4 @@
+import { gameplayTransform } from "../gaming-squad";
 import { FacecamExample } from "./template-card";
 import { PreviewSurface } from "./preview-surface";
 import { useState, useMemo, useEffect } from "react";
@@ -119,7 +120,9 @@ function Playback({
             <PrimaryTransform
               camera={activeCamera(clip)}
               sourceMs={sourceMs}
-              transform={clip.transform}
+              transform={
+                showFacecamExample ? gameplayTransform(false) : clip.transform
+              }
               transition={clip.transition}
               time={time - offset}
               duration={duration}

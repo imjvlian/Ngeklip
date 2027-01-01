@@ -6,8 +6,21 @@ import { centered } from "./video-layers.ts";
 // Fractions of the portrait canvas. Both camera windows sample the
 // landscape recording, so the participants never need separate files.
 export const discordHeight = 0.06;
-const hostHeight = 0.46;
-const gameplayHeight = 1 - hostHeight - discordHeight;
+export const hostHeight = 0.46;
+
+export function gamingHostTransform() {
+  return {
+    ...centered,
+    y: hostHeight / 2,
+    scale: hostHeight / facecamHeight,
+    frameCrop: band(facecamHeight),
+  };
+}
+
+export function gameplayTransform(withDiscord: boolean) {
+  const height = 1 - hostHeight - (withDiscord ? discordHeight : 0);
+  return { ...centered, y: 1 - height / 2, frameCrop: band(height) };
+}
 export function discordCrop(position = 1, width = 1) {
   const height = width * discordHeight * (16 / 9) ** 2;
   const top = position * (1 - height);
@@ -64,22 +77,13 @@ export function gamingSquad(
   return projectSchema.parse({
     ...doc,
     fit: "cover",
-    transform: {
-      ...centered,
-      y: 1 - gameplayHeight / 2,
-      frameCrop: band(gameplayHeight),
-    },
+    transform: gameplayTransform(true),
     pip: [
       {
         ...source,
         ...host,
         facecam: detected ?? (useCorner ? hostBottomRight : area),
-        transform: {
-          ...centered,
-          y: hostHeight / 2,
-          scale: hostHeight / facecamHeight,
-          frameCrop: band(facecamHeight),
-        },
+        transform: gamingHostTransform(),
       },
       {
         ...source,

@@ -1,3 +1,4 @@
+import { gamingSquad } from "../src/gaming-squad.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initialStyle } from "../src/clip.ts";
@@ -66,4 +67,33 @@ test("Missing detection produces no duplicate, even from a project containing an
   assert.equal(fixed.pip[0].end, 43000);
   assert.deepEqual(applyEdit(existing, edit, area).pip, []);
   assert.ok(existing.pip[0].facecam.left < 0.2);
+});
+
+test("Gaming Facecam matches the Squad host and fills the remaining canvas with gameplay", () => {
+  const area = scan([[0.12, 0.15, 0.08, 0.13]]);
+  const original = {
+    ...initialStyle,
+    ...gameplay,
+    start: 0,
+    end: gameplay.duration,
+    fit: "contain",
+  };
+  const squad = gamingSquad(original, area);
+  for (const doc of [
+    applyEdit(original, edit, area),
+    restoreProjectEdit(edit, media, area),
+  ]) {
+    assert.equal(doc.fit, "cover");
+    assert.equal(doc.pip.length, 1);
+    assert.deepEqual(doc.pip[0].transform, squad.pip[0].transform);
+    const ranges = [doc.pip[0], doc].map(({ transform: t }) =>
+      [t.frameCrop.top, t.frameCrop.bottom].map((edge) =>
+        Math.round(100 * (t.y + (edge - 0.5) * t.scale)),
+      ),
+    );
+    assert.deepEqual(ranges, [
+      [0, 46],
+      [46, 100],
+    ]);
+  }
 });

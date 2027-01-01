@@ -1,3 +1,4 @@
+import { hostHeight } from "../gaming-squad";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
@@ -16,19 +17,16 @@ export function FacecamExample() {
       pointerEvents="none"
       style={{
         position: "absolute",
-        right: "7%",
-        top: "17%",
-        width: "38%",
-        height: "16%",
-        borderWidth: 1.5,
-        borderRadius: 8,
-        borderColor: "#F1AFF9",
+        left: 0,
+        right: 0,
+        top: 0,
+        height: `${hostHeight * 100}%`,
         backgroundColor: "#371846",
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Ionicons name="person" size={24} color="#FFE6FF" />
+      <Ionicons name="person-circle" size={42} color="#FFE6FF" />
     </View>
   );
 }
@@ -45,7 +43,19 @@ export function TemplateBackdrop({ item }: Poster) {
     >
       {id === "gaming-cam" ? (
         <>
-          <Ionicons name="game-controller" size={65} color="#DAB7FF88" />
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: `${hostHeight * 100}%`,
+              bottom: 0,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons name="game-controller" size={45} color="#DAB7FF88" />
+          </View>
           <FacecamExample />
         </>
       ) : id === "speaker-call" ||

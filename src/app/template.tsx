@@ -312,9 +312,9 @@ function Detail({
               <Text style={s.section}>{item.title}</Text>
               {item.id === "gaming-cam" && (
                 <Text style={s.hint}>
-                  Pilih satu rekaman gameplay horizontal yang sudah memuat wajah
-                  pemain. Ngeklip mendeteksi dan memotong area wajah di
-                  perangkat.
+                  Pilih satu rekaman gameplay horizontal dengan kamera pemain.
+                  Ngeklip mendeteksi wajah di perangkat dan menampilkannya
+                  selebar layar di atas gameplay.
                 </Text>
               )}
               {item.id === "speaker-call" && (
