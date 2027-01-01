@@ -704,9 +704,22 @@ Sumber uji telah dihapus dari kedua perangkat dan tidak ada proyek uji yang terl
 
 - [x] Tiny untuk kelas 4 GB, RAM tidak terdeteksi, RAM tersedia di bawah 1.024 MiB atau perangkat yang melaporkan memori rendah. Small untuk kelas 6–8 GB. Large V3 tetap opsional dan eksperimental. Rekomendasi otomatis Large memakai perkiraan kelas 12 GB atau lebih (minimal 10.240 MiB terbaca Android) dengan minimal 4.096 MiB tersedia. Ambang ini perlu divalidasi di HP 12 GB. [MemoryInfo Android](https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo) melaporkan RAM yang dapat diakses sistem.
 - [x] Uji komputer dengan Whisper.cpp b5907, Large V3 Q5_0, dua utas CPU, bahasa id, best-of 1, batas 48 karakter dan WAV percakapan 15 kata dari skrip evaluasi. Urutan tanpa, dengan, dengan, tanpa Flash Attention. Puncak memori fisik proses Windows (PeakWorkingSet64) masing-masing 1.663, 1.513, 1.513 dan 1.663 MiB. Durasi 41,87, 38,86, 39,72 dan 45,74 detik. Keempat hasil cocok dengan teks acuan. Angka Windows tidak dapat dibandingkan langsung dengan PSS Android.
-- [ ] Uji Flash Attention di Android pada perangkat dengan RAM cukup sebelum menerapkannya. [whisper.rn](https://github.com/mybigday/whisper.rn/blob/main/src/index.ts) menonaktifkannya secara bawaan dan menyarankan GPU. Aplikasi memakai CPU. Penghematan 150 MiB pada satu klip di komputer belum membuktikan Large aman di OPPO.
+- [x] Bandingkan Flash Attention di Android pada Tiny dan Small. [whisper.rn](https://github.com/mybigday/whisper.rn/blob/main/src/index.ts) menonaktifkannya secara bawaan dan menyarankan GPU. Aplikasi memakai CPU. Penghematan 150 MiB pada satu klip di komputer belum membuktikan Large aman di OPPO.
 - [ ] Ukur pengaruh bestOf 1 saat pengenalan diulang pada segmen sulit. Bandingkan kesalahan kata dan puncak RAM. Model saat ini sudah memakai [kuantisasi Q5](https://github.com/ggml-org/whisper.cpp#quantization).
-- [ ] Uji peringatan dan pilihan model di layar HP tanpa menjalankan ulang Large di perangkat yang kekurangan RAM.
+- [x] Peringatan RAM kini muncul di dalam panel proses agar tidak tertutup. Di APK WhisperRAM tanpa kontrol eksperimen, pilihan Tiny di OPPO dan Small di Samsung berhasil kembali ke model ringan tanpa memuat Large atau mengganti transkrip.
+
+### Perbandingan Flash Attention di Android
+
+Build uji memakai EXPO_PUBLIC_WHISPER_AB=1 saat bundling. Build standar menyembunyikan kontrol uji dan mematikan Flash Attention. Klip sintetis 13,439 detik dengan 15 kata sama dengan tes sebelumnya. Urutan tiap HP adalah standar, Flash, Flash, standar. Waktu dari pemuatan model sampai hasil tersedia mencakup ekstraksi dan pelepasan model. Verifikasi berkas dan unduhan tidak dihitung. PSS adalah rata-rata dari sampel tertinggi proses Ngeklip per putaran, termasuk swap.
+
+| Perangkat dan model | Mode | Waktu per putaran (ms) | PSS (MiB) | Kesalahan kata |
+| --- | --- | ---: | ---: | ---: |
+| OPPO CPH2387 Tiny | Standar | 12.925 dan 12.454 | 331,7 | 12/15 |
+| OPPO CPH2387 Tiny | Flash | 10.844 dan 10.848 | 264,1 | 11/15 |
+| Samsung SM-F721B Small | Standar | 13.856 dan 23.483 | 743,2 | 7/15 |
+| Samsung SM-F721B Small | Flash | 15.399 dan 19.826 | 615,1 | 7/15 |
+
+PSS turun 20,4% di OPPO dan 17,2% di Samsung. Flash mempercepat kedua putaran di OPPO. Waktu Samsung bervariasi dan teksnya sama pada kedua mode. Di OPPO, Flash mengubah teks dan memisahkan “komentar” di antara segmen. Satu kalimat sintetis belum cukup untuk mengaktifkannya secara bawaan atau menyimpulkan dampak pada Large V3. Lanjutkan dengan rekaman berizin yang lebih panjang dan ukur ketepatan kata per model.
 
 ## Tahap 26 · Optimasi aplikasi untuk RAM 4 GB
 

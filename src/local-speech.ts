@@ -33,6 +33,7 @@ async function runLocalSpeech(
   active: () => boolean,
   update: (value: string, stop?: () => Promise<void>) => void,
   checkMemory: (profile: SpeechProfile, warning: boolean) => Promise<boolean>,
+  trial?: { flash: boolean; onLoad: () => void },
 ) {
   if (!api?.localWav || !api.prepareSpeechModel) throw Error("update");
   const initial = deviceSpeechProfile();
@@ -72,12 +73,17 @@ async function runLocalSpeech(
     warned ? initial.recommended : undefined,
   );
   if (!(await checkMemory(profile, warnAgain)) || !active()) return;
+  trial?.onLoad();
   update("Memuat " + name + "…");
   // Use the package declarations, not its React Native source, for type checking.
   const {
     initWhisper,
   }: typeof import("../node_modules/whisper.rn/lib/typescript/index") = require("whisper.rn/index");
-  const context = await initWhisper({ filePath: path, useGpu: false });
+  const context = await initWhisper({
+    filePath: path,
+    useGpu: false,
+    useFlashAttn: trial?.flash ?? false,
+  });
   const cues: Cue[] = [];
   let size = 0;
   try {

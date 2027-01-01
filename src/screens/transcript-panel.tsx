@@ -43,6 +43,8 @@ import {
 } from "../transcript";
 import { Button, useAppearance } from "./ui";
 
+const testAttention = process.env.EXPO_PUBLIC_WHISPER_AB === "1";
+
 function preference() {
   try {
     return readModels(Storage.getItemSync(modelPreferenceKey)).transcription;
@@ -81,12 +83,17 @@ export function TranscriptPanel({
     auto = mode === "Auto Free",
     groq = mode === "Groq";
   const [turbo, setTurbo] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [measurement, setMeasurement] = useState("");
   const [profile, setProfile] = useState(deviceSpeechProfile);
   const [localModel, setLocalModel] = useState<LocalModel>(profile.recommended);
   const [candidate, setCandidate] = useState<ProjectDocument["transcript"]>();
   const [language, setLanguage] = useState("id");
   const halt = useRef<(() => Promise<void>) | undefined>(undefined);
   const [routes, setRoutes] = useState<SpeechRoute[]>([]);
+  const [memoryWarning, setMemoryWarning] = useState<{
+    decide: (proceed: boolean) => void;
+  }>();
   const [activeModel, setActiveModel] = useState("");
   const session = useRef<SpeechSession | null>(null);
   const choice: ModelChoice | undefined = groq
@@ -154,6 +161,7 @@ export function TranscriptPanel({
   function stop() {
     const id = current.current;
     current.current = "";
+    setMemoryWarning(undefined);
     if (halt.current) void halt.current().catch(() => {});
     halt.current = undefined;
     if (id && !id.startsWith("local-"))
@@ -210,6 +218,8 @@ export function TranscriptPanel({
     setActiveModel("Memeriksa model lokal…");
     setStage("sending");
     try {
+      let started = 0;
+      if (testAttention) setMeasurement("");
       const transcript = await localSpeech(
         localModel,
         plan,
@@ -225,33 +235,35 @@ export function TranscriptPanel({
           if (!active()) return false;
           setProfile(latest);
           if (!warning) return true;
-          const lighter = latest.recommended;
           return new Promise<boolean>((resolve) => {
             halt.current = async () => resolve(false);
-            Alert.alert(
-              "Model ini membutuhkan banyak RAM",
-              `Saat memakai ${localModel.name}, editor bisa melambat atau tertutup sebelum transkrip selesai. Pilih ${lighter.name} untuk mengurangi penggunaan RAM.`,
-              [
-                {
-                  text: "Batal",
-                  style: "cancel",
-                  onPress: () => resolve(false),
-                },
-                { text: "Tetap lanjut", onPress: () => resolve(true) },
-                {
-                  text: `Pilih ${lighter.name}`,
-                  onPress: () => {
-                    if (active()) setLocalModel(lighter);
-                    resolve(false);
-                  },
-                },
-              ],
-              { cancelable: true, onDismiss: () => resolve(false) },
-            );
+            setMemoryWarning({
+              decide(proceed) {
+                if (!active()) return;
+                if (!proceed) setLocalModel(latest.recommended);
+                setMemoryWarning(undefined);
+                resolve(proceed);
+              },
+            });
           });
         },
+        testAttention
+          ? {
+              flash,
+              onLoad: () => {
+                started = performance.now();
+              },
+            }
+          : undefined,
       );
       if (active() && transcript) {
+        if (testAttention && started)
+          setMeasurement(
+            (flash ? "Flash" : "Standar") +
+              " · " +
+              Math.round(performance.now() - started) +
+              " ms",
+          );
         if (doc.transcript) setCandidate(transcript);
         else change({ transcript });
         setPage(0);
@@ -570,11 +582,23 @@ export function TranscriptPanel({
                 active={localModel.id === m.id}
                 onPress={() => {
                   setProfile(deviceSpeechProfile());
+                  setMeasurement("");
                   setLocalModel(m);
                 }}
               />
             ))}
           </View>
+          {testAttention && (
+            <>
+              <Button
+                label={flash ? "Flash aktif" : "Mode standar"}
+                active={flash}
+                disabled={stage !== "idle"}
+                onPress={() => setFlash((value) => !value)}
+              />
+              {measurement && <Text style={s.hint}>{measurement}</Text>}
+            </>
+          )}
           <Text style={s.hint}>
             Unduhan awal {localModel.size} · Audio tetap di HP.
             {localModel.name === "Tiny"
@@ -826,11 +850,13 @@ export function TranscriptPanel({
               contentContainerStyle={s.card}
             >
               <Text style={s.title}>
-                {stage === "consent"
-                  ? "Kirim audio?"
-                  : stage === "sending"
-                    ? "Memproses audio"
-                    : "Memeriksa model…"}
+                {memoryWarning
+                  ? "Model ini membutuhkan banyak RAM"
+                  : stage === "consent"
+                    ? "Kirim audio?"
+                    : stage === "sending"
+                      ? "Memproses audio"
+                      : "Memeriksa model…"}
               </Text>
               {local ? (
                 <Text style={s.hint}>
@@ -922,7 +948,24 @@ export function TranscriptPanel({
                   />
                 </>
               )}
-              {stage === "sending" && (
+              {memoryWarning && (
+                <>
+                  <Text style={s.hint}>
+                    Saat memakai {localModel.name}, editor bisa melambat atau
+                    tertutup sebelum transkrip selesai.
+                  </Text>
+                  <Button
+                    active
+                    label={"Pilih " + profile.recommended.name}
+                    onPress={() => memoryWarning.decide(false)}
+                  />
+                  <Button
+                    label="Tetap lanjut"
+                    onPress={() => memoryWarning.decide(true)}
+                  />
+                </>
+              )}
+              {stage === "sending" && !memoryWarning && (
                 <Text style={s.hint}>
                   {activeModel || "Menyiapkan audio"}
                   {!local &&
