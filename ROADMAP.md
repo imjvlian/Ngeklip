@@ -602,6 +602,16 @@ Tujuan kreator adalah menyimpan seluruh gaya dan susunan edit proyek untuk digun
 - [x] TypeScript, 327 tes JavaScript dan 134 tes Kotlin lulus. Skrip pengukuran menolak MP4 Senja lama dan menerima kedua ekspor baru.
 - [ ] Uji perangkat tambahan dengan klip panjang, beberapa sambungan, laju bingkai variabel dan perubahan kecepatan.
 
+### 24K · Template podcast yang mengikuti pembicara aktif
+
+Tujuannya agar fokus video 9:16 berpindah mengikuti giliran bicara sepanjang klip. Gunakan Auto Reframe lokal dari 24D sebagai dasar. Kedua template berikut masih direncanakan.
+
+- [ ] **Podcast Studio** · Untuk rekaman konvensional dengan beberapa orang dalam satu bingkai, ikuti orang yang berbicara. Uji juga pergantian antara kamera lebar dan kamera dekat.
+- [ ] **Podcast Konferensi** · Temukan kotak peserta yang berbicara. Perbarui posisi saat rekaman beralih antara kisi, tampilan pembicara dan berbagi layar. Hindari menampilkan peserta yang sama dua kali.
+- [ ] Cocokkan gerak bibir dengan waktu suara. Pertimbangkan indikator pembicara aktif jika tersedia. Tahan fokus saat jeda atau interupsi singkat. Tampilkan beberapa peserta saat suara tumpang tindih atau pilihan pembicara meragukan.
+- [ ] Izinkan kreator mengunci pembicara dan mengoreksi waktu perpindahan per bagian. Simpan koreksi saat proyek dibuka ulang dan analisis ulang sumber saat template dipakai pada video lain.
+- [ ] Uji kedua format dengan rekaman berizin, termasuk perubahan tata letak, kamera mati dan klip di atas batas Auto Reframe saat ini (120 detik). Bandingkan perpindahan di pratinjau dan MP4, sinkronisasi audio serta penggunaan RAM pada HP 4 GB.
+
 ## Tahap 25 · Ngeklip Library dan persiapan beta
 
 - [x] 25A · Fondasi katalog JSON berversi, pencarian, favorit, pratinjau sesuai permintaan, salinan offline dan verifikasi ukuran serta SHA-256.
