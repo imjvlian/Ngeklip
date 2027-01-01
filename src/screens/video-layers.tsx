@@ -203,7 +203,7 @@ function playerSource(uri: string): VideoSource {
 }
 
 type AuxiliaryProps = ClockCallbacks & {
-  templateMain?: boolean;
+  initialStill?: boolean;
   animatedCaptions?: boolean;
   clip: ExtraClip | Pip;
   sourceMs: number;
@@ -212,7 +212,7 @@ type AuxiliaryProps = ClockCallbacks & {
 };
 
 export function AuxiliaryVideo({
-  templateMain,
+  initialStill,
   animatedCaptions,
   clip,
   sourceMs,
@@ -232,6 +232,7 @@ export function AuxiliaryVideo({
     p.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
     p.timeUpdateEventInterval = muted ? 0 : 0.1;
   });
+  // Both the template base and PiP are silent, independently decoded surfaces.
   const [firstFrame, setFirstFrame] = useState(false);
   const [poster, setPoster] = useState<VideoThumbnail>();
   const analyzed = animatedCaptions || ("fit" in clip && !!activeCamera(clip));
@@ -244,10 +245,16 @@ export function AuxiliaryVideo({
   useEffect(() => {
     player.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
   }, [player, muted, volume]);
+  // A first-frame callback can precede actual composition on Android.
+  const wantPoster = muted && !playing && (initialStill || !firstFrame);
+  const still =
+    wantPoster && clip.uri === demo && sourceMs === 0
+      ? require("../../assets/senja.jpg")
+      : undefined;
   useEffect(() => {
-    if (templateMain && !playing && !firstFrame && status === "readyToPlay")
+    if (wantPoster && !still && status === "readyToPlay")
       return templatePoster(player, sourceMs, setPoster);
-  }, [templateMain, firstFrame, playing, player, status, sourceMs]);
+  }, [wantPoster, still, player, status, sourceMs]);
   const speed = "fit" in clip ? clip.speed : undefined;
   const map = useMemo(
     () => speedMap(clip.end - clip.start, speed),
@@ -323,19 +330,17 @@ export function AuxiliaryVideo({
         <FacecamWindow crop={"offset" in clip ? clip.facecam : undefined}>
           <VideoView
             player={player}
-            onFirstFrameRender={
-              templateMain ? () => setFirstFrame(true) : undefined
-            }
+            onFirstFrameRender={muted ? () => setFirstFrame(true) : undefined}
             contentFit={fit}
             style={StyleSheet.absoluteFill}
             surfaceType="textureView"
             nativeControls={false}
           />
-          {templateMain && !firstFrame && !playing && poster && (
+          {wantPoster && (still || poster) && (
             <Image
               pointerEvents="none"
               style={StyleSheet.absoluteFill}
-              source={poster}
+              source={still ?? poster}
               cachePolicy="none"
               contentFit={fit}
             />
@@ -343,7 +348,7 @@ export function AuxiliaryVideo({
         </FacecamWindow>
       </ColorVideo>
     ),
-    [clip, player, templateMain, firstFrame, playing, poster, fit],
+    [clip, player, muted, wantPoster, still, poster, fit],
   );
   if (!source || status === "error")
     return (
@@ -354,10 +359,11 @@ export function AuxiliaryVideo({
   return (
     <>
       {surface}
-      {(status === "loading" ||
-        (templateMain && !playing && !poster && !firstFrame)) && (
-        <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
-      )}
+      {!still &&
+        !poster &&
+        (status === "loading" || (wantPoster && !firstFrame)) && (
+          <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />
+        )}
     </>
   );
 }
@@ -452,6 +458,7 @@ export function Pips({ doc, time, playing, beats }: PreviewProps) {
             )}
           >
             <AuxiliaryVideo
+              initialStill={time === 0}
               clip={clip}
               muted
               sourceMs={sourceMs}

@@ -658,8 +658,9 @@ Jalankan `node scripts/editor-clock-bench.mjs` dengan runtime yang sama. Median 
 - [x] 26D · Ukur frame UI saat menggeser timeline dan facecam di OPPO. Perbandingan mencakup perubahan 26D dan 26E sekaligus.
 - [x] 26E · Pratinjau adaptif 360p, 540p dan 720p di editor dan template. Batas berlaku pada komposisi. Sumber dekoder, koordinat edit dan pengaturan ekspor tetap terpisah.
 - [x] 26E.1 · Pisahkan transformasi video sementara dari dokumen pemutaran. Gerakkan penanda timeline dengan Reanimated. Saat template dijeda dan pemutar siap tetapi belum menampilkan frame setelah 450 ms, minta satu gambar dari posisi sumber.
-- [ ] 26E.1 · Ulangi pengukuran di OPPO dan cek frame pertama template saat aplikasi baru dibuka. Verifikasi putar, seek dan hasil akhir transformasi.
-- [ ] 26F · Ukur durasi render, suhu dan penggunaan CPU.
+- [x] 26E.1 · Uji ulang pada Samsung SM-F721B sesuai pilihan pengguna. Periksa frame awal template dan editor, putar, jeda, seek, geser facecam dan urungkan. Hasil Samsung dicatat terpisah.
+- [ ] Bandingkan ulang dengan 26C pada OPPO CPH2387 saat tersedia.
+- [x] 26F · Ukur waktu ekspor, suhu AP dan baterai, serta penggunaan CPU proses pada Samsung SM-F721B.
 - [ ] 26G · Uji video panjang dan proyek kompleks.
 - [ ] 26H · Ulangi pengukuran dan pemeriksaan stabilitas.
 
@@ -701,6 +702,30 @@ Setelah proyek dibuka ulang, dua ulangan timeline Otomatis menghasilkan 3,36% da
 ### Pemeriksaan 26E.1
 
 Simulasi lokal membandingkan 120 gerakan pada komponen 26E dan 26E.1 dengan data Gaming Facecam. Dengan properti induk tetap, pemanggilan ulang fungsi pembuat isi pratinjau selama geser PiP turun dari 120 ke 0. Kedua versi menyimpan satu perubahan yang identik saat dilepas. Urutan 21 permintaan seek tetap sama. Simulasi memakai pengganti hook React dan pemutar. Angka ini tidak mengukur frame GPU atau latensi layar. Pengaturan resolusi dan komposisi video 26E dipertahankan agar dapat dibandingkan.
+
+### Uji perangkat 26E.1 · Samsung SM-F721B, Android 16
+
+Pada APK 26E.1, PiP terkadang kosong sebelum pemutaran pertama. Build 26F juga menyiapkan gambar awal untuk PiP saat dijeda di awal timeline. Demo Senja memakai poster bawaan pada waktu sumber nol. Sumber lain meminta frame sesuai posisi setelah 450 ms. Video utama dan PiP terlihat saat template dibuka, termasuk setelah aplikasi ditutup dan dibuka lagi. Posisi awal PiP di editor diverifikasi ulang setelah perbaikan terakhir.
+
+Tiga geseran masing-masing 800 ms per pengukuran menghasilkan 1/162 frame tersendat untuk timeline (0,62%, P95 12 ms) dan 1/144 untuk facecam (0,69%, P95 14 ms). Pengukuran dilakukan sebelum penyesuaian terakhir poster PiP di editor. Perangkat berbeda dari pengujian 26C dan 26E. Belum ada kesimpulan perbaikan kinerja di OPPO.
+
+### Pengukuran ekspor 26F
+
+Gunakan APK tanpa Metro. Buka demo Gaming Facecam dengan Senja, pilih **Ekspor**, lalu pilih resolusi, 30 fps dan bitrate Otomatis. Pastikan tombol **Simpan ke galeri** terlihat. Ganti SERIAL dengan nomor perangkat dari `adb devices`.
+
+- `node scripts/render-bench.mjs SERIAL --check` memeriksa layar, penghitung CPU dan akses metadata hasil tanpa menekan tombol.
+- `node scripts/render-bench.mjs SERIAL --export` menekan tombol sekali dan menyimpan satu video di galeri. Tunggu status akhir aplikasi sebelum mengulang. Skrip hanya mencetak hasil di terminal.
+
+Durasi pertama mencakup persiapan, render dan finalisasi MP4 dari perintah ketuk sampai aplikasi memberi nama file sebelum menyalinnya ke galeri. Durasi kedua berakhir saat MediaStore mengonfirmasi hasil sehingga termasuk jeda pemeriksaan. Waktu CPU dihitung dari selisih tick proses Ngeklip, termasuk thread aplikasi, tanpa proses layanan codec terpisah. Rata-rata inti setara adalah waktu CPU dibagi waktu nyata pada interval sampel yang sama. Suhu AP dan baterai diambil pada awal dan akhir pengukuran.
+
+Samsung SM-F721B, Android 16, APK arm64 tanpa Metro, Senja Gaming Facecam 4 detik. Satu percobaan per resolusi dalam urutan berikut.
+
+| Resolusi | Sampai mulai simpan | Terdeteksi di galeri | CPU proses sampai mulai simpan | Inti setara | Suhu AP | Baterai |
+| --- | --- | --- | --- | --- | --- | --- |
+| 720 × 1280 | 5,145 dtk | 6,286 dtk | 1,64 dtk | 0,31 | 41,1 → 42,6 °C | 36,4 → 36,4 °C |
+| 1080 × 1920 | 1,192 dtk | 2,553 dtk | 1,49 dtk | 1,18 | 41,2 → 41,2 °C | 36,6 → 36,6 °C |
+
+Sampel CPU terdekat setelah awal penyimpanan terlambat 67 dan 74 ms. Status termal Android 0 pada awal dan akhir kedua uji. FFmpeg berhasil mendekode masing-masing 96 frame H.264 pada 24 fps sesuai sumber dan audio AAC. Durasi kontainer 4,027 detik. Frame 24 memuat video, PiP dan teks pada kedua hasil. Pengaruh urutan dan inisialisasi pertama belum diisolasi. Untuk perbandingan berikutnya, selang-seling urutan resolusi dan pisahkan hasil pertama dari pengulangan.
 
 ## Pemeriksaan sebelum rilis · §15 dan §18
 

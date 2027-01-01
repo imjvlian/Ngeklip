@@ -126,7 +126,7 @@ function Playback({
             >
               <AuxiliaryVideo
                 key={(part?.index ?? -1) + clip.uri}
-                templateMain
+                initialStill={time === 0}
                 muted
                 clip={clip}
                 playing={playing}
