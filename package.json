@@ -14,6 +14,7 @@
     "catalog:pack": "node scripts/catalog.mjs",
     "start": "expo start --go",
     "android": "expo run:android",
+    "bench:app": "node scripts/app-bench.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs"
   },
