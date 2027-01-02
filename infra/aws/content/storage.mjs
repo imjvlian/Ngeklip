@@ -15,7 +15,8 @@ const win = join(
 );
 const exe = process.platform === "win32" && existsSync(win) ? win : "aws";
 export async function aws(...args) {
-  const { NGEKLIP_ADMIN_SUPABASE_KEY, ...env } = process.env;
+  const { NGEKLIP_ADMIN_SUPABASE_KEY, NGEKLIP_FCM_ACCESS_TOKEN, ...env } =
+    process.env;
   const { stdout } = await promisify(execFile)(
     exe,
     [

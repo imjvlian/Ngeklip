@@ -20,13 +20,16 @@ import { targets, tourScroll } from "../../screens/onboarding";
 import { useAccountKeys } from "../../account-keys";
 import { useAppearance, brand } from "../../screens/ui";
 import { ProfileAvatar } from "../../screens/profile-avatar";
-import { notificationsAllowed } from "../../screens/promo-settings";
+import {
+  notificationsAllowed,
+  pushAvailable,
+} from "../../screens/promo-settings";
 import { usePreferences } from "../../preferences-store";
 import { formatSpace } from "../../preferences";
 import {
   settingsGroups,
   settingsItems,
-  promoStatus,
+  pushSummary,
   type SettingsItem,
 } from "../../settings-menu";
 import { modelPreferenceKey, readModels } from "../../model-preferences";
@@ -93,7 +96,7 @@ export default function Settings() {
     preview: values.preview,
     export: values.resolution + " · " + values.fps + " fps · " + values.bitrate,
     storage: free || "Video, cache dan unduhan",
-    notifications: promoStatus(values.promo, allowed),
+    notifications: pushSummary(values, allowed, pushAvailable),
     providers:
       phase === "loading"
         ? "Memulihkan kunci…"

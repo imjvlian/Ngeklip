@@ -14,3 +14,4 @@ build/
 .gradle/
 supabase/.temp/
 supabase/.branches/
+google-services.json

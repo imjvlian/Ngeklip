@@ -40,3 +40,37 @@ export function promoStatus(enabled: boolean, allowed: boolean) {
   if (!enabled) return "Promo nonaktif";
   return allowed ? "Promo aktif" : "Diblokir Android";
 }
+export const pushCategories = {
+  promo: "Promo dan penawaran",
+  news: "Pengumuman",
+  updates: "Pembaruan aplikasi",
+} as const;
+export type PushKey = keyof typeof pushCategories;
+export const pushKeys = Object.keys(pushCategories) as PushKey[];
+type Selection = Record<PushKey, boolean> & { pushConsent: boolean };
+export function selectedPush(values: Selection) {
+  return pushKeys.filter(
+    (key) => values.pushConsent === true && values[key] === true,
+  );
+}
+export function changePush(values: Selection, key: PushKey, next: boolean) {
+  const selected = selectedPush(values);
+  return {
+    pushConsent: true,
+    promo: selected.includes("promo"),
+    news: selected.includes("news"),
+    updates: selected.includes("updates"),
+    [key]: next,
+  };
+}
+export function pushSummary(
+  values: Selection,
+  allowed: boolean,
+  available: boolean,
+) {
+  const count = selectedPush(values).length;
+  if (!count) return "Promo dan kabar nonaktif";
+  if (!available) return "Pilihan tersimpan";
+  if (!allowed) return "Diblokir Android";
+  return count + " kategori dipilih";
+}

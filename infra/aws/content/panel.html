@@ -251,6 +251,8 @@
       overflow: auto;
     }
     #assets input:not([type="checkbox"]),
+    #push select,
+    #push input,
     #assets select {
       width: 100%;
       height: 42px;
@@ -294,6 +296,22 @@
       cursor: pointer;
       color: #ff91c9;
     }
+    #push label {
+      display: block;
+      border: 0;
+      padding: 6px 0;
+    }
+    #push input,
+    #push textarea,
+    #push select {
+      margin-top: 6px;
+    }
+    #push .preview {
+      border-left: 4px solid #da5ab6;
+    }
+    #pushSend {
+      background: #aa2362;
+    }
   </style>
   <main>
     <header>
@@ -311,6 +329,7 @@
     <nav aria-label="Bagian admin">
       <button data-page="app" aria-pressed="true">Aplikasi</button>
       <button data-page="assets" aria-pressed="false">Aset</button>
+      <button data-page="push" aria-pressed="false">Notifikasi</button>
       <button data-page="accounts" aria-pressed="false">Pengguna</button>
       <button data-page="cloud" aria-pressed="false">Biaya AWS</button>
       <button data-page="nova" aria-pressed="false">Simulasi Nova</button>
@@ -517,6 +536,59 @@
         >
       </p>
     </section>
+    <article id="push" data-view hidden>
+      <section>
+        <h2>Buat notifikasi</h2>
+        <p>
+          Pesan ditujukan kepada perangkat yang memilih kategori ini. Hindari
+          informasi pribadi.
+        </p>
+        <fieldset id="pushFields">
+          <label
+            >Kategori<select id="pushCategory">
+              <option value="news">Pengumuman</option>
+              <option value="updates">Pembaruan aplikasi</option>
+              <option value="promo">Promo dan penawaran</option>
+            </select></label
+          >
+          <label
+            >Judul<input
+              id="pushTitle"
+              maxlength="60"
+              placeholder="Template baru sudah tersedia"
+          /></label>
+          <label
+            >Pesan<textarea
+              id="pushBody"
+              rows="3"
+              maxlength="180"
+              placeholder="Buka halaman Template untuk melihat pilihan terbaru."
+            ></textarea>
+          </label>
+          <small id="pushCount"></small>
+          <footer>
+            <button id="pushPreview" disabled>Uji simulasi lokal</button
+            ><button id="pushSend" hidden>Kirim ke pelanggan kategori</button>
+          </footer>
+        </fieldset>
+        <output id="pushStatus" aria-live="polite"
+          >Simulasi tidak mengirim pesan ke HP.</output
+        >
+      </section>
+      <aside>
+        <h2>Pratinjau Android</h2>
+        <div class="preview">
+          <small id="pushLabel"></small>
+          <h3 id="pushHeading"></h3>
+          <p id="pushText"></p>
+        </div>
+        <div id="pushExamples"></div>
+        <small
+          >Contoh penerima menggunakan data simulasi. Pesan yang diketuk membuka
+          Ngeklip.</small
+        >
+      </aside>
+    </article>
     <section id="nova" data-view hidden>
       <h2>Nova · Simulasi lokal</h2>
       <p>
@@ -535,4 +607,5 @@
   </main>
   <script src="/admin.js"></script>
   <script src="/assets.js"></script>
+  <script src="/push.js"></script>
 </html>

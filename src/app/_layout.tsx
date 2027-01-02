@@ -4,6 +4,7 @@ import { useAppearance } from "../screens/ui";
 import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { migrations } from "../database/migrations";
+import { usePushSync } from "../screens/promo-settings";
 
 async function migrate(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ user_version: number }>(
@@ -20,6 +21,7 @@ async function migrate(db: SQLiteDatabase) {
 }
 
 export default function Layout() {
+  usePushSync();
   const { scheme, colors } = useAppearance();
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   return (

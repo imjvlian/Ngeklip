@@ -1,3 +1,10 @@
+import {
+  changePush,
+  pushKeys,
+  pushCategories,
+  selectedPush,
+  type PushKey,
+} from "../settings-menu";
 import { requireOptionalNativeModule } from "expo";
 import { useEffect, useState } from "react";
 import {
@@ -23,12 +30,46 @@ export function notificationsAllowed() {
   }
 }
 
+const push = requireOptionalNativeModule<{
+  available: boolean;
+  configure: (categories: PushKey[]) => boolean;
+}>("NgeklipPush");
+export const pushAvailable = push?.available === true;
+
+function sync() {
+  if (!push?.available) return true;
+  try {
+    const values = usePreferences.getState().values;
+    return push.configure(notificationsAllowed() ? selectedPush(values) : []);
+  } catch {
+    return false;
+  }
+}
+
+export function usePushSync() {
+  useEffect(() => {
+    if (!pushAvailable) return;
+    sync();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") sync();
+    });
+    return () => sub.remove();
+  }, []);
+}
+
+const descriptions = {
+  promo: "Diskon dan penawaran khusus Nova.",
+  news: "Kabar layanan, template, dan aset baru.",
+  updates: "Pemberitahuan saat versi baru tersedia.",
+};
+
 export function PromoSettings() {
   const { s, colors } = useAppearance();
   const { values, save } = usePreferences();
+  const selected = selectedPush(values);
   const [allowed, update] = useState(notificationsAllowed);
-  const [busy, setBusy] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [busy, wait] = useState(false);
+  const [denied, deny] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
@@ -36,55 +77,78 @@ export function PromoSettings() {
     });
     return () => sub.remove();
   }, []);
-  async function toggle(next: boolean) {
+  async function toggle(key: PushKey, next: boolean) {
     if (busy) return;
+    wait(true);
+    deny(false);
     setError("");
-    setDenied(false);
-    if (!next) {
-      save({ promo: false });
-      return;
-    }
-    setBusy(true);
     try {
+      if (next && pushAvailable) {
+        if (
+          Platform.OS === "android" &&
+          Platform.Version >= 33 &&
+          !notificationsAllowed()
+        )
+          await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+          );
+        const granted = notificationsAllowed();
+        update(granted);
+        if (!granted) {
+          deny(true);
+          return;
+        }
+      }
       if (
-        Platform.OS === "android" &&
-        Platform.Version >= 33 &&
-        !notificationsAllowed()
+        save(changePush(usePreferences.getState().values, key, next)) &&
+        !sync()
       )
-        await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+        setError(
+          "Pilihan belum tersinkron. Buka kembali aplikasi untuk mencoba lagi.",
         );
-      const granted = notificationsAllowed();
-      update(granted);
-      if (granted) save({ promo: true });
-      else setDenied(true);
     } catch {
-      setDenied(true);
+      setError("Pilihan belum dapat diterapkan. Coba lagi.");
     } finally {
-      setBusy(false);
+      wait(false);
     }
   }
   return (
     <>
-      <View style={s.row}>
-        <Text style={[s.label, { flex: 1 }]}>Promo dan penawaran</Text>
-        <Switch
-          accessibilityLabel="Promo dan penawaran"
-          disabled={busy}
-          value={values.promo}
-          onValueChange={toggle}
-          trackColor={{ false: colors.track, true: colors.accent }}
-        />
-      </View>
+      <Text style={s.section}>Kabar dari Ngeklip</Text>
       <Text style={s.hint}>
-        Pilihan ini berlaku di perangkat ini saat promo tersedia. Mematikan
-        promo tidak mematikan notifikasi progres ekspor.
+        Pilih kabar untuk perangkat ini. Notifikasi progres ekspor tetap
+        terpisah.
       </Text>
-      {!allowed && (denied || values.promo) && (
+      {!pushAvailable && (
+        <Text style={s.hint}>
+          Pilihan disimpan di HP ini dan berlaku saat layanan notifikasi
+          tersedia.
+        </Text>
+      )}
+      <Text style={s.hint}>
+        Jika diaktifkan, Firebase Cloud Messaging akan memakai pengenal
+        perangkat untuk mengirim kabar yang kamu pilih.
+      </Text>
+      {pushKeys.map((key) => (
+        <View key={key} style={s.row}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={s.label}>{pushCategories[key]}</Text>
+            <Text style={s.hint}>{descriptions[key]}</Text>
+          </View>
+          <Switch
+            accessibilityLabel={pushCategories[key]}
+            disabled={busy}
+            value={selected.includes(key)}
+            onValueChange={(next) => void toggle(key, next)}
+            trackColor={{ false: colors.track, true: colors.accent }}
+          />
+        </View>
+      ))}
+      {pushAvailable && !allowed && (denied || selected.length > 0) && (
         <>
           <Text style={s.error} accessibilityRole="alert">
-            Notifikasi diblokir Android. Izinkan notifikasi di pengaturan
-            perangkat.{!values.promo && " Lalu aktifkan kembali promo di sini."}
+            Notifikasi diblokir Android. Izinkan di pengaturan perangkat lalu
+            periksa pilihanmu di sini.
           </Text>
           <Button
             label="Buka pengaturan Android"
@@ -96,8 +160,12 @@ export function PromoSettings() {
               )
             }
           />
-          {!!error && <Text style={s.hint}>{error}</Text>}
         </>
+      )}
+      {!!error && (
+        <Text style={s.error} accessibilityRole="alert">
+          {error}
+        </Text>
       )}
     </>
   );

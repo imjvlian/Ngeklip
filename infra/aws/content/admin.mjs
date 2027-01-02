@@ -4,12 +4,15 @@ import { snapshot, save, aws } from "./storage.mjs";
 import { accounts, costs } from "./overview.mjs";
 import { simulate } from "../nova/simulate.mjs";
 import { manage } from "./assets.mjs";
+import { createPush } from "./push.mjs";
+const push = createPush();
 import { simulateAccess } from "./private-simulation.mjs";
 const host = "127.0.0.1:4387";
 const files = new Map([
   ["/", ["panel.html", "text/html"]],
   ["/admin.js", ["panel.js", "text/javascript"]],
   ["/assets.js", ["assets.js", "text/javascript"]],
+  ["/push.js", ["push.js", "text/javascript"]],
   [
     "/logo.png",
     ["../../../assets/icons/ic_launcher_foreground.png", "image/png"],
@@ -51,7 +54,7 @@ const server = createServer(async (req, res) => {
       return reply(200, await snapshot());
     if (
       req.method === "POST" &&
-      (req.url === "/config" || req.url === "/assets") &&
+      (req.url === "/config" || req.url === "/assets" || req.url === "/push") &&
       req.headers.origin === "http://" + host &&
       req.headers["content-type"] === "application/json"
     ) {
@@ -64,6 +67,15 @@ const server = createServer(async (req, res) => {
         chunks.push(part);
       }
       const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (req.url === "/push") {
+        try {
+          return reply(200, await push(input));
+        } catch {
+          return reply(400, {
+            error: "Permintaan notifikasi belum dapat dikonfirmasi.",
+          });
+        }
+      }
       const config =
         req.url === "/assets" ? await manage(input) : await save(input);
       return reply(200, config);
