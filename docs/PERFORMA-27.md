@@ -136,7 +136,8 @@ APK arm64 SHA-256 `A10704DAA8FF8D606BEDDAA57B4376EF47EA9EBEB22914E8060CB8F2D9109
 - [x] Siapkan perbandingan peluncuran dingin dan lima tab pada APK identik. Seluruh 445 tes otomatis lolos.
 - [x] Ukur peluncuran dan navigasi di Samsung SM-F721B.
 - [ ] Ulangi pengukuran di OPPO CPH2387 dengan APK 27G yang sama.
-- [ ] Uji editor dengan demo Senja, lalu ulangi seek multilayer dengan sumber sintetis yang sama.
+- [x] Uji putar, jeda dan geser penanda waktu pada Gaming Squad manual dengan Senja di Samsung.
+- [ ] Ulangi skenario Senja di OPPO dan ukur sinkronisasi multilayer dengan penanda sintetis.
 - [ ] Uji render panjang, perpindahan ke latar belakang dan konsumsi baterai tanpa pengisian.
 
 Simpan editan, selesaikan onboarding dan biarkan kedua HP terbuka. Jalankan `npm run bench:app -- --pair SERI_OPPO SERI_SAMSUNG`. Skrip memeriksa SHA-256 APK mandiri, menjalankan skenario 27A secara berurutan, lalu memeriksa ulang APK sebelum menampilkan perbandingan. Mode satu perangkat tetap tersedia. Pengujian menutup paksa Ngeklip tiga kali per perangkat dan hanya mengetuk tab navigasi.
@@ -157,3 +158,24 @@ Tiga peluncuran dingin mencatat 461, 255 dan 246 ms sampai frame pertama (median
 | Beranda | 1/25 | 17 | 230 | 1/25 | 15 | 240 |
 
 Putaran pertama mencatat 5/123 frame tersendat (4,07%) dan putaran kedua 7/122 (5,74%). Periksa lagi pembukaan awal Template dan variasi Komunitas dengan lebih banyak sampel. PSS di Beranda naik 10 MiB antarputaran. Dua putaran belum cukup untuk menyimpulkan kebocoran memori.
+
+
+### Samsung SM-F721B · Editor Gaming Squad manual
+
+APK 27G, sesi aplikasi yang sudah berjalan. Dari Template pilih Gaming Squad manual, lalu **Coba dengan video Senja**. Pastikan durasi 10 detik dan trek Facecam serta Discord muncul. Ukur frame UI dengan gfxinfo yang direset sebelum setiap skenario. Catat PSS dan Swap PSS dengan dumpsys meminfo.
+
+| Skenario | Hasil | Frame UI tersendat | P95 UI |
+| --- | --- | ---: | ---: |
+| Putar dari awal lalu jeda | 7,359 detik | 5/314 (1,59%) | 13 ms |
+| Geser tiga kali, masing-masing 750 ms, ke sekitar 20%, 80% lalu 50% | 4,995 detik | 1/187 (0,53%) | 11 ms |
+
+| Sampel | PSS MiB | Swap PSS MiB |
+| --- | ---: | ---: |
+| Beranda awal | 241,4 | 0,2 |
+| Editor siap | 294,5 | 0,2 |
+| Saat putar | 323,7 | 0,2 |
+| Setelah tiga geseran | 345,0 | 0,2 |
+| Setelah keluar ke detail template | 281,4 | 33,8 |
+| Beranda setelah pembersihan | 256,6 | 24,5 |
+
+Posisi akhir adalah pembacaan jam editor. Selisih 5 ms terhadap titik tengah juga dipengaruhi pembulatan koordinat sentuh. Data ini belum mengukur latensi seek, frame video yang terlewat, atau sinkronisasi audio dan kedua lapisan. PSS merupakan sampel sesaat, dan sebagian memori berpindah ke swap. Satu siklus belum menguji kebocoran memori. Proyek otomatis uji telah dihapus. Tidak ada ekspor atau panggilan AI.
