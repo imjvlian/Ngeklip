@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, Redirect } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppearance, Button } from "../screens/ui";
 import { StorageSettings } from "../screens/storage-settings";
 import { AiSettings } from "../screens/ai-settings";
-import { Onboarding } from "../screens/onboarding";
+import { replayGuide } from "../screens/onboarding";
 import { PromoSettings } from "../screens/promo-settings";
 import { AdsTestSettings } from "../screens/ads-test-settings";
 import { adsTestEnabled } from "../ads-test";
@@ -52,16 +52,32 @@ function Options<T extends string>({
 }
 
 export default function Preference() {
-  const { section } = useLocalSearchParams<{ section: string }>();
+  const { section, guide } = useLocalSearchParams<{
+    section: string;
+    guide?: string;
+  }>();
   const { s, colors, mode, select } = useAppearance();
   const { values, save } = usePreferences();
-  const [guide, setGuide] = useState(false);
   const buffer = useMemo(
     () => deviceBuffer("main", values.preview),
     [values.preview],
   );
   if (!isSettingsPage(section)) return <Redirect href="/settings" />;
   const [title, icon] = settingsItems[section];
+  const instruction =
+    guide === "1" &&
+    (
+      {
+        preview:
+          "Pilih kualitas pratinjau dan penggunaan memori. Pengaturan ini tidak mengubah hasil ekspor.",
+        export:
+          "Pilih resolusi dan laju bingkai awal. Kamu masih bisa mengubahnya saat menyimpan video.",
+        providers:
+          "Pilih penyedia, simpan kunci API, lalu uji koneksinya. Setelah kembali, panduan akan memeriksa kunci yang tersimpan.",
+        models:
+          "Pilih model untuk analisis momen. Periksa tarifnya sebelum memilih.",
+      } as Partial<Record<string, string>>
+    )[section];
   return (
     <SafeAreaView style={s.page}>
       <View style={[s.row, { paddingHorizontal: 12, paddingVertical: 8 }]}>
@@ -98,6 +114,19 @@ export default function Preference() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={[s.body, { paddingTop: 8 }]}
       >
+        {instruction && (
+          <View style={s.card}>
+            <Text style={[s.label, { color: colors.accent }]}>
+              Panduan awal
+            </Text>
+            <Text style={s.hint}>{instruction}</Text>
+            <Button
+              icon="arrow-back"
+              label="Kembali ke panduan"
+              onPress={() => router.back()}
+            />
+          </View>
+        )}
         <View style={s.card}>
           {section === "appearance" && (
             <>
@@ -233,7 +262,7 @@ export default function Preference() {
               <Button
                 label="Lihat panduan awal"
                 icon="play-circle-outline"
-                onPress={() => setGuide(true)}
+                onPress={replayGuide}
               />
               <Text style={s.label}>Analisis gagal?</Text>
               <Text style={s.hint}>
@@ -250,7 +279,6 @@ export default function Preference() {
                   })
                 }
               />
-              {guide && <Onboarding close={() => setGuide(false)} />}
             </>
           )}
           {section === "about" && (
@@ -264,12 +292,8 @@ export default function Preference() {
                 Studio klip vertikal untuk Android. Komunitas saat ini memakai
                 profil dan template contoh.
               </Text>
-              <Button
-                label="Lihat panduan awal"
-                onPress={() => setGuide(true)}
-              />
+              <Button label="Lihat panduan awal" onPress={replayGuide} />
               {adsTestEnabled && <AdsTestSettings />}
-              {guide && <Onboarding close={() => setGuide(false)} />}
             </>
           )}
         </View>

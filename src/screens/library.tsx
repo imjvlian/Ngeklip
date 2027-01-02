@@ -1,4 +1,5 @@
 import { ExportRecovery } from "./export-recovery";
+import { FirstVisit } from "./onboarding";
 import { ProjectCover } from "./project-cover";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useScrollToTop } from "expo-router";
@@ -132,6 +133,15 @@ export default function Library({
   };
   return (
     <SafeAreaView style={s.page} edges={["top", "left", "right"]}>
+      {!projectsOnly && (
+        <FirstVisit
+          launch={(path) => {
+            if (path === "youtube") showSheet("youtube");
+            else if (path === "demo") playDemo();
+            else void importVideo();
+          }}
+        />
+      )}
       {projectsOnly ? (
         <ProjectBrowser
           open={open}

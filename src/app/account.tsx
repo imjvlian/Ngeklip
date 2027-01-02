@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useNavigation } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import {
   ActivityIndicator,
   Keyboard,
@@ -14,9 +14,10 @@ import { account, useAccount } from "../account";
 import { homeLayout } from "../home-layout";
 import { AccountPanel } from "../screens/account-panel";
 import { AuthForm } from "../screens/auth-form";
-import { useAppearance } from "../screens/ui";
+import { Button, useAppearance } from "../screens/ui";
 
 export default function AccountScreen() {
+  const { guide } = useLocalSearchParams<{ guide?: string }>();
   const { s, colors } = useAppearance();
   const { user, ready } = useAccount();
   const { width, fontScale } = useWindowDimensions();
@@ -65,6 +66,20 @@ export default function AccountScreen() {
         <View
           style={{ gap: 14, width: "100%", maxWidth: 480, alignSelf: "center" }}
         >
+          {guide === "1" && (
+            <View style={s.card}>
+              <Text style={s.label}>
+                {user
+                  ? "Akun terhubung"
+                  : "Masuk untuk memulihkan kunci AI dari akunmu atau daftar untuk membuat akun baru."}
+              </Text>
+              <Button
+                label="Kembali ke panduan"
+                onPress={leave}
+                icon="arrow-back"
+              />
+            </View>
+          )}
           {!ready ? (
             <ActivityIndicator
               accessibilityLabel="Memeriksa sesi"

@@ -1,181 +1,435 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { requireOptionalNativeModule } from "expo";
+import { router, useIsFocused } from "expo-router";
 import Storage from "expo-sqlite/kv-store";
-import { useState } from "react";
-import {
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { create } from "zustand";
 import { account, useAccount } from "../account";
-import { homeLayout } from "../home-layout";
-import { brand, useAppearance } from "./ui";
+import { useAccountKeys } from "../account-keys";
+import { api } from "../ai-client";
+import { openCodeId } from "../ai-models";
+import { modelPreferenceKey, readModels } from "../model-preferences";
+import { momentDestination } from "../moments";
+import { usePreferences } from "../preferences-store";
+import { previewMemory } from "../preview-player";
+import {
+  profiles,
+  recommendProfile,
+  setupAnalysis,
+  type StartPath,
+} from "../setup";
+import { Button, useAppearance } from "./ui";
 
 const key = "onboarding-v1";
-const steps = [
-  [
-    "images-outline",
-    "Pilih video",
-    "Ketuk Proyek Baru untuk memilih video dari galeri atau tautan.",
-  ],
-  [
-    "cut-outline",
-    "Cari momen terbaik",
-    "Potong sendiri atau gunakan Klip AI untuk mencari momen.",
-  ],
-  [
-    "phone-portrait-outline",
-    "Simpan ke galeri",
-    "Atur bingkai 9:16, tambahkan teks, lalu ekspor klip.",
-  ],
-] as const;
+const useGuide = create<{ open: boolean }>(() => {
+  try {
+    return { open: Storage.getItemSync(key) !== "done" };
+  } catch {
+    return { open: false };
+  }
+});
 
-export function FirstVisit() {
-  const [visible, setVisible] = useState(() => {
-    try {
-      return Storage.getItemSync(key) !== "done";
-    } catch {
-      return false;
-    }
-  });
-  if (!visible) return null;
-  return (
-    <Onboarding
-      close={() => {
-        try {
-          Storage.setItemSync(key, "done");
-        } catch {
-          /* Keep the editor accessible if storage is full. */
-        }
-        setVisible(false);
-      }}
-    />
+export function replayGuide() {
+  useGuide.setState({ open: true });
+  router.navigate("/");
+}
+
+const paths = {
+  gallery: [
+    "images-outline",
+    "Edit video sendiri",
+    "Pilih satu video di galeri, potong, lalu tambahkan teks.",
+  ],
+  youtube: [
+    "sparkles-outline",
+    "Cari klip dari YouTube",
+    "Sambungkan AI untuk menemukan momen dari tautan.",
+  ],
+  demo: [
+    "play-circle-outline",
+    "Latihan dengan Senja",
+    "Coba editor dengan video bawaan tanpa membuka galeri.",
+  ],
+} as const;
+
+async function checkAnalysis() {
+  const video = requireOptionalNativeModule<{
+    youtubeSignals?: unknown;
+    youtubeSectionAudio?: unknown;
+    youtubeAudio?: unknown;
+  }>("NativeVideo");
+  const client = api;
+  if (
+    !video?.youtubeSignals ||
+    !video.youtubeSectionAudio ||
+    !video.youtubeAudio ||
+    !client?.analyzeMoments ||
+    !client.transcribe
+  )
+    return { state: "unsupported" } as const;
+  const model = readModels(Storage.getItemSync(modelPreferenceKey)).analysis;
+  return setupAnalysis(
+    model && momentDestination(model) ? model : undefined,
+    ["openrouter", openCodeId],
+    async (id) =>
+      (id.startsWith("custom:")
+        ? await client.customStatus(id)
+        : (await client.statuses())[id]) === "saved",
   );
 }
 
-export function Onboarding({ close }: { close: () => void }) {
+type Launch = (path: StartPath) => void;
+export function FirstVisit({ launch }: { launch: Launch }) {
+  const open = useGuide((s) => s.open);
+  if (!open) return null;
+  return <Guide launch={launch} />;
+}
+
+function Guide({ launch }: { launch: Launch }) {
   const { s, colors } = useAppearance();
+  const focused = useIsFocused();
   const { user, ready } = useAccount();
-  const { width, height, fontScale } = useWindowDimensions();
-  const { gutter, gap } = homeLayout(width, fontScale);
-  const compact = height / fontScale < 700;
+  const { phase, ids } = useAccountKeys();
+  const { values, save } = usePreferences();
+  const [step, setStep] = useState(0);
+  const [path, setPath] = useState<StartPath>("gallery");
+  const [recommended] = useState(() => recommendProfile(previewMemory()));
+  const [result, setResult] =
+    useState<Awaited<ReturnType<typeof checkAnalysis>>>();
+  const [attempt, setAttempt] = useState(0);
+  const leaving = useRef(false);
+  const ai = path === "youtube";
+  const checking = step === 2 && ai;
+  useEffect(() => {
+    if (!focused || !checking || phase === "loading" || !ready) {
+      setResult(undefined);
+      return;
+    }
+    let active = true;
+    setResult(undefined);
+    void checkAnalysis().then(
+      (next) => {
+        if (active) setResult(next);
+      },
+      () => {
+        if (active) setResult({ state: "error" });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [focused, checking, phase, ids, user?.id, attempt, ready]);
+
+  function finish(action?: StartPath) {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      Storage.setItemSync(key, "done");
+    } catch {
+      /* Editing remains available. */
+    }
+    useGuide.setState({ open: false });
+    if (action) requestAnimationFrame(() => launch(action));
+  }
+  function back() {
+    if (step) setStep(step - 1);
+    else finish();
+  }
+  function visit(
+    section: "providers" | "models" | "preview" | "export" | "account",
+  ) {
+    if (section === "account")
+      router.push({ pathname: "/account", params: { guide: "1" } });
+    else
+      router.push({ pathname: "/preference", params: { section, guide: "1" } });
+  }
+  const configured = result?.state === "selected" || result?.state === "free";
+  const titles = [
+    "Mau mulai dari mana?",
+    "Sesuaikan dengan HP kamu",
+    ai ? "Siapkan Klip AI" : "Siap membuat klip",
+  ];
+  const hint =
+    path === "gallery"
+      ? "Pilih video, lalu geser ujung klip di lini masa untuk memotongnya."
+      : "Coba tambahkan teks di menu Teks, lalu pilih Ekspor untuk menyimpan hasilnya.";
+  const profile = profiles[recommended];
+  if (!focused) return null;
   return (
     <Modal
-      visible
       animationType="fade"
-      onRequestClose={close}
+      onRequestClose={back}
       statusBarTranslucent
       navigationBarTranslucent
     >
       <SafeAreaProvider style={s.page}>
         <SafeAreaView style={s.page}>
           <ScrollView
-            contentContainerStyle={[styles.page, { padding: gutter }]}
+            key={step}
+            contentContainerStyle={{
+              flexGrow: 1,
+              padding: 20,
+              justifyContent: "center",
+            }}
           >
-            <View style={[styles.content, { gap: compact ? gap : 24 }]}>
-              <View style={[s.row, styles.brand]}>
+            <View
+              style={{
+                width: "100%",
+                maxWidth: 490,
+                alignSelf: "center",
+                gap: 18,
+              }}
+            >
+              <View style={s.row}>
                 <Image
                   accessible={false}
                   source={require("../../assets/icons/ic_launcher_foreground.png")}
-                  style={styles.logo}
+                  style={{ width: 36, height: 36, transform: [{ scale: 2.6 }] }}
                 />
-                <Text
-                  accessibilityRole="header"
-                  style={[s.title, styles.wordmark]}
-                >
-                  Ngeklip
-                </Text>
-              </View>
-              <Text style={[s.title, styles.headline]}>
-                Buat klip pertamamu
-              </Text>
-              <View style={[s.card, { gap: compact ? 12 : 20 }]}>
-                {steps.map(([icon, title, detail], i) => (
-                  <View
-                    key={title}
-                    accessible
-                    accessibilityLabel={`Langkah ${i + 1}. ${title}. ${detail}`}
-                    style={[s.row, styles.step]}
-                  >
-                    <View
-                      style={[styles.icon, { backgroundColor: colors.button }]}
-                    >
-                      <Ionicons
-                        name={icon}
-                        size={22}
-                        allowFontScaling={false}
-                        color={colors.accent}
-                      />
-                    </View>
-                    <View style={styles.description}>
-                      <Text style={s.label}>{title}</Text>
-                      <Text style={s.hint}>{detail}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-              <View style={styles.actions}>
+                <Text style={[s.section, { flex: 1 }]}>Ngeklip</Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Mulai Ngeklip"
-                  accessibilityHint="Tutup panduan dan lanjutkan tanpa harus masuk"
-                  onPress={close}
-                  style={({ pressed }) => [
-                    styles.button,
-                    pressed && styles.pressed,
-                  ]}
+                  hitSlop={6}
+                  style={{ paddingVertical: 14 }}
+                  onPress={() => finish()}
                 >
-                  <LinearGradient
-                    colors={brand.button}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <Text style={[s.label, styles.primary]}>Mulai Ngeklip</Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={20}
-                    allowFontScaling={false}
-                    color="white"
-                  />
+                  <Text style={s.label}>Lewati</Text>
                 </Pressable>
-                {!!account && ready && !user && (
-                  <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityHint="Buka formulir akun Ngeklip"
-                      onPress={() => {
-                        close();
-                        router.push("/account");
-                      }}
-                      style={({ pressed }) => [
-                        styles.button,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          s.label,
-                          styles.center,
-                          { color: colors.accent },
-                        ]}
-                      >
-                        Masuk atau daftar
-                      </Text>
-                    </Pressable>
-                    <Text style={[s.hint, styles.center]}>
-                      Edit tanpa akun. Masuk untuk menyalin kunci AI antar-HP.
-                    </Text>
-                  </>
-                )}
               </View>
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {titles.map((_, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        height: 4,
+                        borderRadius: 3,
+                        flex: 1,
+                        backgroundColor:
+                          i <= step ? colors.accent : colors.track,
+                      }}
+                    />
+                  ))}
+                </View>
+                <Text style={[s.hint, { color: colors.accent }]}>
+                  Langkah {step + 1} dari 3
+                </Text>
+                <Text accessibilityRole="header" style={s.title}>
+                  {titles[step]}
+                </Text>
+              </View>
+              {step === 0 && (
+                <>
+                  <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+                    {(Object.keys(paths) as StartPath[]).map((id) => {
+                      const [icon, title, info] = paths[id];
+                      const selected = path === id;
+                      return (
+                        <Pressable
+                          key={id}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected }}
+                          onPress={() => setPath(id)}
+                          style={({ pressed }) => [
+                            s.card,
+                            s.row,
+                            {
+                              borderWidth: 1.5,
+                              borderColor: selected
+                                ? colors.accent
+                                : colors.border,
+                              opacity: pressed ? 0.7 : 1,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={icon}
+                            size={24}
+                            color={colors.accent}
+                          />
+                          <View style={{ flex: 1, gap: 4 }}>
+                            <Text style={s.label}>{title}</Text>
+                            <Text style={s.hint}>{info}</Text>
+                          </View>
+                          <Ionicons
+                            name={
+                              selected ? "radio-button-on" : "radio-button-off"
+                            }
+                            size={20}
+                            color={selected ? colors.accent : colors.muted}
+                          />
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {!!account && ready && !user && (
+                    <>
+                      <Text style={s.hint}>
+                        Akun opsional. Masuk untuk memulihkan kunci AI yang
+                        tersimpan di akunmu.
+                      </Text>
+                      <Button
+                        label="Masuk atau daftar"
+                        icon="person-outline"
+                        onPress={() => visit("account")}
+                      />
+                    </>
+                  )}
+                  {user && (
+                    <Text style={s.hint}>
+                      Kamu sudah masuk ke akun Ngeklip.
+                    </Text>
+                  )}
+                  <Button active label="Lanjutkan" onPress={() => setStep(1)} />
+                </>
+              )}
+              {step === 1 && (
+                <>
+                  <View style={s.card}>
+                    <Text style={[s.label, { color: colors.accent }]}>
+                      Rekomendasi · {profile.preview}
+                    </Text>
+                    <Text style={s.section}>{profile.resolution} · 30 fps</Text>
+                    <Text style={s.hint}>
+                      {recommended === "light"
+                        ? "Pratinjau 360p mengurangi penggunaan memori saat mengedit."
+                        : "Kualitas pratinjau otomatis menyesuaikan memori dan jumlah lapisan."}{" "}
+                      Bitrate ekspor diatur otomatis.
+                    </Text>
+                    <Button
+                      active
+                      label="Pakai rekomendasi"
+                      onPress={() => {
+                        if (save(profile)) setStep(2);
+                      }}
+                    />
+                  </View>
+                  <View style={s.card}>
+                    <Text style={s.label}>Pengaturan saat ini</Text>
+                    <Button
+                      icon="play-circle-outline"
+                      label={
+                        "Pratinjau · " +
+                        values.preview +
+                        " · " +
+                        values.previewQuality
+                      }
+                      onPress={() => visit("preview")}
+                    />
+                    <Button
+                      icon="download-outline"
+                      label={
+                        "Ekspor · " +
+                        values.resolution +
+                        " · " +
+                        values.fps +
+                        " fps"
+                      }
+                      onPress={() => visit("export")}
+                    />
+                    <Button
+                      label="Lanjut dengan pengaturan ini"
+                      onPress={() => setStep(2)}
+                    />
+                  </View>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  <View style={s.card}>
+                    <Text style={s.section}>{paths[path][1]}</Text>
+                    <Text style={s.hint}>
+                      Pratinjau {values.previewQuality} · {values.preview}
+                    </Text>
+                    <Text style={s.hint}>
+                      Ekspor MP4 · {values.resolution} · {values.fps} fps
+                    </Text>
+                    {!ai && <Text style={s.label}>{hint}</Text>}
+                  </View>
+                  {ai && (
+                    <View style={s.card}>
+                      <Text accessibilityLiveRegion="polite" style={s.label}>
+                        {!result
+                          ? "Memeriksa pengaturan AI…"
+                          : result.state === "unsupported"
+                            ? "Analisis YouTube belum tersedia di perangkat ini."
+                            : result.state === "selected"
+                              ? "Model analisis · " + result.model
+                              : result.state === "free"
+                                ? "Kunci tersimpan · Pilih Auto Free di halaman YouTube"
+                                : result.state === "error"
+                                  ? "Kunci AI belum bisa diperiksa."
+                                  : "Hubungkan penyedia AI"}
+                      </Text>
+                      {result && result.state !== "unsupported" && (
+                        <>
+                          <Text style={s.hint}>
+                            {configured
+                              ? "Tempel tautan, ketuk Analisis dengan AI, lalu periksa model dan biaya sebelum menyetujui."
+                              : "Simpan kunci OpenRouter atau OpenCode untuk mencoba model gratis. Untuk penyedia lain, pilih juga model analisis."}
+                          </Text>
+                          <Button
+                            label={
+                              configured
+                                ? "Kelola penyedia AI"
+                                : "Hubungkan penyedia AI"
+                            }
+                            active={!configured}
+                            icon="key-outline"
+                            onPress={() => visit("providers")}
+                          />
+                          <Button
+                            label="Pilih model analisis"
+                            onPress={() => visit("models")}
+                          />
+                          {result.state === "error" && (
+                            <Button
+                              label="Periksa lagi"
+                              onPress={() => setAttempt(attempt + 1)}
+                            />
+                          )}
+                        </>
+                      )}
+                    </View>
+                  )}
+                  {(!ai || configured) && (
+                    <Button
+                      active
+                      icon={paths[path][0]}
+                      label={
+                        ai
+                          ? "Buka YouTube"
+                          : path === "gallery"
+                            ? "Pilih video dari galeri"
+                            : "Buka editor Senja"
+                      }
+                      onPress={() => finish(path)}
+                    />
+                  )}
+                  {ai && !configured && (
+                    <>
+                      <Text style={s.hint}>
+                        Tanpa AI, tempel tautan dan ketuk Periksa tautan untuk
+                        memilih bagian video sendiri.
+                      </Text>
+                      <Button
+                        label="Buka YouTube tanpa AI"
+                        icon="logo-youtube"
+                        onPress={() => finish("youtube")}
+                      />
+                      <Button
+                        label="Coba Senja tanpa AI"
+                        onPress={() => finish("demo")}
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {step > 0 && (
+                <Button icon="arrow-back" label="Kembali" onPress={back} />
+              )}
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -183,30 +437,3 @@ export function Onboarding({ close }: { close: () => void }) {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flexGrow: 1, justifyContent: "center" },
-  content: { width: "100%", maxWidth: 460, alignSelf: "center" },
-  brand: { justifyContent: "center", minHeight: 52 },
-  logo: { width: 44, height: 44, transform: [{ scale: 432 / 156 }] },
-  wordmark: { fontSize: 28, flexShrink: 1 },
-  headline: { textAlign: "center", fontSize: 23 },
-  step: { alignItems: "flex-start", gap: 12 },
-  icon: { padding: 10, borderRadius: 14 },
-  description: { flex: 1, gap: 3 },
-  actions: { gap: 4 },
-  button: {
-    minHeight: 50,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    gap: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: 16,
-  },
-  primary: { flexShrink: 1, color: "#FFFFFF", textAlign: "center" },
-  center: { textAlign: "center" },
-  pressed: { opacity: 0.72 },
-});
