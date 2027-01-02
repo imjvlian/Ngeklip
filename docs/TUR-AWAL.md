@@ -15,4 +15,6 @@ Batas awal untuk profil Hemat adalah RAM 4.608 MiB atau kurang, memori tersedia 
 - [x] APK tanpa Metro dan tanpa SDK iklan. Tur ulang mencapai langkah 10 dan membuka editor Senja. Preferensi dipertahankan.
 - [x] Pada versi akhir, gambar pertama 0,32 detik dan respons geser sekitar 0,45 detik. Rekomendasi Seimbang.
 - [x] Sebelum penyempurnaan animasi, tombol Sebelumnya kembali ke langkah yang sesuai dan sorotan YouTube membuka formulir tautan.
-- [ ] Uji instalasi bersih, HP RAM 4 GB, pembesaran teks, dan ukur kelancaran animasi saat berpindah tab.
+- [x] Instalasi baru dengan ID paket sementara di Samsung. Daftar gratis dan Masuk membuka tab yang sesuai. Kembali menampilkan layar sambutan. Tidak ada formulir yang dikirim.
+- [x] Tamu langsung masuk ke pemeriksaan perangkat. Membuka ulang sebelum tur selesai mengulang pemeriksaan tanpa meminta login. Setelah Akhiri tur, aplikasi langsung membuka Beranda. Pembaruan aplikasi utama juga langsung membuka Beranda.
+- [ ] Uji HP RAM 4 GB, pembesaran teks, dan ukur kelancaran animasi saat berpindah tab.
