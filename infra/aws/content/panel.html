@@ -152,21 +152,141 @@
         padding: 18px;
       }
     }
+    body {
+      background:
+        radial-gradient(ellipse at top left, #221532, transparent 55%), #101014;
+    }
+    main {
+      max-width: 1200px;
+    }
+    nav,
+    .tabs,
+    .tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    nav {
+      margin: 22px 0;
+    }
+    nav button {
+      background: transparent;
+      color: #d0c5dc;
+    }
+    nav [aria-pressed="true"] {
+      background: #422456;
+      color: white;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .metrics div,
+    .preview {
+      border: 1px solid #493452;
+      background: #211b2a;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .metrics b {
+      display: block;
+      font-size: 24px;
+      letter-spacing: -0.5px;
+    }
+    .preview {
+      margin: 16px 0;
+      overflow-wrap: anywhere;
+    }
+    .preview p {
+      margin: 5px 0;
+    }
+    button:hover:enabled {
+      filter: brightness(1.25);
+      background-color: #553568;
+    }
+    .tools button {
+      font-size: 12px;
+      padding: 9px;
+    }
+    .tools {
+      margin-bottom: 12px;
+    }
+    .line,
+    footer {
+      flex-wrap: wrap;
+    }
+    .line {
+      border-bottom: 1px solid #393340;
+      padding-bottom: 10px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    section,
+    aside {
+      min-width: 0;
+    }
+    output {
+      display: block;
+      margin-top: 12px;
+    }
+    input[type="search"] {
+      width: 100%;
+      height: 44px;
+      border: 1px solid #54455d;
+      border-radius: 10px;
+      padding: 10px;
+      background: #100e14;
+      color: white;
+    }
+    progress {
+      width: 100%;
+      accent-color: #df6ad9;
+    }
+    #items,
+    #people {
+      max-height: 360px;
+      overflow: auto;
+    }
   </style>
   <main>
     <header>
       <b class="brand"><img src="/logo.png" alt="" />Ngeklip</b
       ><small>Admin lokal · Sydney</small>
     </header>
-    <h1>Kelola aplikasi</h1>
-    <p>
-      Perubahan yang diterbitkan berlaku untuk semua pengguna versi beta yang
-      terhubung.
-    </p>
-    <article>
+    <h1>Pusat kendali</h1>
+    <p id="sync">Memeriksa koneksi layanan…</p>
+    <div class="metrics">
+      <div><small>Kredit AWS</small><b id="credits">—</b></div>
+      <div><small>Aset audio</small><b id="count">—</b></div>
+      <div><small>Akun terdaftar</small><b id="users">—</b></div>
+      <div><small>Akun Nova</small><b id="members">—</b></div>
+    </div>
+    <nav aria-label="Bagian admin">
+      <button data-page="app" aria-pressed="true">Aplikasi</button>
+      <button data-page="accounts" aria-pressed="false">Pengguna</button>
+      <button data-page="cloud" aria-pressed="false">Biaya AWS</button>
+      <button data-page="nova" aria-pressed="false">Simulasi Nova</button>
+    </nav>
+    <article id="app" data-view>
       <section>
+        <div class="line">
+          <h2>Pengaturan beta</h2>
+          <button id="reload">Muat ulang</button>
+        </div>
         <fieldset id="controls" disabled>
           <h2>Pengumuman Beranda</h2>
+          <div class="tools">
+            <button id="maintenance">Siapkan pemeliharaan</button>
+            <button id="release">Info pembaruan</button>
+            <button id="reset">Batalkan perubahan</button>
+          </div>
+          <small
+            >Pemeliharaan menjeda analisis YouTube dan kedua jenis iklan. Editor
+            dan ekspor tetap tersedia.</small
+          >
           <textarea
             id="announcement"
             maxlength="180"
@@ -174,6 +294,7 @@
             aria-label="Pengumuman"
             placeholder="Kosongkan untuk menyembunyikan pengumuman"
           ></textarea>
+          <small id="length"></small>
           <label
             ><span
               >Analisis YouTube<small
@@ -196,13 +317,18 @@
             ><input id="rewarded" type="checkbox"
           /></label>
           <footer>
-            <button id="reload">Muat ulang</button
+            <span id="changes"></span
             ><button id="save" disabled>Terbitkan perubahan</button>
           </footer>
         </fieldset>
         <output id="message">Menghubungkan ke AWS…</output>
       </section>
       <aside>
+        <h2>Pratinjau Beranda</h2>
+        <div class="preview">
+          <strong>Kabar Ngeklip</strong>
+          <p id="preview"></p>
+        </div>
         <h2>Distribusi konten</h2>
         <div class="line">Konfigurasi <strong id="revision">—</strong></div>
         <div class="line">Katalog audio <strong id="catalog">—</strong></div>
@@ -215,7 +341,50 @@
         >
       </aside>
     </article>
-    <section>
+    <section id="accounts" data-view hidden>
+      <div class="line">
+        <h2>Pengguna</h2>
+        <button id="loadUsers">Muat akun</button>
+      </div>
+      <p id="userInfo">
+        Muat data Supabase untuk melihat jumlah akun dan paket. Simulasi Nova
+        tidak dihitung.
+      </p>
+      <input
+        type="search"
+        id="search"
+        aria-label="Cari pengguna"
+        placeholder="Cari awal ID, status, atau paket"
+        disabled
+      />
+      <div id="people"></div>
+      <a
+        href="https://supabase.com/dashboard/projects"
+        target="_blank"
+        rel="noreferrer"
+        >Kelola akun di Supabase ↗</a
+      >
+    </section>
+    <section id="cloud" data-view hidden>
+      <div class="line">
+        <h2>Kredit dan anggaran</h2>
+        <button id="loadCosts">Perbarui biaya</button>
+      </div>
+      <p id="expiry"></p>
+      <div id="budgets"></div>
+      <small
+        >Nilai berlaku untuk akun AWS. Anggaran hanya memberi peringatan.</small
+      >
+      <p>
+        <a
+          href="https://console.aws.amazon.com/billing/home#/budgets"
+          target="_blank"
+          rel="noreferrer"
+          >Buka AWS Budgets ↗</a
+        >
+      </p>
+    </section>
+    <section id="nova" data-view hidden>
       <h2>Nova · Simulasi lokal</h2>
       <p>
         Uji akses langganan dengan data contoh. Akun dan tagihan tetap utuh.

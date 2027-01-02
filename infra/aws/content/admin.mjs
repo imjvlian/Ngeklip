@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { snapshot, save } from "./storage.mjs";
+import { snapshot, save, aws } from "./storage.mjs";
+import { accounts, costs } from "./overview.mjs";
 import { simulate } from "../nova/simulate.mjs";
 const host = "127.0.0.1:4387";
 const files = new Map([
@@ -35,6 +36,10 @@ const server = createServer(async (req, res) => {
       return res.end(bytes);
     }
     if (req.headers["x-ngeklip"] !== "local") return reply(403, {});
+    if (req.method === "GET" && req.url === "/costs")
+      return reply(200, await costs(aws));
+    if (req.method === "GET" && req.url === "/accounts")
+      return reply(200, await accounts());
     if (req.method === "GET" && req.url === "/nova")
       return reply(200, await simulate());
     if (req.method === "GET" && req.url === "/state")

@@ -14,20 +14,23 @@ const win = join(
   "Programs/Amazon/AWSCLIV2/aws.exe",
 );
 const exe = process.platform === "win32" && existsSync(win) ? win : "aws";
-async function aws(...args) {
+export async function aws(...args) {
+  const { NGEKLIP_ADMIN_SUPABASE_KEY, ...env } = process.env;
   const { stdout } = await promisify(execFile)(
     exe,
     [
       "--profile",
       "ngeklip-dev",
       "--region",
-      "ap-southeast-2",
+      ["freetier", "budgets"].includes(args[0])
+        ? "us-east-1"
+        : "ap-southeast-2",
       "--no-cli-pager",
       "--output",
       "json",
       ...args,
     ],
-    { windowsHide: true, timeout: 30000 },
+    { windowsHide: true, timeout: 30000, env },
   );
   return JSON.parse(stdout || "{}");
 }
