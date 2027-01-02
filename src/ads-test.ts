@@ -1,13 +1,17 @@
 import { requireOptionalNativeModule } from "expo";
+import type { ExportAdPort } from "./ad-policy";
 
 // Public Android LevelPlay identifiers. The test suite never requests a unit.
 const appKey = "2b4f84e65";
 const rewardedUnit = "4n4q0i4a7qqkqvv7";
+const interstitialUnit = "fz0fcuzhlti6bva4";
 const native = requireOptionalNativeModule<{
   testEnabled: boolean;
   rewardEnabled?: boolean;
   hasUse(owner: string, asset: string): boolean;
   consumeUse(owner: string, asset: string): boolean;
+  prepareExportAd(appKey: string, unit: string): Promise<void>;
+  finishExportAd(show: boolean): Promise<void>;
   watchReward(
     appKey: string,
     unit: string,
@@ -19,6 +23,16 @@ const native = requireOptionalNativeModule<{
 }>("NgeklipAds");
 
 export const adsTestEnabled = native?.testEnabled === true;
+export const exportAds: ExportAdPort | undefined =
+  native?.rewardEnabled === true &&
+  !adsTestEnabled &&
+  typeof native.prepareExportAd === "function" &&
+  typeof native.finishExportAd === "function"
+    ? {
+        prepare: () => native.prepareExportAd(appKey, interstitialUnit),
+        finish: (show) => native.finishExportAd(show),
+      }
+    : undefined;
 export const rewardEnabled =
   !adsTestEnabled &&
   native?.rewardEnabled === true &&

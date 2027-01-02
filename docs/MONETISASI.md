@@ -21,7 +21,7 @@ Ngeklip memakai Unity LevelPlay di modul Android Kotlin sesuai [panduan mediasi 
 - [x] Daftarkan Ngeklip Android di LevelPlay sebagai aplikasi sementara, hubungkan [jaringan Unity Ads](https://docs.unity.com/en-us/grow/levelplay/sdk/android/networks/guides/unity-ads) dan buat dua unit iklan.
 - [x] Sediakan App Key LevelPlay untuk uji integrasi atas permintaan dari Pengaturan. Build biasa tidak menyertakan SDK atau adapter.
 - [x] Gunakan ID unit Rewarded LevelPlay yang disalin dari dashboard untuk build internal khusus aset.
-- [ ] Cocokkan ID unit [interstitial](https://docs.unity.com/en-us/grow/levelplay/sdk/android/interstitial-integration) sebelum memasang iklan setelah ekspor. Pisahkan dari Placement ID Unity Ads. Simpan kredensial administrasi di luar aplikasi dan repo.
+- [x] Gunakan ID unit [interstitial](https://docs.unity.com/en-us/grow/levelplay/sdk/android/interstitial-integration) dari dashboard pada APK internal. Kredensial administrasi tetap di luar aplikasi dan repo.
 - [ ] Periksa status Nova dan persyaratan privasi sebelum inisialisasi. Lewati iklan bila status belum jelas. Periksa kembali kelayakan dan kesiapan iklan saat file berhasil disimpan. Jangan kirim isi proyek, judul, tautan sumber atau kunci AI ke SDK.
 - [ ] Verifikasi adapter dan iklan uji dengan [LevelPlay Integration Test Suite](https://docs.unity.com/en-us/grow/levelplay/sdk/android/integration-test-suite) pada APK tanpa Metro. Uji alur ekspor aplikasi secara terpisah di OPPO 4 GB dan Samsung. Ukur RAM serta waktu sampai file tersedia dengan dan tanpa SDK.
 - [ ] Sebelum produksi, periksa deklarasi data, konfigurasi jaringan, batas frekuensi dan penonaktifan mode uji. Pastikan tidak ada tayangan produksi selama pengembangan.
@@ -45,6 +45,19 @@ APK arm64 tanpa Metro, LevelPlay 9.8.0, Test Suite 1.2.0. Layar jaringan awalnya
 - [ ] Uji OPPO, penutupan iklan, konfirmasi reward satu kali, dan alur pengguna sebenarnya. Uji per jaringan belum membuktikan pemberian akses aset atau pemicu setelah ekspor.
 
 ### Aturan iklan
+
+#### Interstitial di build internal
+
+APK dengan `-PngeklipRewarded=true` mendukung kedua format. Aktifkan Interstitial di LevelPlay → Test devices terlebih dahulu. Pada layar ekspor, pilih **Uji iklan setelah ekspor** dan konfirmasi untuk satu ekspor. Tanpa pilihan ini, aplikasi tidak meminta iklan ekspor. Build standar tetap tanpa SDK.
+
+- Muat iklan sejak pengguna menyetujui uji. Panel menunjukkan status pemuatan dan pengguna tetap bisa menyimpan video kapan saja. Tampilkan iklan satu kali hanya jika sudah siap saat Android mengonfirmasi penyimpanan ke galeri dan mengembalikan URI MediaStore. Jangan menunggu iklan setelah penyimpanan selesai.
+- Batalkan kesempatan jika proses gagal, dibatalkan, masuk latar belakang, akun berubah atau jaringan tidak tersedia. Hasil dari layar pemulihan tidak memicu iklan. Jeda uji dua menit berlaku untuk interstitial setelah tayangan Rewarded atau Interstitial dalam sesi yang sama.
+- Pada build internal, gunakan `app_metadata.plan` dari sesi Supabase. Nova dapat memasang stiker tanpa reward dan tidak mendapat opsi iklan ekspor. Akun tanpa kolom paket dan tamu dianggap Clipper. Sesi belum siap atau nilai paket tidak dikenal menonaktifkan kedua alur. Sebelum rilis tetap perlu verifikasi pembelian dan masa berlaku di server.
+
+- [x] Samsung SM-F721B, 2 Januari 2027. Dua ekspor Senja 1080p berdurasi 10 detik tersimpan. Saat pemuatan dimulai bersamaan dengan ekspor pertama, iklan tidak muncul. Pada APK berikutnya, panel menampilkan **Iklan siap** sebelum penyimpanan. Unity Ads tampil sekitar dua detik setelah menekan Simpan. Setelah kembali, layar hasil tetap menunjukkan video tersimpan.
+- [ ] Periksa callback tayangan saat kembali lewat launcher. Android mencatat aktivitas layar penuh Unity kedua selama dua detik. Jumlah aktivitas belum membuktikan jumlah tayangan. Uji akun Nova di perangkat setelah paket dapat diverifikasi.
+
+#### Kebijakan rilis
 
 - Pastikan file tersimpan dan tersedia walau iklan gagal. Lewati jika offline, iklan belum siap, ekspor gagal atau dibatalkan, atau pengguna Nova. Jangan tampilkan iklan di tengah penyuntingan, analisis atau render.
 - Evaluasi satu kali per hasil pada jeda alami. Jika ekspor selesai di latar belakang, jangan memunculkan iklan tiba-tiba saat pengguna kembali. Hindari pemicu ganda dari layar yang dibuka ulang.

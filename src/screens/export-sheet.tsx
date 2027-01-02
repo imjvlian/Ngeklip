@@ -1,6 +1,9 @@
 import { userMessage } from "../user-message";
 import { useEffect, useRef, useState } from "react";
-import { Modal, ScrollView, Text, View } from "react-native";
+import { Alert, AppState, Modal, ScrollView, Text, View } from "react-native";
+import { exportAd } from "../ad-policy";
+import { exportAds } from "../ads-test";
+import { useAccount } from "../account";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { clock, type ProjectDocument } from "../clip";
 import {
@@ -38,6 +41,25 @@ export function ExportSheet({
   const busy = starting || running;
   const done = status.state === "done";
   const available = !!engine?.startExport;
+  const plan = useAccount((a) => a.plan);
+  const owner = useAccount((a) => a.user?.id ?? "guest");
+  const [adState, setAdState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
+  const adEnabled = adState === "loading" || adState === "ready";
+  const ad = useRef<ReturnType<typeof exportAd> | null>(null);
+  useEffect(() => {
+    const stop = () => {
+      ad.current?.stop();
+      ad.current = null;
+      setAdState("idle");
+    };
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") stop();
+    });
+    return () => {
+      sub.remove();
+      stop();
+    };
+  }, [owner, plan]);
   useEffect(() => {
     if (!running || !engine) return;
     let active = true;
@@ -50,6 +72,7 @@ export function ExportSheet({
         setNotice("");
         if (next.state !== "running") {
           pending.current = false;
+          ad.current?.complete(next);
           return;
         }
       } catch {
@@ -63,15 +86,37 @@ export function ExportSheet({
       clearTimeout(timer);
     };
   }, [running]);
+  function prepareAd() {
+    if (exportAds && !pending.current && plan === "clipper") {
+      const eligible = () => {
+        const account = useAccount.getState();
+        return (
+          AppState.currentState === "active" &&
+          account.ready &&
+          account.plan === "clipper" &&
+          (account.user?.id ?? "guest") === owner
+        );
+      };
+      if (!eligible()) return;
+      setAdState("loading");
+      ad.current = exportAd(exportAds, eligible, (loaded) => {
+        if (!pending.current)
+          setAdState(loaded ? "ready" : "failed");
+      });
+      ad.current.start();
+    }
+  }
   async function start() {
     if (pending.current) return;
     pending.current = true;
     setStarting(true);
     setNotice("");
+    setAdState("idle");
     try {
       await startExport(doc, options);
       setStatus({ state: "running", progress: 0 });
     } catch (err) {
+      ad.current?.stop();
       pending.current = false;
       setStatus({
         state: "error",
@@ -201,10 +246,36 @@ export function ExportSheet({
             </Text>
           )}
           {!!notice && <Text style={s.hint}>{notice}</Text>}
+          {exportAds && available && !busy && !done && plan === "clipper" && (
+            <Button
+              label={{
+                idle: "Uji iklan setelah ekspor",
+                loading: "Memuat iklan · Matikan",
+                ready: "Iklan siap · Matikan",
+                failed: "Iklan tidak tersedia · Coba lagi",
+              }[adState]}
+              active={adEnabled}
+              onPress={() => {
+                if (adEnabled) {
+                  ad.current?.stop();
+                  return setAdState("idle");
+                }
+                Alert.alert(
+                  "Uji iklan setelah ekspor?",
+                  "Aktifkan hanya jika pengujian Interstitial sudah aktif untuk perangkat ini di LevelPlay. Jika belum, iklan nyata bisa tampil. Unity Ads dan ironSource dapat menerima informasi perangkat. Berlaku untuk satu ekspor.",
+                  [
+                    { text: "Batal", style: "cancel" },
+                    { text: "Aktifkan", onPress: prepareAd },
+                  ],
+                );
+              }}
+            />
+          )}
           {running && (
             <Button
               label="Batalkan ekspor"
               onPress={() => {
+                ad.current?.stop();
                 engine
                   ?.cancelExport()
                   .catch(() => setNotice("Pembatalan gagal. Coba lagi."));

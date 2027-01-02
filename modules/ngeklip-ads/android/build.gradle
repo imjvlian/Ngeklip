@@ -13,6 +13,7 @@ if (adsTest && rewarded) throw new GradleException('Use either the integration s
 android {
   namespace 'expo.modules.ngeklipads'
   sourceSets.main.java.srcDir(rewarded ? 'src/rewarded/java' : adsTest ? 'src/suite/java' : 'src/disabled/java')
+  if (rewarded) sourceSets.main.manifest.srcFile('src/rewarded/AndroidManifest.xml')
 }
 
 dependencies {

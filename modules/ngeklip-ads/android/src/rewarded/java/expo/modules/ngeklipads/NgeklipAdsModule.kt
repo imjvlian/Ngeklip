@@ -1,10 +1,14 @@
 package expo.modules.ngeklipads
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import com.unity3d.mediation.*
 import com.unity3d.mediation.rewarded.*
+import com.unity3d.mediation.interstitial.*
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
@@ -21,11 +25,33 @@ class NgeklipAdsModule : Module() {
   }
   private var readyKey: String? = null
   private var active: Request? = null
+  private var exportAd: ExportAd? = null
+  private var quietUntil = 0L
+
+  private fun quiet() { quietUntil = SystemClock.elapsedRealtime() + 120_000L }
+
+  private fun online(): Boolean = runCatching {
+    val cm = appContext.currentActivity?.getSystemService(ConnectivityManager::class.java)
+    cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+  }.getOrDefault(false)
 
   override fun definition() = ModuleDefinition {
     Name("NgeklipAds")
     Constant("rewardEnabled") { true }
     Events("assetUnlocked")
+    AsyncFunction("prepareExportAd") { appKey: String, unit: String, promise: Promise ->
+      if (active != null || exportAd != null || SystemClock.elapsedRealtime() < quietUntil || !online()) {
+        promise.reject("ERR_SKIP_AD", "Iklan dilewati.", null)
+      } else {
+        val request = ExportAd(unit, promise)
+        exportAd = request
+        request.start(appKey)
+      }
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("finishExportAd") { show: Boolean ->
+      exportAd?.finish(show)
+      Unit
+    }.runOnQueue(Queues.MAIN)
     Function("hasUse") { owner: String, asset: String ->
       access.available(access.key(owner, asset))
     }
@@ -34,7 +60,7 @@ class NgeklipAdsModule : Module() {
     }
     AsyncFunction("watchReward") { appKey: String, unit: String, owner: String, asset: String, promise: Promise ->
       val key = access.key(owner, asset)
-      if (active != null || appKey.isBlank() || unit.isBlank() || access.available(key)) {
+      if (active != null || exportAd != null || appKey.isBlank() || unit.isBlank() || access.available(key)) {
         promise.reject("ERR_REWARD_BUSY", "Iklan belum tersedia.", null)
       } else {
         val request = Request(key, unit, promise)
@@ -42,8 +68,86 @@ class NgeklipAdsModule : Module() {
         request.start(appKey)
       }
     }.runOnQueue(Queues.MAIN)
-    OnActivityEntersBackground { active?.cancelLoading() }
-    OnDestroy { active?.finish(false) }
+    OnActivityEntersBackground {
+      exportAd?.finish(false)
+      active?.cancelLoading()
+    }
+    OnDestroy {
+      exportAd?.finish(false)
+      active?.finish(false)
+    }
+  }
+
+  private inner class ExportAd(val unit: String, val promise: Promise) {
+    private var video: LevelPlayInterstitialAd? = null
+    private var loaded = false
+    private val timeout = Runnable { finish(false) }
+
+    fun start(appKey: String) {
+      main.postDelayed(timeout, 30_000L)
+      try {
+        if (readyKey == appKey) return load()
+        val context = requireNotNull(appContext.currentActivity).applicationContext
+        LevelPlay.init(context, LevelPlayInitRequest.Builder(appKey).build(),
+          object : LevelPlayInitListener {
+            override fun onInitFailed(error: LevelPlayInitError) {
+              main.post { finish(false) }
+            }
+            override fun onInitSuccess(configuration: LevelPlayConfiguration) {
+              main.post {
+                readyKey = appKey
+                if (exportAd === this@ExportAd) load()
+              }
+            }
+          })
+      } catch (_: Exception) { finish(false) }
+    }
+
+    private fun load() {
+      try {
+        val candidate = LevelPlayInterstitialAd(unit)
+        video = candidate
+        candidate.setListener(object : LevelPlayInterstitialAdListener {
+          override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
+            main.post {
+              if (exportAd === this@ExportAd && !loaded) {
+                loaded = true
+                main.removeCallbacks(timeout)
+                promise.resolve()
+              }
+            }
+          }
+          override fun onAdLoadFailed(error: LevelPlayAdError) {
+            main.post { finish(false) }
+          }
+          override fun onAdDisplayed(adInfo: LevelPlayAdInfo) = Unit
+          override fun onAdDisplayFailed(error: LevelPlayAdError, adInfo: LevelPlayAdInfo) = Unit
+        })
+        candidate.loadAd()
+      } catch (_: Exception) { finish(false) }
+    }
+
+    fun finish(show: Boolean) {
+      if (exportAd !== this) return
+      exportAd = null
+      main.removeCallbacks(timeout)
+      val ad = video
+      video = null
+      if (!loaded) {
+        promise.reject("ERR_SKIP_AD", "Iklan dilewati.", null)
+        return
+      }
+      if (!show || ad == null || !online() || SystemClock.elapsedRealtime() < quietUntil) return
+      try {
+        val activity = appContext.currentActivity ?: return
+        if (!activity.isFinishing && !activity.isDestroyed && ad.isAdReady()) {
+          quiet()
+          ad.showAd(activity)
+        }
+      } catch (_: Exception) {
+        // The exported file is already in MediaStore.
+      }
+    }
   }
 
   private inner class Request(key: String, val unit: String, val promise: Promise) {
@@ -101,7 +205,7 @@ class NgeklipAdsModule : Module() {
           override fun onAdDisplayFailed(error: LevelPlayAdError, adInfo: LevelPlayAdInfo) {
             main.post { finish(false) }
           }
-          override fun onAdDisplayed(adInfo: LevelPlayAdInfo) = Unit
+          override fun onAdDisplayed(adInfo: LevelPlayAdInfo) { main.post { quiet() } }
           override fun onAdClosed(adInfo: LevelPlayAdInfo) {
             main.post { if (showing) finish(true) }
           }

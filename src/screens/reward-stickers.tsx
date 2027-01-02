@@ -47,6 +47,7 @@ export function RewardStickers({
   disabled: boolean;
 }) {
   const { s } = useAppearance();
+  const plan = useAccount((a) => a.plan);
   const owner = useAccount((a) => (a.ready ? (a.user?.id ?? "guest") : null));
   const [, refresh] = useReducer((x: number) => x + 1, 0);
   const [busy, setBusy] = useState(false);
@@ -71,11 +72,20 @@ export function RewardStickers({
 
   function choose({ id, label }: (typeof stickers)[number]) {
     if (!owner || pending.current || owner !== currentOwner()) return;
-    if (hasUse(owner, id)) {
+    if (plan === "nova" || hasUse(owner, id)) {
       add(
         () => renderAsset("sticker", label),
         (insert) => {
-          if (!valid.current || owner !== currentOwner()) return false;
+          if (
+            !valid.current ||
+            owner !== currentOwner() ||
+            plan !== useAccount.getState().plan
+          )
+            return false;
+          if (plan === "nova") {
+            insert();
+            return true;
+          }
           const used = applyReward(owner, id, insert);
           refresh();
           return used;
@@ -83,6 +93,7 @@ export function RewardStickers({
       );
       return;
     }
+    if (plan !== "clipper") return;
     pause();
     setMessage("");
     Alert.alert(
@@ -93,7 +104,12 @@ export function RewardStickers({
         {
           text: "Sudah terdaftar, tonton",
           onPress: async () => {
-            if (!valid.current || pending.current || currentOwner() !== owner)
+            if (
+              !valid.current ||
+              pending.current ||
+              currentOwner() !== owner ||
+              useAccount.getState().plan !== "clipper"
+            )
               return;
             pending.current = true;
             setBusy(true);
@@ -118,18 +134,23 @@ export function RewardStickers({
     );
   }
 
+  if (plan === "unknown") return null;
   return (
     <View style={{ gap: 8 }}>
       <Text style={s.label}>Stiker premium</Text>
       {stickers.map((item) => {
-        const available = owner && hasUse(owner, item.id);
+        const available = plan === "nova" || (owner && hasUse(owner, item.id));
         return (
           <View key={item.id} style={{ ...s.row, gap: 8, flexWrap: "wrap" }}>
             <Preview label={item.label} />
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{item.label}</Text>
               <Text style={s.hint}>
-                {available ? "Siap dipakai sekali" : "1 iklan · 1 kali pakai"}
+                {plan === "nova"
+                  ? "Termasuk Nova"
+                  : available
+                    ? "Siap dipakai sekali"
+                    : "1 iklan · 1 kali pakai"}
               </Text>
             </View>
             <Button

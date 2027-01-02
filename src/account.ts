@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { selectAccount } from "./account-keys";
 import { AppState } from "react-native";
 import { create } from "zustand";
+import { adPlan, type AdPlan } from "./ad-policy";
 import type { TransferPort } from "./key-transfer";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -29,14 +30,16 @@ export const account =
     : null;
 
 export const useAccount = create<{
+  plan: AdPlan;
   user: { id: string; email: string } | null;
   ready: boolean;
-}>(() => ({ user: null, ready: !account }));
+}>(() => ({ user: null, ready: !account, plan: adPlan(!account, undefined) }));
 if (account) {
   account.auth.onAuthStateChange((_, session) => {
     const u = session?.user;
     selectAccount(account, u?.email ? u.id : "");
     useAccount.setState({
+      plan: adPlan(true, u?.app_metadata?.plan),
       user: u?.email ? { id: u.id, email: u.email } : null,
       ready: true,
     });
