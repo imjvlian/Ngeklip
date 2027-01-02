@@ -1,7 +1,8 @@
 import { userMessage } from "../user-message";
 import type { Section } from "../editor-groups";
 import { alignJoins, beatCuts, visibleBeats } from "../beats";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { previewClock } from "../preview-sync";
 import { Text, View } from "react-native";
 import { useVideoPlayer, type VideoPlayer } from "expo-video";
 import { useEvent } from "expo";
@@ -54,14 +55,21 @@ function TrackPlayer({
       maxBufferBytes: 2097152,
     };
   });
-  const { status } = useEvent(player, "statusChange", {
-    status: player.status,
-  });
+  const initialStatus = useMemo(() => ({ status: player.status }), [player]);
+  const { status } = useEvent(player, "statusChange", initialStatus);
+  const sync = useMemo(previewClock, [player]);
+  const gain = trackGain(audio, track, time, duration);
   useEffect(() => {
-    const elapsed = time - track.start;
-    const length = Math.min(trackLength(track), duration - track.start);
-    const position = (Math.max(0, elapsed) + (track.inPoint ?? 0)) / 1000;
-    if (!uri || !playing || elapsed < 0 || elapsed >= length || track.muted) {
+    player.volume = gain;
+  }, [player, gain]);
+  const elapsed = time - track.start;
+  const length = Math.min(trackLength(track), duration - track.start);
+  const target = Math.max(0, elapsed) + (track.inPoint ?? 0);
+  const active = playing && elapsed >= 0 && elapsed < length && !track.muted;
+  useEffect(() => {
+    const position = target / 1000;
+    if (!active || !uri || status !== "readyToPlay") sync.reset();
+    if (!uri || !active) {
       if (player.playing) player.pause();
       if (
         uri &&
@@ -71,14 +79,13 @@ function TrackPlayer({
         player.currentTime = position;
       return;
     }
-    if (status !== "readyToPlay") return;
-    player.volume = trackGain(audio, track, time, duration);
-    if (
-      Math.abs(player.currentTime - position) > (player.playing ? 0.18 : 0.03)
-    )
+    if (status !== "readyToPlay" || !sync.due(target, 1, performance.now()))
+      return;
+    const running = player.playing;
+    if (Math.abs(player.currentTime - position) > (running ? 0.18 : 0.03))
       player.currentTime = position;
-    if (!player.playing) player.play();
-  }, [player, audio, track, time, playing, duration, status, uri]);
+    if (!running) player.play();
+  }, [player, active, target, sync, status, uri]);
   return null;
 }
 export function AudioPreview({

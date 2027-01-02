@@ -17,6 +17,7 @@ class NativeVideoModule : Module() {
   private val voice = VoiceCapture()
   private val sound = SoundPreview()
   private val speakers = SpeakerScanner()
+  private val previewProxy = PreviewProxy()
   private val vod = YoutubeRanges()
   override fun definition() = ModuleDefinition {
     Name("NativeVideo")
@@ -38,6 +39,10 @@ class NativeVideoModule : Module() {
       withContext(Dispatchers.IO) { speakers.scan(context, key, start.toLong(), end.toLong(), token) }
     }
     AsyncFunction("stopSpeakers") { token: String -> speakers.cancel(token) }
+    AsyncFunction("preparePreviewProxy") { key: String, shortEdge: Int, token: String, promise: expo.modules.kotlin.Promise ->
+      previewProxy.prepare(requireNotNull(appContext.reactContext).applicationContext, key, shortEdge, token, promise)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("cancelPreviewProxy") { token: String -> previewProxy.cancel(token) }.runOnQueue(Queues.MAIN)
     AsyncFunction("scanFacecam") Coroutine { key: String, start: Double, end: Double ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { scanFacecam(context, key, start.toLong(), end.toLong()) }
@@ -48,9 +53,9 @@ class NativeVideoModule : Module() {
       sound.sync(requireNotNull(appContext.reactContext).applicationContext, id, uri, settings, time.toLong(), rate.toFloat(), gain.toFloat(), playing)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("releaseSound") { id: String -> sound.release(id) }.runOnQueue(Queues.MAIN)
-    OnActivityEntersBackground { voice.pause(); sound.setForeground(false) }
-    OnActivityEntersForeground { voice.resume(); sound.setForeground(true) }
-    OnDestroy { voice.pause(); sound.setForeground(false); vod.cancel() }
+    OnActivityEntersBackground { voice.pause(); sound.setForeground(false); previewProxy.setForeground(false) }
+    OnActivityEntersForeground { voice.resume(); sound.setForeground(true); previewProxy.setForeground(true) }
+    OnDestroy { voice.pause(); sound.setForeground(false); vod.cancel(); previewProxy.setForeground(false) }
     Constant("supportsYtDlp") { vod.enabled }
     AsyncFunction("cancelYoutube") { id: String -> vod.cancel(id) }
     AsyncFunction("youtubeSignals") Coroutine { id: String, video: String, language: String ->
@@ -110,13 +115,17 @@ class NativeVideoModule : Module() {
     Constant("supportsSubtitles") { true }
     Constant("supportsImages") { true }
     AsyncFunction("startExport") { request: String ->
+      previewProxy.cancelAll()
       val context = requireNotNull(appContext.reactContext).applicationContext
       ExportJob.start(context, request)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("exportStatus") { exporter.status() }.runOnQueue(Queues.MAIN)
     AsyncFunction("cancelExport") { exporter.cancel() }.runOnQueue(Queues.MAIN)
     AsyncFunction("interrupted") { ExportJob.interrupted(requireNotNull(appContext.reactContext)) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("retryExport") { ExportJob.retry(requireNotNull(appContext.reactContext).applicationContext) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("retryExport") {
+      previewProxy.cancelAll()
+      ExportJob.retry(requireNotNull(appContext.reactContext).applicationContext)
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("discardExport") { ExportJob.discard(requireNotNull(appContext.reactContext)) }.runOnQueue(Queues.MAIN)
     AsyncFunction("analyzeMotion") Coroutine { request: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext

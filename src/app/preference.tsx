@@ -170,6 +170,16 @@ export default function Preference() {
                 dan hasil ekspor tetap tajam.
               </Text>
               <Options
+                title="Salinan ringan untuk pratinjau"
+                current={values.proxyMode}
+                values={["Otomatis", "Nonaktif"] as const}
+                choose={(proxyMode) => save({ proxyMode })}
+              />
+              <Text style={s.hint}>
+                Untuk video lokal beresolusi tinggi, editor dapat membuat
+                salinan sementara di perangkat. Ekspor tetap memakai video asli.
+              </Text>
+              <Options
                 title="Penggunaan memori"
                 current={values.preview}
                 values={["Hemat", "Seimbang", "Lancar"] as const}

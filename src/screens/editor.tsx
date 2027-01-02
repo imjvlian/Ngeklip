@@ -65,6 +65,7 @@ import { CaptionControls } from "./caption-controls";
 import { TemplateForm } from "./template-form";
 import { applyEdit, type EditTemplate } from "../edit-template";
 import { deviceBuffer } from "../preview-player";
+import { SharedPreview, usePreviewProxy } from "./use-preview-proxy";
 import { formatSpace } from "../preferences";
 import { usePreferences } from "../preferences-store";
 import { ClipCanvas } from "./clip-canvas";
@@ -296,6 +297,13 @@ export default function Editor({
       p.audioMixingMode = "mixWithOthers";
     },
   );
+  const proxy = usePreviewProxy(
+    player,
+    uri,
+    playbackUri,
+    ready && previewActive && !saving && !appended,
+    !!doc.pip?.length,
+  );
   const analyzed =
     hasLayerMotion(doc) ||
     !!doc.effects?.some((e) => e.intensity > 0) ||
@@ -495,7 +503,7 @@ export default function Editor({
     finish(true);
   }
   return (
-    <>
+    <SharedPreview.Provider value={proxy}>
       <View
         style={{ flex: 1 }}
         onLayout={(e) => measure(e.nativeEvent.layout)}
@@ -923,7 +931,8 @@ export default function Editor({
                     </View>
                   )}
                   <Text style={s.hint}>
-                    {info} ·{" "}
+                    {info}
+                    {proxy ? " · Pratinjau ringan" : ""} ·{" "}
                     {store.writing
                       ? "Menyimpan…"
                       : store.saved
@@ -1019,7 +1028,7 @@ export default function Editor({
           }}
         />
       )}
-    </>
+    </SharedPreview.Provider>
   );
 }
 

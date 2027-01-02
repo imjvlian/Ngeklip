@@ -29,8 +29,10 @@ P95 mengukur durasi frame UI dalam jendela sekitar dua detik setelah ketukan. Be
 - [x] 27A · Pengukuran pembukaan dan lima tab utama di OPPO.
 - [x] 27B.1 · Siapkan tampilan awal Proyek saat Beranda senggang dan ukur ulang navigasi.
 - [ ] Pisahkan biaya toolbar, daftar dan thumbnail dalam pengujian terkontrol dengan proyek sintetis yang sama.
-- [ ] 27C · Ukur gestur, seek dan sinkronisasi multilayer pada perangkat yang sama.
-- [ ] 27D · Evaluasi proxy untuk sumber berat dengan ekspor dari sumber asli.
+- [x] 27C · Optimasi sinkronisasi PiP dan audio serta uji navigasi waktu pada Samsung.
+- [ ] Ukur selisih audio dan video dengan penanda terkalibrasi serta ulangi gestur multilayer di OPPO 4 GB.
+- [x] 27D · Proxy lokal untuk pratinjau sumber utama dan PiP dari sumber sama.
+- [ ] Bandingkan ekspor MP4 dengan proxy aktif dan nonaktif, termasuk sumber 4K dan video panjang.
 - [ ] 27E–H · Antrean, pemulihan, suhu saat render dan pengujian lintas perangkat.
 
 
@@ -72,3 +74,21 @@ Peluncuran dingin 1172, 770 dan 667 ms dengan PSS 121, 139 dan 142 MiB. Median 7
 | Beranda | 2/48 | 30 | 176 | 3/59 | 32 | 178 |
 
 Dibanding 27B, P95 frame pertama kali masuk Proyek turun dari 121 ke 69 ms dan proporsi tersendat dari 20% ke 14,9%. Saat kembali, P95 berubah dari 28 ke 27 ms tetapi proporsi tersendat naik dari 3,9% ke 8,3%. PSS tertinggi terukur naik dari 172 ke 178 MiB. Satu sampel tiap kunjungan belum cukup untuk menyimpulkan peningkatan konsisten. Skenario menunggu Beranda sebelum ketukan dan tidak mengukur frame selama persiapan atau ketukan sebelum 900 ms.
+
+## 27C–D · Editor multilayer dan salinan ringan
+
+2 Januari 2027, Samsung SM-F721B, APK arm64 tanpa Metro SHA-256 `F2889EF61A3C0A2156F6904DC7FD43503D877FEF60E3D969805B603B1292FF08`. Hasil ini terpisah dari OPPO.
+
+- Saat pemutaran stabil, pemeriksaan jam PiP dan audio dilakukan sekitar 10 kali per detik tanpa mengurangi frekuensi animasi dan volume. Perubahan kecepatan, mundur dan lompatan besar segera diperiksa. Simulasi dua PiP dan satu trek audio pada 30 fps selama 10 detik menghasilkan 300 pemeriksaan dari sebelumnya 900.
+- Pengaturan pratinjau menyediakan pilihan Otomatis atau Nonaktif. Video lokal dengan sisi panjang minimal 1920 piksel dan sisi pendek di atas target bisa mendapat salinan H.264 360p, 540p atau 720p. Pemutaran utama menunggu jeda sebelum berganti. PiP senyap dari sumber yang sama berbagi berkas. Kegagalan memakai sumber asli. File proxy tidak ditulis ke dokumen proyek atau parameter ekspor.
+- Batas cache 256 MiB dan cadangan ruang kosong 256 MiB. Jika perkiraan ukuran terlalu besar atau durasi lebih dari 90 menit, video asli tetap digunakan. Proses dibatalkan saat ekspor atau masuk latar belakang. Cache yatim dibersihkan saat menyiapkan salinan baru.
+- TypeScript, pemeriksaan teks rilis, 434 tes JavaScript dan 3 tes Kotlin ProxyCacheTest lulus.
+
+| Pengukuran di Samsung | Frame tersendat / total | P95 UI | PSS sesaat |
+| --- | ---: | ---: | ---: |
+| Gaming Facecam, sampel saat putar | 2/67 | 15 ms | 250 MiB |
+| Gaming Facecam, tiga geseran | 2/29 | 20 ms | 246 MiB |
+| Gaming Squad Otomatis, putar, jeda dan geser | 2/123 | 11 ms | 307 MiB |
+| Editor 1080p dengan salinan ringan, geser, putar dan jeda | 1/101 | 12 ms | 320 MiB |
+
+Pratinjau template Facecam mencapai 4/4 detik. Squad mencapai 6/10 detik setelah digeser. Klip sintetis H.264 1920 × 1080, 30 fps dengan nada uji 9 detik menampilkan indikator Pratinjau ringan dan berhenti pada 7,023 detik. Editor ditutup tanpa menyimpan dan klip uji dihapus dari galeri. Cache internal tidak diperiksa langsung. Tidak ada ekspor, pengukuran selisih audio-video, pengujian multitouch, atau pembandingan proxy nonaktif di HP ini. Jumlah frame UI tidak menunjukkan frame video yang hilang atau peningkatan performa relatif.

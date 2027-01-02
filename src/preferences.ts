@@ -18,6 +18,7 @@ export const preferences = z.strictObject({
   errorStats: z.boolean().catch(false),
   preview: z.enum(["Hemat", "Seimbang", "Lancar"]).catch("Seimbang"),
   previewQuality: z.enum(previewQualities).catch("Otomatis"),
+  proxyMode: z.enum(["Otomatis", "Nonaktif"]).catch("Otomatis"),
   resolution: z.enum(["720p", "1080p"]).catch("1080p"),
   fps: z.enum(["24", "30", "60"]).catch("30"),
   bitrate: z

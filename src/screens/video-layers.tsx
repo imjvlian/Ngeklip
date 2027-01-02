@@ -1,4 +1,5 @@
 import { scanSquadHost } from "../facecam-import";
+import { SharedPreview } from "./use-preview-proxy";
 import {
   canUseSquad,
   gamingSquad,
@@ -54,6 +55,7 @@ import {
 import { clock, demo, localSource } from "../clip";
 import { GalleryError, localFile, pickVideo, playbackSource } from "../gallery";
 import { deviceBuffer, silentPreview } from "../preview-player";
+import { previewClock } from "../preview-sync";
 import { inspectTracks } from "../video-info";
 import {
   appendedAt,
@@ -218,7 +220,24 @@ type AuxiliaryProps = ClockCallbacks & {
   muted: boolean;
 };
 
-export function AuxiliaryVideo({
+export function AuxiliaryVideo(props: AuxiliaryProps) {
+  const shared = useContext(SharedPreview);
+  const proxy =
+    props.muted && shared?.key === props.clip.uri ? shared.uri : undefined;
+  const [failed, setFailed] = useState<string>();
+  if (proxy && failed !== proxy)
+    return (
+      <LayerPlayer
+        key={proxy}
+        {...props}
+        proxy={proxy}
+        onError={() => setFailed(proxy)}
+      />
+    );
+  return <LayerPlayer key={props.clip.uri} {...props} />;
+}
+function LayerPlayer({
+  proxy,
   initialStill,
   animatedCaptions,
   clip,
@@ -229,8 +248,14 @@ export function AuxiliaryVideo({
   onTime,
   onEnd,
   onError,
-}: AuxiliaryProps) {
-  const source = useMemo(() => playerSource(clip.uri), [clip.uri]);
+}: AuxiliaryProps & { proxy?: string }) {
+  const source = useMemo<VideoSource>(
+    () =>
+      proxy
+        ? { uri: proxy, contentType: "progressive" }
+        : playerSource(clip.uri),
+    [clip.uri, proxy],
+  );
   const player = useVideoPlayer(source, (p) => {
     p.preservesPitch = true;
     p.audioMixingMode = "mixWithOthers";
@@ -246,9 +271,9 @@ export function AuxiliaryVideo({
   useEffect(() => {
     player.timeUpdateEventInterval = muted ? 0 : analyzed ? 1 / 30 : 0.1;
   }, [player, muted, analyzed]);
-  const { status } = useEvent(player, "statusChange", {
-    status: player.status,
-  });
+  const initialStatus = useMemo(() => ({ status: player.status }), [player]);
+  const { status } = useEvent(player, "statusChange", initialStatus);
+  const sync = useMemo(previewClock, [player]);
   useEffect(() => {
     player.volume = muted ? 0 : Math.max(0, Math.min(volume, 1));
   }, [player, muted, volume]);
@@ -280,6 +305,7 @@ export function AuxiliaryVideo({
   }, [onError]);
 
   useEffect(() => {
+    if (!playing || status !== "readyToPlay") sync.reset();
     if (!source || status === "error") {
       errorHandler.current?.(
         "Video tambahan tidak bisa diputar. Periksa sumber dan dukungan codec.",
@@ -291,10 +317,12 @@ export function AuxiliaryVideo({
       if (!playing) player.pause();
       return;
     }
+    if (playing && !sync.due(sourceMs, rate, performance.now())) return;
     if (
       !initialized.current ||
       (playing
-        ? Math.abs(player.currentTime * 1000 - sourceMs) > 350
+        ? Math.abs(player.currentTime * 1000 - sourceMs) >
+          (muted && rate === 1 ? 180 : 350)
         : pausedTarget.current !== sourceMs)
     ) {
       // A seek may emit loading → ready again for the same paused frame.
@@ -307,7 +335,7 @@ export function AuxiliaryVideo({
     if (playing && !finished.current) {
       if (!player.playing) player.play();
     } else if (player.playing) player.pause();
-  }, [player, playing, status, sourceMs, source]);
+  }, [player, playing, status, sourceMs, source, rate, sync, muted]);
 
   function finish() {
     if (!playing || finished.current) return;
@@ -441,6 +469,10 @@ export function AppendedPreview({
 }
 
 export function Pips({ doc, time, playing, beats }: PreviewProps) {
+  const total = useMemo(
+    () => (doc.pip?.length ? outputDuration(doc) : 0),
+    [doc],
+  );
   return (
     <>
       {doc.pip?.map((clip, index) => {
@@ -457,19 +489,13 @@ export function Pips({ doc, time, playing, beats }: PreviewProps) {
                 clip.layerMotion,
                 time,
                 clip.offset,
-                Math.min(
-                  outputDuration(doc),
-                  clip.offset + clip.end - clip.start,
-                ),
+                Math.min(total, clip.offset + clip.end - clip.start),
                 beats,
               )
             }
             transform={clip.transform}
             time={time - clip.offset}
-            duration={Math.min(
-              outputDuration(doc) - clip.offset,
-              clip.end - clip.start,
-            )}
+            duration={Math.min(total - clip.offset, clip.end - clip.start)}
           >
             <AuxiliaryVideo
               initialStill={time === 0}
