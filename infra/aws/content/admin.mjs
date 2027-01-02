@@ -5,6 +5,7 @@ import { accounts, costs } from "./overview.mjs";
 import { simulate } from "../nova/simulate.mjs";
 import { manage } from "./assets.mjs";
 import { createPush } from "./push.mjs";
+import { metrics } from "../metrics/summary.mjs";
 const push = createPush();
 import { simulateAccess } from "./private-simulation.mjs";
 const host = "127.0.0.1:4387";
@@ -13,6 +14,7 @@ const files = new Map([
   ["/admin.js", ["panel.js", "text/javascript"]],
   ["/assets.js", ["assets.js", "text/javascript"]],
   ["/push.js", ["push.js", "text/javascript"]],
+  ["/metrics.js", ["metrics.js", "text/javascript"]],
   [
     "/logo.png",
     ["../../../assets/icons/ic_launcher_foreground.png", "image/png"],
@@ -42,6 +44,8 @@ const server = createServer(async (req, res) => {
       return res.end(bytes);
     }
     if (req.headers["x-ngeklip"] !== "local") return reply(403, {});
+    if (req.method === "GET" && /^\/metrics\/(1|7|30)$/.test(req.url))
+      return reply(200, await metrics(Number(req.url.split("/").at(-1))));
     if (req.method === "GET" && req.url === "/private-simulation")
       return reply(200, await simulateAccess());
     if (req.method === "GET" && req.url === "/costs")

@@ -1,4 +1,5 @@
 import { localSpeech, deviceSpeechProfile } from "../local-speech";
+import { count as countUsage } from "../usage-client";
 import {
   localModels,
   needsSpeechWarning,
@@ -257,6 +258,7 @@ export function TranscriptPanel({
           : undefined,
       );
       if (active() && transcript) {
+        if (!testAttention) countUsage("localOk");
         if (testAttention && started)
           setMeasurement(
             (flash ? "Flash" : "Standar") +
@@ -270,6 +272,8 @@ export function TranscriptPanel({
       }
     } catch (e) {
       const code = e instanceof Error ? e.message : "";
+      if (active() && !testAttention && code !== "cancelled")
+        countUsage(code === "download" ? "localDownload" : "localFailed");
       if (active())
         setError(
           code === "localBusy"
@@ -421,6 +425,7 @@ export function TranscriptPanel({
       );
       if (current.current !== id) return;
       if (result.status !== "ok") {
+        if (result.status !== "silent") countUsage("speechFailed");
         if (result.status === "silent") session.current = null;
         const label = "Bagian " + partNumber + "/" + state.parts.length;
         return fail(
@@ -454,10 +459,12 @@ export function TranscriptPanel({
       });
       change({ transcript });
       session.current = null;
+      countUsage("speechOk");
       setPage(0);
       setStage("idle");
       current.current = "";
     } catch {
+      if (current.current === id) countUsage("speechFailed");
       fail(
         id,
         state.completed === state.parts.length ? "speechTimeline" : "failed",

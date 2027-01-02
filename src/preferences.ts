@@ -14,6 +14,8 @@ export const preferences = z.strictObject({
   news: z.boolean().catch(false),
   updates: z.boolean().catch(false),
   pushConsent: z.boolean().catch(false),
+  usageStats: z.boolean().catch(false),
+  errorStats: z.boolean().catch(false),
   preview: z.enum(["Hemat", "Seimbang", "Lancar"]).catch("Seimbang"),
   previewQuality: z.enum(previewQualities).catch("Otomatis"),
   resolution: z.enum(["720p", "1080p"]).catch("1080p"),

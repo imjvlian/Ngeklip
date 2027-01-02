@@ -1,4 +1,5 @@
 import { gamingSquad, speakerCall } from "../gaming-squad";
+import { count } from "../usage-client";
 import { applyEdit, slotSummary } from "../edit-template";
 import { resolveYouTube, type LocalSelection } from "../vod";
 import type { ProjectDocument } from "../clip";
@@ -108,8 +109,10 @@ export function useOpenEditor(
           call,
         );
         launchEditor({ ...video, startInAI, selection, downloaded });
+        count("galleryOk");
       }
     } catch (err) {
+      count(err instanceof GalleryError ? "galleryFormat" : "galleryFailed");
       setError(
         err instanceof GalleryError
           ? err.message

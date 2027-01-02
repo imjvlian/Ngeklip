@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, Redirect } from "expo-router";
 import { useMemo } from "react";
 import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppearance, Button } from "../screens/ui";
 import { StorageSettings } from "../screens/storage-settings";
@@ -228,6 +228,43 @@ export default function Preference() {
           )}
           {section === "privacy" && (
             <>
+              <Text style={s.section}>Bantu tingkatkan Ngeklip</Text>
+              <Text style={s.hint}>
+                Kedua pilihan ini opsional. Aplikasi hanya mengirim jumlah
+                keberhasilan atau kegagalan impor, analisis, transkripsi dan
+                ekspor ke AWS di Sydney. Tidak ada nama, ID akun, tautan, media,
+                isi transkrip atau pesan kesalahan yang disertakan.
+              </Text>
+              {(["usageStats", "errorStats"] as const).map((key) => {
+                const label =
+                  key === "usageStats"
+                    ? "Statistik penggunaan"
+                    : "Laporan kegagalan";
+                return (
+                  <View key={key} style={s.row}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.label}>{label}</Text>
+                      <Text style={s.hint}>
+                        {key === "usageStats"
+                          ? "Hitung berapa kali fitur berhasil digunakan."
+                          : "Hitung jenis kendala, seperti batas permintaan atau model gagal diunduh."}
+                      </Text>
+                    </View>
+                    <Switch
+                      accessibilityLabel={label}
+                      value={values[key]}
+                      onValueChange={(value) => void save({ [key]: value })}
+                      trackColor={{ false: colors.track, true: colors.accent }}
+                    />
+                  </View>
+                );
+              })}
+              <Text style={s.hint}>
+                Alamat IP diperlukan untuk koneksi, tetapi tidak disimpan dalam
+                statistik. Hitungan di HP hanya ada di memori. Mematikan pilihan
+                menghapus hitungan yang belum dikirim. Total harian yang sudah
+                digabung dijadwalkan untuk dihapus setelah 30 hari.
+              </Text>
               <Text style={s.label}>Data di perangkat</Text>
               <Text style={s.hint}>
                 Ngeklip menyimpan proyek, salinan video impor, nama profil,

@@ -1,4 +1,5 @@
 import { gamingSquad } from "../gaming-squad";
+import { count as countUsage } from "../usage-client";
 import { router } from "expo-router";
 import { useAccountKeys } from "../account-keys";
 import { MomentList } from "./moment-list";
@@ -335,6 +336,7 @@ export function YoutubeAiPanel({
         if (!active()) throw new FlowError("cancelled");
         resume.current = undefined;
         setResult(output);
+        countUsage("analysisOk");
         select(output.items.map((_, i) => i));
       } else {
         const get = (m: LinkResult["items"][number]) =>
@@ -388,6 +390,18 @@ export function YoutubeAiPanel({
       }
     } catch (e) {
       if (mounted.current) {
+        if (
+          !result &&
+          active() &&
+          !(e instanceof FlowError && e.message === "cancelled")
+        )
+          countUsage(
+            e instanceof LimitError
+              ? "analysisLimit"
+              : e instanceof CatalogError
+                ? "analysisCatalog"
+                : "analysisFailed",
+          );
         if (active() && e instanceof FlowError && e.message === "speechCredit")
           report(
             "Transkripsi · " +

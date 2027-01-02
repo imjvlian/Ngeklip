@@ -1,4 +1,5 @@
 import { userMessage } from "../user-message";
+import { count } from "../usage-client";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Modal, ScrollView, Switch, Text, View } from "react-native";
 import { exportAd } from "../ad-policy";
@@ -75,6 +76,8 @@ export function ExportSheet({
         setStatus(next);
         setNotice("");
         if (next.state !== "running") {
+          if (pending.current && next.state === "done") count("exportOk");
+          if (pending.current && next.state === "error") count("exportFailed");
           pending.current = false;
           ad.current?.complete(next);
           return;
@@ -118,6 +121,7 @@ export function ExportSheet({
       await startExport(doc, options);
       setStatus({ state: "running", progress: 0 });
     } catch (err) {
+      count("exportStart");
       ad.current?.stop();
       pending.current = false;
       setStatus({
