@@ -1,4 +1,5 @@
 import { sourceActions } from "./source-actions";
+import { targets } from "./onboarding";
 import { ProfileAvatar } from "./profile-avatar";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -107,6 +108,7 @@ export function HomeHeader({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Proyek Baru"
+        ref={targets.create}
         accessibilityHint="Pilih sumber video"
         accessibilityState={{ disabled }}
         disabled={disabled}
@@ -142,6 +144,7 @@ export function HomeHeader({
           return (
             <Pressable
               key={label}
+              ref={targets[label]}
               disabled={disabled}
               onPress={action}
               accessibilityRole="button"

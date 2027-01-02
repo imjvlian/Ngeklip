@@ -1,6 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setupAnalysis, profiles, recommendProfile } from "../src/setup.ts";
+
+test("Playback benchmark reacts to slow startup, stalls and slow seeking independently", () => {
+  const memory = { totalMiB: 8192, availableMiB: 3800, low: false };
+  const smooth = { firstFrameMs: 350, playbackRatio: 0.98, seekMs: 140 };
+  assert.equal(recommendProfile(memory, smooth), "balanced");
+  for (const issue of [
+    { firstFrameMs: 2000 },
+    { playbackRatio: 0.7 },
+    { seekMs: 900 },
+  ]) {
+    assert.equal(recommendProfile(memory, { ...smooth, ...issue }), "light");
+  }
+  assert.equal(
+    recommendProfile({ ...memory, totalMiB: 4096 }, smooth),
+    "light",
+  );
+});
 import { preferences } from "../src/preferences.ts";
 
 test("Setup recommends a lighter preview for limited RAM and respects unrelated settings", () => {

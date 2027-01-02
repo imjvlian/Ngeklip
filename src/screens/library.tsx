@@ -135,8 +135,10 @@ export default function Library({
     <SafeAreaView style={s.page} edges={["top", "left", "right"]}>
       {!projectsOnly && (
         <FirstVisit
+          scroll={list}
           launch={(path) => {
-            if (path === "youtube") showSheet("youtube");
+            if (path === "create") showSheet("create");
+            else if (path === "youtube") showSheet("youtube");
             else if (path === "demo") playDemo();
             else void importVideo();
           }}

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Alert,
   Linking,
@@ -16,6 +16,7 @@ import Storage from "expo-sqlite/kv-store";
 import { Paths } from "expo-file-system";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAccount } from "../../account";
+import { targets, tourScroll } from "../../screens/onboarding";
 import { useAccountKeys } from "../../account-keys";
 import { useAppearance, brand } from "../../screens/ui";
 import { ProfileAvatar } from "../../screens/profile-avatar";
@@ -49,7 +50,7 @@ const accents = {
   dark: ["#FF86BA", "#C4A6FF", "#FFAA88", "#9EBEFF"],
 };
 export default function Settings() {
-  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const list = tourScroll.settings;
   useScrollToTop(list);
   const { s, scheme, colors, mode } = useAppearance();
   const { values } = usePreferences();
@@ -117,6 +118,10 @@ export default function Settings() {
     <SafeAreaView edges={["top", "left", "right"]} style={s.page}>
       <ScrollView
         ref={list}
+        onScroll={(event) => {
+          tourScroll.offset = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={32}
         contentContainerStyle={[s.body, { paddingBottom: 32, gap: 20 }]}
       >
         <Text accessibilityRole="header" style={s.title}>
@@ -181,6 +186,7 @@ export default function Settings() {
                   return (
                     <Pressable
                       key={item}
+                      ref={targets[item]}
                       accessibilityRole={external ? "link" : "button"}
                       accessibilityLabel={label + ", " + summaries[item]}
                       onPress={() => open(item)}

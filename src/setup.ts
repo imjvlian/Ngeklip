@@ -1,7 +1,12 @@
 import type { Preferences } from "./preferences";
 import type { SpeechMemory } from "./speech-profile";
 
-export type StartPath = "gallery" | "youtube" | "demo";
+export type StartPath = "gallery" | "youtube" | "demo" | "create";
+export type PlaybackSample = {
+  firstFrameMs: number;
+  playbackRatio: number;
+  seekMs: number;
+};
 export const profiles = {
   light: {
     preview: "Hemat",
@@ -19,9 +24,16 @@ export const profiles = {
   },
 } as const satisfies Record<string, Partial<Preferences>>;
 
-export function recommendProfile(memory?: SpeechMemory): keyof typeof profiles {
-  return memory &&
-    (memory.low || memory.totalMiB <= 4608 || memory.availableMiB < 1024)
+export function recommendProfile(
+  memory?: SpeechMemory,
+  sample?: PlaybackSample,
+): keyof typeof profiles {
+  return (memory &&
+    (memory.low || memory.totalMiB <= 4608 || memory.availableMiB < 1024)) ||
+    (sample &&
+      (sample.firstFrameMs > 1800 ||
+        sample.playbackRatio < 0.85 ||
+        sample.seekMs > 750))
     ? "light"
     : "balanced";
 }
