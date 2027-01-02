@@ -128,6 +128,13 @@ export async function generateSound(index: number, preview = false) {
   };
   return { track, preview: target.uri };
 }
+export async function stickerPreview(label: string) {
+  if (!native?.creatorImage) return;
+  const info = await native.creatorImage("sticker", label);
+  if (info.uri.startsWith(Paths.cache.uri.replace(/\/+$/, "") + "/"))
+    return new File(info.uri);
+}
+
 export async function renderAsset(
   kind: "gif" | "emoji" | "sticker",
   value = "",

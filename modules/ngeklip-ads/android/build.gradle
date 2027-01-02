@@ -8,12 +8,17 @@ version = '0.1.0'
 
 // Only an explicitly opted-in APK may contain the SDK, adapters and their manifests.
 def adsTest = providers.gradleProperty('ngeklipAdsTest').orNull == 'true'
+def rewarded = providers.gradleProperty('ngeklipRewarded').orNull == 'true'
+if (adsTest && rewarded) throw new GradleException('Use either the integration suite or rewarded ads.')
 android {
   namespace 'expo.modules.ngeklipads'
-  sourceSets.main.java.srcDir(adsTest ? 'src/suite/java' : 'src/disabled/java')
+  sourceSets.main.java.srcDir(rewarded ? 'src/rewarded/java' : adsTest ? 'src/suite/java' : 'src/disabled/java')
 }
 
-if (adsTest) {
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}
+if (adsTest || rewarded) {
   dependencies {
     implementation 'com.unity3d.ads-mediation:mediation-sdk:9.8.0'
     implementation 'com.unity3d.ads-mediation:unityads-adapter:5.17.0'

@@ -16,6 +16,8 @@ import { type Track } from "../audio";
 import { importAudio, deleteAudio } from "../audio-files";
 import { imageFile, pickImage } from "../image-files";
 import { Button, useAppearance } from "./ui";
+import { rewardEnabled } from "../ads-test";
+import { RewardStickers } from "./reward-stickers";
 import {
   clone,
   previewUri,
@@ -685,6 +687,9 @@ export function ArtLibrary({
                 />
               ))}
             </View>
+          )}
+          {tab === "Stiker" && canCreate && rewardEnabled && (
+            <RewardStickers add={add} pause={pause} disabled={disabled} />
           )}
           {tab === "GIF" && (
             <>

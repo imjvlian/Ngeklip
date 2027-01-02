@@ -20,7 +20,8 @@ Ngeklip memakai Unity LevelPlay di modul Android Kotlin sesuai [panduan mediasi 
 - [ ] Sebelum mendaftar, cocokkan ID rilis Android `com.devbyjvlian.ngeklip` di konfigurasi Expo, APK/AAB hasil build dan Google Play. APK uji lama memakai ID berbeda. Pertahankan instalasi lama sampai pemindahan proyek lokal terverifikasi.
 - [x] Daftarkan Ngeklip Android di LevelPlay sebagai aplikasi sementara, hubungkan [jaringan Unity Ads](https://docs.unity.com/en-us/grow/levelplay/sdk/android/networks/guides/unity-ads) dan buat dua unit iklan.
 - [x] Sediakan App Key LevelPlay untuk uji integrasi atas permintaan dari Pengaturan. Build biasa tidak menyertakan SDK atau adapter.
-- [ ] Cocokkan kedua Ad Unit ID LevelPlay dengan dashboard sebelum memasang [interstitial](https://docs.unity.com/en-us/grow/levelplay/sdk/android/interstitial-integration) dan rewarded di alur pengguna. Pisahkan dari Placement ID Unity Ads. Simpan kredensial administrasi di luar aplikasi dan repo.
+- [x] Gunakan ID unit Rewarded LevelPlay yang disalin dari dashboard untuk build internal khusus aset.
+- [ ] Cocokkan ID unit [interstitial](https://docs.unity.com/en-us/grow/levelplay/sdk/android/interstitial-integration) sebelum memasang iklan setelah ekspor. Pisahkan dari Placement ID Unity Ads. Simpan kredensial administrasi di luar aplikasi dan repo.
 - [ ] Periksa status Nova dan persyaratan privasi sebelum inisialisasi. Lewati iklan bila status belum jelas. Periksa kembali kelayakan dan kesiapan iklan saat file berhasil disimpan. Jangan kirim isi proyek, judul, tautan sumber atau kunci AI ke SDK.
 - [ ] Verifikasi adapter dan iklan uji dengan [LevelPlay Integration Test Suite](https://docs.unity.com/en-us/grow/levelplay/sdk/android/integration-test-suite) pada APK tanpa Metro. Uji alur ekspor aplikasi secara terpisah di OPPO 4 GB dan Samsung. Ukur RAM serta waktu sampai file tersedia dengan dan tanpa SDK.
 - [ ] Sebelum produksi, periksa deklarasi data, konfigurasi jaringan, batas frekuensi dan penonaktifan mode uji. Pastikan tidak ada tayangan produksi selama pengembangan.
@@ -52,12 +53,22 @@ APK arm64 tanpa Metro, LevelPlay 9.8.0, Test Suite 1.2.0. Layar jaringan awalnya
 
 ### Rewarded · Satu aset selama 24 jam
 
-**Keputusan produk, belum aktif di aplikasi.** Satu reward yang terkonfirmasi membuka satu aset premium pilihan pengguna selama 24 jam sejak konfirmasi. Aset lain tetap terkunci. Contohnya, akses yang dimulai Senin pukul 15.30 berakhir Selasa pukul 15.30 di zona waktu yang sama.
+**Tersedia di build internal khusus Rewarded.** Satu reward yang terkonfirmasi membuka satu aset premium pilihan pengguna selama 24 jam sejak konfirmasi. Aset lain tetap terkunci. Contohnya, akses yang dimulai Senin pukul 15.30 berakhir Selasa pukul 15.30 di zona waktu yang sama.
 
 - Tampilkan pratinjau dan tombol **Tonton iklan untuk membuka aset ini selama 24 jam**. Selama akses aktif, tampilkan sisa waktu dan izinkan pemakaian berulang di beberapa proyek tanpa iklan tambahan.
 - Kaitkan reward dengan aset yang dipilih sebelum iklan dimulai. Menutup iklan tanpa konfirmasi reward tidak memberi akses. Proses konfirmasi yang sama sekali saja, termasuk jika diterima setelah iklan ditutup.
 - Setelah masa akses berakhir, penggunaan baru memerlukan reward baru. Aset yang sudah diterapkan tetap bisa diedit dan diekspor di proyek tersebut. Terapkan skema ini hanya pada aset dengan lisensi yang mendukungnya.
-- [ ] Uji dua aset berbeda, penggunaan berulang, buka ulang aplikasi, pembatalan, konfirmasi terlambat atau ganda, serta akses sesaat sebelum dan tepat saat 24 jam berakhir. Pastikan proyek lama tetap bisa diekspor.
+- [x] Tes otomatis dengan jam dan penyimpanan simulasi mencakup dua aset, akun berbeda, penggunaan berulang, pembacaan ulang, kegagalan, konfirmasi terlambat atau ganda serta batas tepat 24 jam.
+- [ ] Verifikasi di perangkat setelah mengaktifkan pengujian. Buka ulang aplikasi dan proyek, uji pembatalan, lalu verifikasi ekspor sesudah kedaluwarsa.
+
+#### Uji di editor
+
+1. Dari folder Android gunakan `.\gradlew.bat :app:assembleRelease -PngeklipRewarded=true -PreactNativeArchitectures=arm64-v8a`. Flag ini terpisah dari `ngeklipAdsTest`. Build reguler tidak menampilkan stiker beriklan dan tetap menyediakan semua stiker gratis.
+2. **Sebelum menonton, daftarkan HP dan aktifkan pengujian untuk Rewarded di [LevelPlay → Test devices](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/integration-testing).** Pilihan Test di panel Integration Test Suite tidak berlaku di editor. Permintaan SDK biasa bisa menghasilkan iklan nyata. Jangan sebarkan APK internal ini.
+3. Buka **Aset kreator → Stiker**. Periksa pratinjau CLUTCH dan GGWP, pilih satu, lalu tekan **Buka 24 jam**. Hanya setelah konfirmasi pengguna, aplikasi memulai SDK dan meminta iklan. Jika tidak tersedia, pilih stiker gratis atau coba lagi nanti.
+4. Setelah [konfirmasi reward](https://docs.unity.com/en-us/grow/levelplay/sdk/android/rewarded-ads-integration), ketuk **Pakai**. Gambar menjadi PNG lokal milik proyek. Tidak ada pemeriksaan ulang akses pada saat memutar atau mengekspor gambar yang sudah dipasang.
+
+Akses tersimpan per akun di perangkat, dengan ruang lokal terpisah untuk tamu. Waktu mengikuti jam perangkat. Sinkronisasi lintas perangkat, validasi server, verifikasi Nova dan kebijakan privasi produksi masih perlu diselesaikan sebelum peluncuran.
 
 ## Usulan yang belum diputuskan
 
