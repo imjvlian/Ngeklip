@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { snapshot, save, aws } from "./storage.mjs";
 import { accounts, costs } from "./overview.mjs";
 import { simulate } from "../nova/simulate.mjs";
+import { manage } from "./assets.mjs";
 const host = "127.0.0.1:4387";
 const files = new Map([
   ["/", ["panel.html", "text/html"]],
   ["/admin.js", ["panel.js", "text/javascript"]],
+  ["/assets.js", ["assets.js", "text/javascript"]],
   [
     "/logo.png",
     ["../../../assets/icons/ic_launcher_foreground.png", "image/png"],
@@ -15,7 +17,7 @@ const files = new Map([
 const server = createServer(async (req, res) => {
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   );
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -46,7 +48,7 @@ const server = createServer(async (req, res) => {
       return reply(200, await snapshot());
     if (
       req.method === "POST" &&
-      req.url === "/config" &&
+      (req.url === "/config" || req.url === "/assets") &&
       req.headers.origin === "http://" + host &&
       req.headers["content-type"] === "application/json"
     ) {
@@ -54,12 +56,13 @@ const server = createServer(async (req, res) => {
       let len = 0;
       for await (const part of req) {
         len += part.length;
-        if (len > 4096) return reply(413, {});
+        if (len > (req.url === "/assets" ? 34 * 1024 * 1024 : 4096))
+          return reply(413, {});
         chunks.push(part);
       }
-      const config = await save(
-        JSON.parse(Buffer.concat(chunks).toString("utf8")),
-      );
+      const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const config =
+        req.url === "/assets" ? await manage(input) : await save(input);
       return reply(200, config);
     }
     reply(404, {});

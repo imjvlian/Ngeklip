@@ -136,7 +136,7 @@ export async function stickerPreview(label: string) {
 }
 
 export async function renderAsset(
-  kind: "gif" | "emoji" | "sticker",
+  kind: "gif" | "emoji" | "sticker" | "png",
   value = "",
 ): Promise<PictureAsset | undefined> {
   if (!native?.creatorImage) throw Error("Perbarui Ngeklip.");
@@ -144,7 +144,7 @@ export async function renderAsset(
   let temp: File | undefined;
   let png: File | undefined;
   try {
-    if (kind === "gif") {
+    if (kind === "gif" && !value) {
       const result = await getDocumentAsync({
         type: "image/gif",
         copyToCacheDirectory: true,

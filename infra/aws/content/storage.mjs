@@ -89,7 +89,13 @@ export async function put(bucket, key, body, etag) {
       "--checksum-algorithm",
       "SHA256",
       "--content-type",
-      audio ? "audio/wav" : "application/json",
+      audio
+        ? "audio/wav"
+        : key.endsWith(".gif")
+          ? "image/gif"
+          : key.endsWith(".png")
+            ? "image/png"
+            : "application/json",
       "--cache-control",
       audio ? "public,max-age=3600" : "public,max-age=60",
       ...(etag ? ["--if-match", etag] : ["--if-none-match", "*"]),

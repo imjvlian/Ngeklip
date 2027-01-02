@@ -28,6 +28,11 @@ class NativeVideoModule : Module() {
       val cache = requireNotNull(appContext.reactContext).cacheDir
       withContext(Dispatchers.IO) { catalogAudio(cache, root, sha, bytes) }
     }
+    AsyncFunction("catalogVisual") Coroutine { root: String, sha: String, bytes: Int, ext: String ->
+      val cache = requireNotNull(appContext.reactContext).cacheDir
+      require(ext in setOf("gif","png","json"))
+      withContext(Dispatchers.IO) { catalogAudio(cache, root, sha, bytes, ext) }
+    }
     AsyncFunction("scanSpeakers") Coroutine { key: String, start: Double, end: Double, token: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
       withContext(Dispatchers.IO) { speakers.scan(context, key, start.toLong(), end.toLong(), token) }

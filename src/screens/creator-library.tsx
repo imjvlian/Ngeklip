@@ -1,4 +1,5 @@
 import { usePreviewVisible } from "./use-preview-visible";
+import { OnlineAssets } from "./online-assets";
 import { useState, useRef, useEffect } from "react";
 import { Text, TextInput, View, Linking, Alert } from "react-native";
 import { Image } from "expo-image";
@@ -6,6 +7,7 @@ import { useVideoPlayer } from "expo-video";
 import { clock } from "../clip";
 import {
   root,
+  sources,
   cachedCatalog,
   refreshCatalog,
   previewAudio,
@@ -85,6 +87,14 @@ function remove(item: SavedAsset) {
     ],
   );
 }
+function listedInCatalogs(
+  item: Pick<CatalogItem, "id" | "version" | "sha256">,
+) {
+  const lists = sources
+    .map((url) => cachedCatalog(url))
+    .filter((v) => v !== undefined);
+  return !lists.length || lists.some((list) => stillListed(item, list));
+}
 function duration(ms: number) {
   return ms < 1000 ? ms + " ms" : clock(ms);
 }
@@ -122,7 +132,11 @@ export function AudioLibrary({
   );
 }
 type SoundTab =
-  "Musik" | "Ngeklip Library" | "Myinstants" | "Impor perangkat" | "Katalog";
+  | "Musik"
+  | "Ngeklip Library"
+  | "Myinstants"
+  | "Impor perangkat"
+  | "Katalog";
 function AudioCollection({
   disabled,
   pause,
@@ -134,6 +148,7 @@ function AudioCollection({
 }) {
   const { s } = useAppearance();
   const [tab, show] = useState<SoundTab>("Ngeklip Library");
+  const [catalogUrl, setSource] = useState(sources[0]);
   const lifetime = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -253,7 +268,7 @@ function AudioCollection({
                   insert: async () => {
                     if (
                       item.file.catalog &&
-                      !stillListed(item.file.catalog, cachedCatalog())
+                      !listedInCatalogs(item.file.catalog)
                     ) {
                       Alert.alert(
                         "Aset ditarik atau diganti",
@@ -307,6 +322,12 @@ function AudioCollection({
       </View>
       {tab === "Katalog" ? (
         <CatalogPanel
+          key={catalogUrl}
+          source={catalogUrl}
+          switchSource={(url) => {
+            stop();
+            setSource(url);
+          }}
           disabled={disabled || busy}
           files={files}
           stars={stars}
@@ -317,9 +338,11 @@ function AudioCollection({
             wait(true);
             try {
               if (action === "preview")
-                return await listen(item.id, () => previewAudio(item));
+                return await listen(item.id, () =>
+                  previewAudio(item, catalogUrl),
+                );
               stop();
-              const track = await insertAudio(item, signal);
+              const track = await insertAudio(item, signal, catalogUrl);
               if (action === "use") add(track);
               else
                 try {
@@ -454,12 +477,16 @@ function AudioCollection({
 }
 
 function CatalogPanel({
+  source,
+  switchSource,
   disabled,
   files,
   stars,
   playing,
   run,
 }: {
+  source: string;
+  switchSource: (url: string) => void;
   disabled: boolean;
   files: SavedAsset[];
   stars: string[];
@@ -467,7 +494,7 @@ function CatalogPanel({
   run: (item: CatalogItem, action: "preview" | "use" | "save") => Promise<void>;
 }) {
   const { s } = useAppearance();
-  const [data, setData] = useState(cachedCatalog);
+  const [data, setData] = useState(() => cachedCatalog(source));
   const [loading, setLoading] = useState(true);
   const [failed, fail] = useState(false);
   const [request, retry] = useState(0);
@@ -481,7 +508,7 @@ function CatalogPanel({
     const timer = setTimeout(() => controller.abort(), 15000);
     setLoading(true);
     fail(false);
-    void refreshCatalog(controller.signal)
+    void refreshCatalog(controller.signal, source)
       .then((next) => {
         if (alive) setData(next);
       })
@@ -497,7 +524,7 @@ function CatalogPanel({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [request]);
+  }, [request, source]);
   const items =
     data?.items.filter(
       (a) =>
@@ -511,6 +538,16 @@ function CatalogPanel({
   return (
     <>
       <View style={row}>
+        {sources.length > 1 &&
+          sources.map((url, i) => (
+            <Button
+              key={url}
+              disabled={disabled}
+              label={i === 0 ? "Ngeklip" : "Katalog lainnya"}
+              active={source === url}
+              onPress={() => switchSource(url)}
+            />
+          ))}
         <Button
           label="SFX"
           active={type === "sound"}
@@ -704,6 +741,14 @@ export function ArtLibrary({
                 onPress={() => add(() => renderAsset("gif"))}
               />
             </>
+          )}
+          {(tab === "Stiker" || tab === "GIF") && (
+            <OnlineAssets
+              key={tab}
+              type={tab === "GIF" ? "gif" : "sticker"}
+              disabled={disabled || busy}
+              add={add}
+            />
           )}
           {tab === "Aset saya" && (
             <>

@@ -1,4 +1,5 @@
 import { projectPresets } from "../project-presets";
+import { OnlineAssets } from "./online-assets";
 import { homeLayout } from "../home-layout";
 import { personalKey } from "../database/templates";
 import { useMyTemplates } from "./use-my-templates";
@@ -259,6 +260,9 @@ export default function TemplatePage() {
             <Ionicons name="chevron-forward" color={colors.accent} size={16} />
           </Pressable>
         </View>
+        {section === "catalog" && !searching && (
+          <OnlineAssets type="template" />
+        )}
         <View
           style={[
             s.row,

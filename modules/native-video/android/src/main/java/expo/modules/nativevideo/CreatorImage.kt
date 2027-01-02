@@ -11,7 +11,18 @@ import kotlin.math.*
 // project retention and offline export identical to an ordinary picture.
 internal fun creatorImage(context: Context, kind: String, value: String): Map<String, Any> {
   val output = mutableMapOf<String, Any>()
-  val result = if (kind == "gif") {
+  val result = if (kind == "png") {
+    val uri = Uri.parse(value)
+    require(uri.scheme == "file")
+    val source = File(requireNotNull(uri.path)).canonicalFile
+    require(source.parentFile == File(context.cacheDir, "ngeklip-catalog-visual").canonicalFile &&
+      source.length() in 46..4_194_304L)
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(source.path, bounds)
+    require(bounds.outMimeType == "image/png" && bounds.outWidth in 1..1280 && bounds.outHeight in 1..1280)
+    output["aspect"] = bounds.outWidth.toDouble()/bounds.outHeight
+    requireNotNull(BitmapFactory.decodeFile(source.path))
+  } else if (kind == "gif") {
     val uri = Uri.parse(value)
     require(uri.scheme == "file")
     val source = File(requireNotNull(uri.path)).canonicalFile

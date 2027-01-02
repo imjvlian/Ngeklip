@@ -250,6 +250,50 @@
       max-height: 360px;
       overflow: auto;
     }
+    #assets input:not([type="checkbox"]),
+    #assets select {
+      width: 100%;
+      height: 42px;
+      padding: 8px;
+      background: #130f19;
+      color: white;
+      border: 1px solid #514357;
+      border-radius: 10px;
+    }
+    #assets label {
+      display: block;
+      border: 0;
+      padding: 5px 0;
+    }
+    #assets input[type="checkbox"] {
+      vertical-align: middle;
+    }
+    #assets .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    #assets .line {
+      justify-content: flex-start;
+      overflow-wrap: anywhere;
+    }
+    #assetPreview img {
+      transform: none;
+      width: auto;
+      max-width: 100%;
+      max-height: 192px;
+    }
+    #assetPreview audio {
+      max-width: 100%;
+    }
+    #assetPreview {
+      overflow-wrap: anywhere;
+    }
+    #assets summary {
+      padding: 14px 0;
+      cursor: pointer;
+      color: #ff91c9;
+    }
   </style>
   <main>
     <header>
@@ -266,6 +310,7 @@
     </div>
     <nav aria-label="Bagian admin">
       <button data-page="app" aria-pressed="true">Aplikasi</button>
+      <button data-page="assets" aria-pressed="false">Aset</button>
       <button data-page="accounts" aria-pressed="false">Pengguna</button>
       <button data-page="cloud" aria-pressed="false">Biaya AWS</button>
       <button data-page="nova" aria-pressed="false">Simulasi Nova</button>
@@ -341,6 +386,86 @@
         >
       </aside>
     </article>
+    <section id="assets" data-view hidden>
+      <h2>Pustaka kreator</h2>
+      <p>
+        Unggah ke komputer ini. Hanya aset gratis yang lolos tinjauan hak
+        distribusi dapat diterbitkan ke CDN publik.
+      </p>
+      <fieldset id="assetControls">
+        <article>
+          <div>
+            <div class="fields">
+              <label
+                >Jenis<select id="assetType">
+                  <option value="sound">Efek suara · WAV</option>
+                  <option value="music">Musik · WAV</option>
+                  <option value="sticker">Stiker · PNG</option>
+                  <option value="gif">GIF animasi</option>
+                  <option value="template">Template · JSON</option>
+                </select></label
+              >
+              <label
+                >Akses<select id="tier">
+                  <option value="free">Gratis</option>
+                  <option value="rewarded">Rewarded · satu kali</option>
+                  <option value="nova">Nova</option>
+                </select></label
+              >
+              <label
+                >ID aset<input
+                  id="assetId"
+                  maxlength="48"
+                  placeholder="contoh-stiker"
+              /></label>
+              <label
+                >Versi<input type="number" id="assetVersion" min="1" value="1"
+              /></label>
+              <label>Nama<input id="assetName" maxlength="80" /></label>
+              <label>Kategori<input id="category" maxlength="32" /></label>
+              <label>Kreator<input id="creator" maxlength="72" /></label>
+              <label
+                >Lisensi<select id="license">
+                  <option>Ngeklip Originals</option>
+                  <option>CC0-1.0</option>
+                  <option>Licensed</option>
+                </select></label
+              >
+            </div>
+            <label
+              >Berkas<input
+                type="file"
+                id="assetFile"
+                accept=".wav,.png,.gif,.json"
+            /></label>
+            <small
+              >WAV PCM16 hingga 24 MiB, PNG dan GIF hingga 4 MiB dan 1280 piksel
+              per sisi, GIF hingga 6 detik, JSON hingga 256 KiB.</small
+            >
+            <footer><button id="stage">Simpan draf lokal</button></footer>
+          </div>
+          <aside>
+            <h2>Pratinjau</h2>
+            <div id="assetPreview">Pilih berkas atau draf.</div>
+          </aside>
+        </article>
+        <h3>Draf lokal</h3>
+        <div id="drafts"></div>
+        <details id="review">
+          <summary>Tinjauan hak untuk aset yang akan diterbitkan</summary>
+          <label>Peninjau<input id="reviewer" /></label
+          ><label>Sumber<input id="source" /></label
+          ><label>Referensi bukti izin<input id="evidence" /></label>
+          <div id="checks"></div>
+        </details>
+        <div class="line">
+          <h2>Katalog publik</h2>
+          <button id="liveAssets">Muat dari AWS</button>
+        </div>
+        <div id="published"></div>
+      </fieldset>
+      <output id="assetStatus" aria-live="polite"></output>
+    </section>
     <section id="accounts" data-view hidden>
       <div class="line">
         <h2>Pengguna</h2>
@@ -394,4 +519,5 @@
     </section>
   </main>
   <script src="/admin.js"></script>
+  <script src="/assets.js"></script>
 </html>
