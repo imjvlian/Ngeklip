@@ -259,6 +259,24 @@ el("loadUsers").onclick = async () => {
 };
 refresh();
 loadCosts();
+el("simulateAccess").onclick = async () => {
+  const output = el("accessResults");
+  try {
+    const rows = await request("/private-simulation");
+    output.replaceChildren(
+      ...rows.map(({ label, ok }) => {
+        const row = document.createElement("div");
+        row.className = "line";
+        const result = document.createElement("strong");
+        result.textContent = ok ? "Lulus" : "Gagal";
+        row.append(label, result);
+        return row;
+      }),
+    );
+  } catch {
+    output.textContent = "Simulasi gagal. Mulai ulang panel lokal.";
+  }
+};
 el("simulateNova").onclick = async () => {
   const output = el("novaResults");
   try {

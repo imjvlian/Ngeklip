@@ -4,6 +4,7 @@ import { snapshot, save, aws } from "./storage.mjs";
 import { accounts, costs } from "./overview.mjs";
 import { simulate } from "../nova/simulate.mjs";
 import { manage } from "./assets.mjs";
+import { simulateAccess } from "./private-simulation.mjs";
 const host = "127.0.0.1:4387";
 const files = new Map([
   ["/", ["panel.html", "text/html"]],
@@ -38,6 +39,8 @@ const server = createServer(async (req, res) => {
       return res.end(bytes);
     }
     if (req.headers["x-ngeklip"] !== "local") return reply(403, {});
+    if (req.method === "GET" && req.url === "/private-simulation")
+      return reply(200, await simulateAccess());
     if (req.method === "GET" && req.url === "/costs")
       return reply(200, await costs(aws));
     if (req.method === "GET" && req.url === "/accounts")

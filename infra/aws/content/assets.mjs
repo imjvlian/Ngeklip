@@ -17,7 +17,8 @@ import {
   visualPath,
   parseVisual,
 } from "../../../src/visual-catalog.ts";
-import { stack, get, put, aws } from "./storage.mjs";
+import { stack, get, put, aws, privateStore } from "./storage.mjs";
+import { managePrivate } from "./private-catalog.mjs";
 
 const local = join(homedir(), ".ngeklip", "assets");
 const uid = z.uuid();
@@ -204,7 +205,7 @@ async function load(key, folder) {
 export async function manage(
   body,
   folder = local,
-  store = { stack, get, put, aws },
+  store = { stack, get, put, aws, privateStore },
 ) {
   await mkdir(folder, { recursive: true, mode: 0o700 });
   if (body.action === "stage") {
@@ -251,19 +252,17 @@ export async function manage(
     await unlink(path + ".bin");
     return {};
   }
-  const kind = z.enum(["audio", "visual"]).parse(body.kind);
+  const kind = z.enum(["audio", "visual", "private"]).parse(body.kind);
   const asset = body.action === "publish" ? await load(body.key, folder) : null;
-  if (asset) check(asset.tier === "free");
+  if (asset) check((asset.tier !== "free") === (kind === "private"));
   const { Bucket } = await store.stack();
-  const { key, data, etag } = await live(Bucket, kind, store.get);
-  if (body.action === "live") return data;
-  const next = updateCatalog(data, body, asset);
-  if (asset) {
+  async function record() {
     const proof = review.parse(body.review);
     const receipt = {
       ...proof,
       reviewedOn: new Date().toISOString(),
       item: asset.item,
+      tier: asset.tier,
     };
     const privateDir = join(folder, "reviews");
     await mkdir(privateDir, { recursive: true, mode: 0o700 });
@@ -272,6 +271,14 @@ export async function manage(
       JSON.stringify(receipt),
       { mode: 0o600, flag: "wx" },
     );
+  }
+  if (kind === "private")
+    return managePrivate(store.privateStore, Bucket, body, asset, record);
+  const { key, data, etag } = await live(Bucket, kind, store.get);
+  if (body.action === "live") return data;
+  const next = updateCatalog(data, body, asset);
+  if (asset) {
+    await record();
     const path = (kind === "audio" ? catalogPath : visualPath)(asset.item);
     try {
       await store.put(Bucket, path, asset.bytes);

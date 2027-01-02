@@ -60,6 +60,9 @@ async function temp(fn) {
   }
 }
 export async function get(bucket, key) {
+  return readObject(bucket, "public/" + key, "utf8");
+}
+async function readObject(bucket, key, encoding) {
   return temp(async (path) => {
     const res = await aws(
       "s3api",
@@ -67,13 +70,16 @@ export async function get(bucket, key) {
       "--bucket",
       bucket,
       "--key",
-      "public/" + key,
+      key,
       path,
     );
-    return { raw: await readFile(path, "utf8"), etag: res.ETag };
+    return { raw: await readFile(path, encoding), etag: res.ETag };
   });
 }
 export async function put(bucket, key, body, etag) {
+  return writeObject(bucket, "public/" + key, body, etag);
+}
+async function writeObject(bucket, key, body, etag) {
   const audio = key.endsWith(".wav");
   return temp(async (file) => {
     await writeFile(file, body);
@@ -83,7 +89,7 @@ export async function put(bucket, key, body, etag) {
       "--bucket",
       bucket,
       "--key",
-      "public/" + key,
+      key,
       "--body",
       file,
       "--checksum-algorithm",
@@ -97,11 +103,38 @@ export async function put(bucket, key, body, etag) {
             ? "image/png"
             : "application/json",
       "--cache-control",
-      audio ? "public,max-age=3600" : "public,max-age=60",
+      key.startsWith("private/")
+        ? "private,no-store"
+        : audio
+          ? "public,max-age=3600"
+          : "public,max-age=60",
       ...(etag ? ["--if-match", etag] : ["--if-none-match", "*"]),
     );
   });
 }
+export const privateStore = {
+  async read(bucket, key) {
+    try {
+      return await readObject(bucket, "private/" + key);
+    } catch (e) {
+      if (e.stderr?.includes("(NoSuchKey)")) return null;
+      throw e;
+    }
+  },
+  async write(bucket, key, bytes, etag) {
+    try {
+      await writeObject(bucket, "private/" + key, bytes, etag);
+      return true;
+    } catch (e) {
+      if (
+        e.stderr?.includes("(PreconditionFailed)") ||
+        e.stderr?.includes("(412)")
+      )
+        return false;
+      throw e;
+    }
+  },
+};
 export async function snapshot() {
   const { Bucket, ContentUrl } = await stack();
   const [a, b] = await Promise.all([

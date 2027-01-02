@@ -393,6 +393,14 @@
         distribusi dapat diterbitkan ke CDN publik.
       </p>
       <fieldset id="assetControls">
+        <label
+          ><input type="checkbox" id="privatePublish" autocomplete="off" />
+          Kelola penyimpanan privat untuk Rewarded dan Nova</label
+        >
+        <small
+          >File privat tidak masuk CDN publik. Layanan unduhan untuk aplikasi
+          belum diaktifkan.</small
+        >
         <article>
           <div>
             <div class="fields">
@@ -459,7 +467,7 @@
           <div id="checks"></div>
         </details>
         <div class="line">
-          <h2>Katalog publik</h2>
+          <h2>Katalog tersimpan</h2>
           <button id="liveAssets">Muat dari AWS</button>
         </div>
         <div id="published"></div>
@@ -516,6 +524,13 @@
       </p>
       <button type="button" id="simulateNova">Jalankan simulasi</button>
       <div id="novaResults" aria-live="polite"></div>
+      <h2>Akses aset privat</h2>
+      <p>
+        Periksa verifikasi Nova dan penggunaan satu reward pada dua permintaan
+        bersamaan. Semua data hanya ada selama simulasi.
+      </p>
+      <button type="button" id="simulateAccess">Uji akses privat</button>
+      <div id="accessResults" aria-live="polite"></div>
     </section>
   </main>
   <script src="/admin.js"></script>

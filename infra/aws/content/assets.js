@@ -159,9 +159,10 @@
           await drafts();
         }),
       );
-      if (meta.tier === "free")
+      const isPrivate = meta.tier !== "free";
+      if (!isPrivate || el("privatePublish")?.checked)
         row.append(
-          button("Terbitkan", async () => {
+          button(isPrivate ? "Simpan ke S3 privat" : "Terbitkan", async () => {
             const review = {};
             for (const k of ["reviewer", "source", "evidence"])
               review[k] = el(k).value.trim();
@@ -170,14 +171,18 @@
               el("review").open = true;
               return "Lengkapi tinjauan hak distribusi.";
             }
-            const kind = kinds[meta.type];
+            const kind = isPrivate ? "private" : kinds[meta.type];
             const live = await api({ action: "live", kind });
-            const old = live.items.find((i) => i.id === meta.id);
+            const old = live.items
+              .map((i) => (isPrivate ? i.item : i))
+              .find((i) => i.id === meta.id);
             if (old && old.version >= meta.version)
               return "Gunakan versi lebih tinggi dari " + old.version + ".";
             if (
               !confirm(
-                "Terbitkan " +
+                (isPrivate
+                  ? "Simpan ke S3 privat · " + tiers[meta.tier] + " · "
+                  : "Terbitkan ") +
                   meta.name +
                   " (" +
                   meta.id +
@@ -187,14 +192,17 @@
                   meta.creator +
                   ", " +
                   meta.license +
-                  ") ke CDN publik?" +
+                  (isPrivate ? ")?" : ") ke CDN publik?") +
                   (old ? " Mengganti versi " + old.version + "." : "") +
-                  " Berkas bisa diunduh siapa saja.",
+                  (isPrivate
+                    ? " Akses memerlukan layanan verifikasi."
+                    : " Berkas bisa diunduh siapa saja."),
               )
             )
               return;
             await api({
               action: "publish",
+              tier: meta.tier,
               revision: live.revision,
               kind,
               key,
@@ -207,9 +215,9 @@
             try {
               await reload();
             } catch {
-              return "Aset diterbitkan. Muat ulang untuk melihat katalog terbaru.";
+              return "Aset tersimpan. Muat ulang untuk melihat katalog terbaru.";
             }
-            return "Aset diterbitkan.";
+            return isPrivate ? "Tersimpan di S3 privat." : "Aset diterbitkan.";
           }),
         );
       el("drafts").append(row);
@@ -218,22 +226,36 @@
   async function reload() {
     const view = el("published");
     view.replaceChildren();
-    for (const kind of ["audio", "visual"]) {
+    for (const kind of [
+      "audio",
+      "visual",
+      ...(el("privatePublish").checked ? ["private"] : []),
+    ]) {
       const live = await api({ action: "live", kind });
       view.append(
         element(
           "h3",
-          (kind === "audio" ? "Audio" : "Visual dan template") +
+          (kind === "private"
+            ? "Privat"
+            : kind === "audio"
+              ? "Audio"
+              : "Visual dan template") +
             " · " +
             live.items.length +
             " aset · r" +
             live.revision,
         ),
       );
-      for (const item of live.items) {
+      for (const entry of live.items) {
+        const item = kind === "private" ? entry.item : entry;
         const row = element(
           "div",
-          item.name + " · " + item.id + " v" + item.version,
+          item.name +
+            " · " +
+            item.id +
+            " v" +
+            item.version +
+            (kind === "private" ? " · " + tiers[entry.tier] : ""),
         );
         row.className = "line";
         row.append(
@@ -242,7 +264,7 @@
               !confirm(
                 "Tarik " +
                   item.name +
-                  " dari katalog? Berkas CDN dan salinan pengguna tetap ada.",
+                  " dari katalog? Berkas sumber dan salinan pengguna tetap ada.",
               )
             )
               return;
@@ -262,6 +284,10 @@
     }
   }
   el("liveAssets").onclick = run(reload);
+  el("privatePublish").onchange = run(async () => {
+    el("published").replaceChildren();
+    await drafts();
+  });
   document
     .querySelector('[data-page="assets"]')
     .addEventListener("click", run(drafts));
