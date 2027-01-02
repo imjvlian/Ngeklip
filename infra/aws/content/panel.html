@@ -366,6 +366,7 @@
       <button data-page="push" aria-pressed="false">Notifikasi</button>
       <button data-page="accounts" aria-pressed="false">Pengguna</button>
       <button data-page="cloud" aria-pressed="false">Biaya AWS</button>
+      <button data-page="security" aria-pressed="false">Keamanan</button>
       <button data-page="nova" aria-pressed="false">Simulasi Nova</button>
     </nav>
     <article id="app" data-view>
@@ -551,6 +552,14 @@
         >Kelola akun di Supabase ↗</a
       >
     </section>
+    <section id="security" data-view hidden>
+      <h2>Keamanan AWS</h2>
+      <p>Periksa akses konten, statistik dan biaya sebelum rilis. Pemeriksaan hanya membaca pengaturan AWS. Hasil disimpan di memori selama satu menit.</p>
+      <button id="auditRun">Periksa sekarang</button>
+      <p id="auditStatus" role="status"></p>
+      <div id="auditRows"></div>
+      <p>Jika anggaran belum terverifikasi, periksa AWS Budgets dan penerima peringatan. Peringatan tidak menghentikan pengeluaran.</p>
+    </section>
     <section id="cloud" data-view hidden>
       <div class="line">
         <h2>Kredit dan anggaran</h2>
@@ -686,4 +695,5 @@
   <script src="/assets.js"></script>
   <script src="/push.js"></script>
   <script src="/metrics.js"></script>
+  <script src="/audit.js"></script>
 </html>

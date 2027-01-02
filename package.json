@@ -5,6 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "admin": "node infra/aws/content/admin.mjs",
+    "aws:audit": "node infra/aws/content/audit.mjs",
     "aws:catalog": "node infra/aws/content/storage.mjs publish",
     "catalog:drafts": "node scripts/catalog-drafts.mjs",
     "catalog:beta": "node scripts/catalog-beta.mjs",

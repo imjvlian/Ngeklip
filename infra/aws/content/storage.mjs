@@ -15,8 +15,12 @@ const win = join(
 );
 const exe = process.platform === "win32" && existsSync(win) ? win : "aws";
 export async function aws(...args) {
-  const { NGEKLIP_ADMIN_SUPABASE_KEY, NGEKLIP_FCM_ACCESS_TOKEN, ...env } =
-    process.env;
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) =>
+        !/^(NGEKLIP_|SUPABASE_|EXPO_|GOOGLE_|FCM_|FIREBASE_)/i.test(name),
+    ),
+  );
   const { stdout } = await promisify(execFile)(
     exe,
     [
@@ -60,8 +64,23 @@ async function temp(fn) {
     await rm(dir, { recursive: true, force: true });
   }
 }
+export function objectKey(scope, key) {
+  const common =
+    /^(catalog\.json|audio\/[a-f0-9]{64}\.wav|visual\/[a-f0-9]{64}\.(png|gif|json))$/;
+  const allowed =
+    scope === "public"
+      ? /^(config|visual)\.json$/
+      : /^(tickets\/[a-f0-9]{32}|events\/[a-f0-9]{64})\.json$/;
+  if (
+    !["public", "private"].includes(scope) ||
+    typeof key !== "string" ||
+    !(common.test(key) || allowed.test(key))
+  )
+    throw Error("Jalur aset tidak valid");
+  return scope + "/" + key;
+}
 export async function get(bucket, key) {
-  return readObject(bucket, "public/" + key, "utf8");
+  return readObject(bucket, objectKey("public", key), "utf8");
 }
 async function readObject(bucket, key, encoding) {
   return temp(async (path) => {
@@ -78,7 +97,7 @@ async function readObject(bucket, key, encoding) {
   });
 }
 export async function put(bucket, key, body, etag) {
-  return writeObject(bucket, "public/" + key, body, etag);
+  return writeObject(bucket, objectKey("public", key), body, etag);
 }
 async function writeObject(bucket, key, body, etag) {
   const audio = key.endsWith(".wav");
@@ -116,7 +135,7 @@ async function writeObject(bucket, key, body, etag) {
 export const privateStore = {
   async read(bucket, key) {
     try {
-      return await readObject(bucket, "private/" + key);
+      return await readObject(bucket, objectKey("private", key));
     } catch (e) {
       if (e.stderr?.includes("(NoSuchKey)")) return null;
       throw e;
@@ -124,7 +143,7 @@ export const privateStore = {
   },
   async write(bucket, key, bytes, etag) {
     try {
-      await writeObject(bucket, "private/" + key, bytes, etag);
+      await writeObject(bucket, objectKey("private", key), bytes, etag);
       return true;
     } catch (e) {
       if (

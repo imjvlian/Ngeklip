@@ -59,3 +59,16 @@ Buka **Notifikasi** di panel lokal. Pilih pengumuman, pembaruan aplikasi atau pr
 - Pengirim lokal memakai [FCM HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api). Pada komputer tepercaya, berikan `NGEKLIP_FCM_PROJECT` dan `NGEKLIP_FCM_ACCESS_TOKEN` OAuth berumur pendek dengan izin pengiriman di lingkungan proses admin. Pengiriman sungguhan hanya tersedia ketika `NGEKLIP_FCM_SEND=1`. Jangan menyimpan token dalam repo atau memasukkannya ke browser. Mulai ulang panel tanpa ketiga variabel setelah pengujian.
 - Pesan dikirim ke semua pelanggan topik ngeklip_news, ngeklip_updates atau ngeklip_promo pada proyek yang dipilih. Jangan gunakan topik untuk data pribadi. Gunakan pesan data dari panel agar aplikasi bisa memeriksa pilihan lokal. Jangan memakai pesan tampilan otomatis dari konsol. Tombol kirim memerlukan simulasi baru, persetujuan eksplisit dan jeda satu menit antarpermintaan. Pratinjau terbaru berlaku dua menit, satu kali dan hanya di memori proses. Firebase dapat menerima permintaan tanpa menjamin pesan sampai di HP.
 - Uji perangkat dengan [panduan Firebase Android](https://firebase.google.com/docs/cloud-messaging/android/get-started). Periksa penolakan izin, pemilihan satu kategori, tampilan saat aplikasi di latar belakang, ketukan ke aplikasi, penonaktifan, dan progres ekspor. Verifikasi pengiriman nyata masih menunggu konfigurasi proyek dan perangkat uji.
+
+## AWS-10 · Pemeriksaan sebelum rilis beta
+
+Jalankan `npm run aws:audit` dari akar repo dengan profil ngeklip-dev atau pilih **Keamanan → Periksa sekarang** di panel lokal. CLI mengembalikan 0 jika semua sesuai, 2 jika ada hasil yang perlu ditinjau atau belum terverifikasi, dan 1 jika identitas atau stack tidak terbaca. Panel berbagi hasil selama satu menit di memori. Pemeriksaan tidak mengubah infrastruktur.
+
+- [x] Periksa blok akses publik S3, kebijakan HTTPS, pembatasan CloudFront ke public/ dan versi objek.
+- [x] Periksa rute statistik, batas eksekusi Lambda, izin UpdateItem pada satu tabel dan masa simpan DynamoDB.
+- [ ] Verifikasi anggaran biaya bulanan akun maksimal US$10 dan dua peringatan biaya aktual US$1 dan US$5. Audit 2 Januari 2027 tidak mendapat rincian anggaran dan daftar notifikasi kosong. Periksa izin ViewBudget dan akun aktif di AWS Budgets sebelum membuat pengganti. Konfirmasikan penerima secara terpisah karena audit tidak membaca alamat email.
+- [ ] Sebelum rilis umum, uji paket Android final, pembelian Google Play, validasi akses aset di server, pengiriman Firebase dan persetujuan pengguna di perangkat nyata.
+
+Batas API statistik ditargetkan satu permintaan per detik dengan lonjakan tiga. [Pembatasan API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html) dapat terlampaui dan [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) dapat terlambat melaporkan biaya. Endpoint publik menerima hitungan anonim sehingga angka tidak boleh menentukan pembayaran atau hak akses.
+
+Panel hanya untuk komputer tepercaya di 127.0.0.1. Jangan membuka port melalui terowongan atau proxy publik. Header lokal tidak mengautentikasi proses lain di komputer. Panel membatasi empat permintaan data bersamaan dan satu operasi tulis. Jika mendapat HTTP 429, tunggu operasi sebelumnya selesai lalu muat ulang sebelum mencoba lagi.

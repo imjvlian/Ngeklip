@@ -6,6 +6,10 @@ import { simulate } from "../nova/simulate.mjs";
 import { manage } from "./assets.mjs";
 import { createPush } from "./push.mjs";
 import { metrics } from "../metrics/summary.mjs";
+import { cachedAudit } from "./audit.mjs";
+const report = cachedAudit();
+let active = 0,
+  writing = false;
 const push = createPush();
 import { simulateAccess } from "./private-simulation.mjs";
 const host = "127.0.0.1:4387";
@@ -15,6 +19,7 @@ const files = new Map([
   ["/assets.js", ["assets.js", "text/javascript"]],
   ["/push.js", ["push.js", "text/javascript"]],
   ["/metrics.js", ["metrics.js", "text/javascript"]],
+  ["/audit.js", ["audit.js", "text/javascript"]],
   [
     "/logo.png",
     ["../../../assets/icons/ic_launcher_foreground.png", "image/png"],
@@ -26,6 +31,8 @@ const server = createServer(async (req, res) => {
     "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   );
   res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   res.setHeader("X-Content-Type-Options", "nosniff");
   function reply(status, value) {
     res.writeHead(status, { "Content-Type": "application/json" });
@@ -36,6 +43,8 @@ const server = createServer(async (req, res) => {
     (req.headers.origin && req.headers.origin !== "http://" + host)
   )
     return reply(403, {});
+  let acquired = false;
+  const write = req.method === "POST";
   try {
     if (req.method === "GET" && files.has(req.url)) {
       const [file, mime] = files.get(req.url);
@@ -44,6 +53,17 @@ const server = createServer(async (req, res) => {
       return res.end(bytes);
     }
     if (req.headers["x-ngeklip"] !== "local") return reply(403, {});
+    if (
+      req.headers["sec-fetch-site"] &&
+      !["none", "same-origin"].includes(req.headers["sec-fetch-site"])
+    )
+      return reply(403, {});
+    if (active >= 4 || (write && writing)) return reply(429, {});
+    acquired = true;
+    active++;
+    if (write) writing = true;
+    if (req.method === "GET" && req.url === "/audit")
+      return reply(200, await report());
     if (req.method === "GET" && /^\/metrics\/(1|7|30)$/.test(req.url))
       return reply(200, await metrics(Number(req.url.split("/").at(-1))));
     if (req.method === "GET" && req.url === "/private-simulation")
@@ -89,6 +109,13 @@ const server = createServer(async (req, res) => {
     reply(409, {
       error: "Periksa sesi AWS atau muat ulang untuk melihat revisi terbaru.",
     });
+  } finally {
+    if (acquired) {
+      active--;
+      if (write) writing = false;
+    }
   }
 });
+server.requestTimeout = 30000;
+server.headersTimeout = 10000;
 server.listen(4387, "127.0.0.1", () => console.log("Ngeklip · http://" + host));
