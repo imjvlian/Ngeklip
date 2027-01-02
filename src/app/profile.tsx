@@ -1,3 +1,4 @@
+import { useUsernameCheck } from "../screens/use-username-check";
 import { account, useAccount } from "../account";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -31,7 +32,7 @@ import {
   saveCreator,
   loadCreator,
 } from "../creator-store";
-import { creatorSchema, emptyCreator } from "../creator-profile";
+import { creatorSchema, emptyCreator, usernameTaken } from "../creator-profile";
 import { ProfileAvatar } from "../screens/profile-avatar";
 import { useFavorites } from "../screens/templates";
 import { brand, Button, useAppearance } from "../screens/ui";
@@ -46,6 +47,7 @@ function EditProfile({ close }: { close: () => void }) {
       : { ...emptyCreator, display_name: values.displayName, bio: values.bio },
   );
   const [value, change] = useState(initial);
+  const checkName = useUsernameCheck(value.username, !!owner, data?.username);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   function cancel() {
@@ -57,7 +59,8 @@ function EditProfile({ close }: { close: () => void }) {
     ]);
   }
   async function submit() {
-    if (busy || owner !== useCreator.getState().owner) return;
+    if (busy || !checkName.valid || owner !== useCreator.getState().owner)
+      return;
     if (!owner) {
       if (
         save({ displayName: value.display_name.trim(), bio: value.bio.trim() })
@@ -70,6 +73,7 @@ function EditProfile({ close }: { close: () => void }) {
     setBusy(true);
     const message = await saveCreator(owner, parsed.data);
     setBusy(false);
+    if (message === usernameTaken) return checkName.taken();
     if (message) return setError(message);
     Keyboard.dismiss();
     close();
@@ -86,6 +90,7 @@ function EditProfile({ close }: { close: () => void }) {
           </Text>
           <View style={s.card}>
             <CreatorFields
+              check={checkName}
               guest={!owner}
               value={value}
               onChange={(v) => {
@@ -109,7 +114,9 @@ function EditProfile({ close }: { close: () => void }) {
               <Button
                 active
                 label={busy ? "Menyimpan…" : "Simpan"}
-                disabled={busy || !value.display_name.trim()}
+                disabled={
+                  busy || !checkName.valid || !value.display_name.trim()
+                }
                 onPress={() => void submit()}
               />
             </View>

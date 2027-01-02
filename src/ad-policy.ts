@@ -61,3 +61,24 @@ export function exportAd(
     },
   };
 }
+
+export function exportReminder(live: boolean) {
+  return live
+    ? {
+        key: "export-play-v1",
+        title: "Bagaimana pengalamanmu memakai Ngeklip?",
+        body: "Bagikan penilaianmu di Google Play untuk membantu kami memperbaiki Ngeklip.",
+        action: "Beri penilaian",
+        url: "https://play.google.com/store/apps/details?id=com.devbyjvlian.ngeklip",
+      }
+    : {
+        key: "export-beta-v1",
+        title: "Suka Ngeklip?",
+        body: "Yuk, dukung tim Ngeklip lewat Trakteer!",
+        action: "Dukung lewat Trakteer",
+        url: "https://trakteer.id/devbyjvlian",
+      };
+}
+export function reminderDue(saved: string | null, now: number) {
+  return !saved || now - Number(saved) >= 7 * 86400000;
+}

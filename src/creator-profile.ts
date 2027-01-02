@@ -43,3 +43,43 @@ export function profileError(error: { code?: string } | null) {
     ? usernameTaken
     : "Profil belum tersimpan. Periksa koneksi lalu coba lagi.";
 }
+
+export function usernameCandidate(
+  raw: string,
+  enabled: boolean,
+  current?: string,
+) {
+  if (!enabled) return { state: "idle" } as const;
+  const parsed = creatorSchema.shape.username.safeParse(raw);
+  if (!parsed.success)
+    return { state: raw.trim() ? "invalid" : "empty" } as const;
+  if (parsed.data === current) return { state: "own" } as const;
+  return { state: "check", candidate: parsed.data } as const;
+}
+
+export type UsernameResult = "available" | "taken" | "offline";
+export function scheduleUsernameCheck(
+  lookup: (signal: AbortSignal) => Promise<boolean>,
+  publish: (result: UsernameResult) => void,
+) {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout>;
+  function finish(result: UsernameResult) {
+    if (controller.signal.aborted) return;
+    clearTimeout(timer);
+    controller.abort();
+    publish(result);
+  }
+  timer = setTimeout(async () => {
+    timer = setTimeout(() => finish("offline"), 8000);
+    try {
+      finish((await lookup(controller.signal)) ? "available" : "taken");
+    } catch {
+      finish("offline");
+    }
+  }, 450);
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}

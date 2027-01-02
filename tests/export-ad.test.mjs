@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adPlan, exportAd } from "../src/ad-policy.ts";
+import {
+  adPlan,
+  exportAd,
+  exportReminder,
+  reminderDue,
+} from "../src/ad-policy.ts";
 
 const saved = { state: "done", uri: "content://media/external/video/media/18" };
 function harness(onLoad) {
@@ -111,4 +116,18 @@ test("Bridge errors cannot interrupt a successful export", () => {
   const ad = exportAd({ prepare: broken, finish: broken }, () => true);
   ad.start();
   ad.complete(saved);
+});
+
+test("beta support and Play review use separate weekly reminders", () => {
+  const beta = exportReminder(false),
+    play = exportReminder(true);
+  assert.equal(beta.url, "https://trakteer.id/devbyjvlian");
+  assert.equal(
+    new URL(play.url).searchParams.get("id"),
+    "com.devbyjvlian.ngeklip",
+  );
+  assert.notEqual(beta.key, play.key);
+  assert.equal(reminderDue(null, 100), true);
+  assert.equal(reminderDue("100", 101), false);
+  assert.equal(reminderDue("100", 100 + 7 * 86400000), true);
 });

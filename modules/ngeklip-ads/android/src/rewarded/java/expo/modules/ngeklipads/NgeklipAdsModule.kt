@@ -1,6 +1,9 @@
 package expo.modules.ngeklipads
 
 import android.content.Context
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.views.ExpoView
+import com.unity3d.mediation.banner.LevelPlayBannerAdView
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
@@ -38,6 +41,12 @@ class NgeklipAdsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NgeklipAds")
     Constant("rewardEnabled") { true }
+    Constant("exportBannerEnabled") { true }
+    View(ExportBanner::class) {
+      Prop("unit") { view: ExportBanner, unit: String ->
+        if (readyKey != null && online()) view.bind(unit)
+      }
+    }
     Events("assetUnlocked")
     AsyncFunction("prepareExportAd") { appKey: String, unit: String, promise: Promise ->
       if (active != null || exportAd != null || SystemClock.elapsedRealtime() < quietUntil || !online()) {
@@ -237,5 +246,50 @@ class NgeklipAdsModule : Module() {
         video.showAd(activity)
       } catch (_: Exception) { finish(false) }
     }
+  }
+}
+
+
+
+internal class ExportBanner(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  override val shouldUseAndroidLayout = true
+  private var banner: LevelPlayBannerAdView? = null
+  private var unitId = ""
+
+  fun bind(unit: String) {
+    if (unitId != unit) release()
+    unitId = unit
+    if (isAttachedToWindow) load()
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    load()
+  }
+
+  private fun load() {
+    if (banner != null || unitId.isBlank()) return
+    try {
+      val activity = appContext.currentActivity ?: return
+      val config = LevelPlayBannerAdView.Config.Builder().setAdSize(LevelPlayAdSize.BANNER).build()
+      val view = LevelPlayBannerAdView(activity, unitId, config)
+      banner = view
+      addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+      view.loadAd()
+    } catch (_: Exception) {
+      release()
+    }
+  }
+
+  private fun release() {
+    val view = banner ?: return
+    banner = null
+    removeView(view)
+    runCatching { view.destroy() }
+  }
+
+  override fun onDetachedFromWindow() {
+    release()
+    super.onDetachedFromWindow()
   }
 }

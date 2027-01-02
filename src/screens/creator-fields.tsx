@@ -1,14 +1,17 @@
+import type { useUsernameCheck } from "./use-username-check";
 import { Text, TextInput, View, Pressable } from "react-native";
 import { categories, type CreatorProfile } from "../creator-profile";
 import { useAppearance } from "./ui";
 import { ProfileAvatar } from "./profile-avatar";
 
 export function CreatorFields({
+  check,
   value,
   onChange,
   disabled = false,
   guest = false,
 }: {
+  check: ReturnType<typeof useUsernameCheck>;
   value: CreatorProfile;
   onChange: (v: CreatorProfile) => void;
   disabled?: boolean;
@@ -70,9 +73,36 @@ export function CreatorFields({
               update({ username: username.replace(/^@/, "").toLowerCase() })
             }
           />
-          <Text style={s.hint}>
-            3–24 karakter. Gunakan huruf a–z, angka atau garis bawah.
+          <Text
+            accessibilityLiveRegion="polite"
+            style={
+              ["invalid", "taken", "offline"].includes(check.state ?? "")
+                ? s.error
+                : s.hint
+            }
+          >
+            {check.state === "available"
+              ? "Nama pengguna tersedia."
+              : check.state === "taken"
+                ? "Nama pengguna sudah dipakai. Pilih nama lain."
+                : check.state === "checking"
+                  ? "Memeriksa nama pengguna…"
+                  : check.state === "offline"
+                    ? "Nama pengguna belum bisa diperiksa."
+                    : check.state === "own"
+                      ? "Nama pengguna kamu saat ini."
+                      : "3–24 karakter. Gunakan huruf a–z, angka atau garis bawah."}
           </Text>
+          {check.state === "offline" && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={disabled}
+              onPress={check.retry}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text style={[s.label, { color: colors.accent }]}>Coba lagi</Text>
+            </Pressable>
+          )}
         </View>
       )}
       {!guest && (

@@ -46,11 +46,13 @@ APK arm64 tanpa Metro, LevelPlay 9.8.0, Test Suite 1.2.0. Layar jaringan awalnya
 
 ### Aturan iklan
 
-#### Interstitial di build internal
+#### Iklan dan pengingat sesudah ekspor
 
-APK dengan `-PngeklipRewarded=true` mendukung kedua format. Aktifkan Interstitial di LevelPlay → Test devices terlebih dahulu. Pada layar ekspor, aktifkan **Dukung Ngeklip** untuk satu ekspor. Tanpa pilihan ini, aplikasi tidak meminta iklan ekspor. Build standar tetap tanpa SDK.
+APK dengan `-PngeklipRewarded=true` mendukung Rewarded, Interstitial, dan Banner. Untuk pengujian, aktifkan ketiganya di LevelPlay → Test devices terlebih dahulu. Pada layar ekspor, aktifkan **Dukung Ngeklip** untuk satu ekspor. Tanpa pilihan ini, aplikasi tidak meminta iklan ekspor. Build standar tetap tanpa SDK.
 
-- Muat iklan sejak pengguna menyetujui uji. Pemuatan berlangsung tanpa indikator teknis. Pengguna tetap bisa menyimpan video kapan saja. Tampilkan iklan satu kali hanya jika sudah siap saat Android mengonfirmasi penyimpanan ke galeri dan mengembalikan URI MediaStore. Jangan menunggu iklan setelah penyimpanan selesai.
+- Setelah ekspor berhasil, tampilkan ajakan Trakteer maksimal sekali dalam tujuh hari per perangkat. Setelah halaman Google Play untuk `com.devbyjvlian.ngeklip` tersedia, gunakan `EXPO_PUBLIC_NGEKLIP_PLAY_LIVE=true` saat build agar ajakan berubah menjadi permintaan penilaian dengan jeda tersendiri.
+- Saat ajakan terlihat dan Interstitial siap, tampilkan Banner 320 × 50 di bawah halaman jika lebar cukup. Tombol **Nanti saja · Tonton iklan** menutup ajakan dan meminta Interstitial. Membuka tautan atau kembali ke editor membatalkan iklan layar penuh. Jika iklan belum siap, **Nanti saja** cukup menutup ajakan.
+- Di luar jadwal ajakan, gunakan alur Interstitial langsung. Muat iklan sejak pengguna menyetujui uji. Pemuatan berlangsung tanpa indikator teknis. Pengguna tetap bisa menyimpan video kapan saja. Tampilkan iklan satu kali hanya jika sudah siap saat Android mengonfirmasi penyimpanan ke galeri dan mengembalikan URI MediaStore. Jangan menunggu iklan setelah penyimpanan selesai.
 - Batalkan kesempatan jika proses gagal, dibatalkan, masuk latar belakang, akun berubah atau jaringan tidak tersedia. Hasil dari layar pemulihan tidak memicu iklan. Jeda uji dua menit berlaku untuk interstitial setelah tayangan Rewarded atau Interstitial dalam sesi yang sama.
 - Pada build internal, gunakan `app_metadata.plan` dari sesi Supabase. Nova dapat memasang stiker tanpa reward dan tidak mendapat opsi iklan ekspor. Akun tanpa kolom paket dan tamu dianggap Clipper. Sesi belum siap atau nilai paket tidak dikenal menonaktifkan kedua alur. Sebelum rilis tetap perlu verifikasi pembelian dan masa berlaku di server.
 

@@ -6,6 +6,8 @@ import {
   emptyCreator,
   profileError,
   usernameTaken,
+  usernameCandidate,
+  scheduleUsernameCheck,
 } from "../src/creator-profile.ts";
 import {
   authConsent,
@@ -71,4 +73,35 @@ test("signup consent versions match the database trigger", () => {
       legalContent.privacy.length &&
       supportEmail.includes("@"),
   );
+});
+
+test("username lookup skips guests, invalid names and own name", () => {
+  assert.equal(usernameCandidate("aa", true).state, "invalid");
+  assert.equal(usernameCandidate("raka", false).state, "idle");
+  assert.equal(usernameCandidate(" @Raka ", true, "raka").state, "own");
+  assert.equal(usernameCandidate(" @Raka ", true).candidate, "raka");
+});
+test("username lookup ignores cancelled, late and timed out results", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const results = [];
+  const publish = (r) => results.push(r);
+  scheduleUsernameCheck(async () => true, publish)();
+  let resolve;
+  const cancel = scheduleUsernameCheck(
+    () => new Promise((r) => (resolve = r)),
+    publish,
+  );
+  t.mock.timers.tick(450);
+  cancel();
+  resolve(true);
+  scheduleUsernameCheck(async () => false, publish);
+  t.mock.timers.tick(450);
+  await Promise.resolve();
+  scheduleUsernameCheck(async () => true, publish);
+  t.mock.timers.tick(450);
+  await Promise.resolve();
+  scheduleUsernameCheck(() => new Promise(() => {}), publish);
+  t.mock.timers.tick(450);
+  t.mock.timers.tick(8000);
+  assert.deepEqual(results, ["taken", "available", "offline"]);
 });

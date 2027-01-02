@@ -1,3 +1,4 @@
+import { useUsernameCheck } from "./use-username-check";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRef, useState } from "react";
 import {
@@ -11,7 +12,7 @@ import {
 import { LegalLinks } from "./legal-links";
 import { authConsent } from "../legal";
 import { CreatorFields } from "./creator-fields";
-import { creatorSchema, emptyCreator, usernameTaken } from "../creator-profile";
+import { creatorSchema, emptyCreator } from "../creator-profile";
 import { restoreKeys } from "../account-keys";
 import { account } from "../account";
 import {
@@ -46,6 +47,10 @@ export function AuthForm({
   const passwordInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const pending = useRef(false);
   const register = mode === "register";
+  const checkName = useUsernameCheck(
+    profile.username,
+    register && details && !confirm,
+  );
 
   function changeMode(next: AuthMode) {
     if (pending.current) return;
@@ -60,7 +65,7 @@ export function AuthForm({
   }
 
   async function submit() {
-    if (pending.current || !account) return;
+    if (pending.current || !account || !checkName.valid) return;
     if (!consent) {
       setError(
         "Setujui Kebijakan Privasi dan Syarat Penggunaan untuk melanjutkan.",
@@ -98,7 +103,7 @@ export function AuthForm({
         );
         if (error) throw error;
         if (data !== true) {
-          setError(usernameTaken);
+          checkName.taken();
           return;
         }
       }
@@ -118,7 +123,7 @@ export function AuthForm({
         });
         if (check.data === false) {
           setDetails(true);
-          setError(usernameTaken);
+          checkName.taken();
           return;
         }
       }
@@ -235,6 +240,7 @@ export function AuthForm({
             </Text>
           </Pressable>
           <CreatorFields
+            check={checkName}
             value={profile}
             disabled={busy}
             onChange={(v) => {
@@ -347,7 +353,7 @@ export function AuthForm({
       )}
       <Button
         active
-        disabled={busy || !account || !consent}
+        disabled={busy || !account || !consent || !checkName.valid}
         label={
           busy
             ? "Memproses…"

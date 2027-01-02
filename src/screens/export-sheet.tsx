@@ -1,9 +1,21 @@
+import { requireNativeView, requireOptionalNativeModule } from "expo";
+import type { ViewProps } from "react-native";
+import Storage from "expo-sqlite/kv-store";
 import { mediaQueue, waitingForMedia } from "../media-queue";
 import { userMessage } from "../user-message";
 import { count } from "../usage-client";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Modal, ScrollView, Switch, Text, View } from "react-native";
-import { exportAd } from "../ad-policy";
+import {
+  useWindowDimensions,
+  Linking,
+  AppState,
+  Modal,
+  ScrollView,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { exportAd, exportReminder, reminderDue } from "../ad-policy";
 import { exportAds } from "../ads-test";
 import { useContent } from "../content-store";
 import { useAccount } from "../account";
@@ -19,8 +31,27 @@ import { usePreferences } from "../preferences-store";
 import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
 
+const Banner =
+  exportAds &&
+  requireOptionalNativeModule<{ exportBannerEnabled?: boolean }>("NgeklipAds")
+    ?.exportBannerEnabled
+    ? requireNativeView<ViewProps & { unit: string }>("NgeklipAds")
+    : null;
+const reminder = exportReminder(
+  process.env.EXPO_PUBLIC_NGEKLIP_PLAY_LIVE === "true",
+);
+function showReminder() {
+  try {
+    const now = Date.now();
+    if (!reminderDue(Storage.getItemSync(reminder.key), now)) return false;
+    Storage.setItemSync(reminder.key, String(now));
+    return true;
+  } catch {
+    return false;
+  }
+}
 const supportHint =
-  "Tonton iklan setelah video tersimpan. Unity Ads dan ironSource dapat menerima informasi perangkat.";
+  "Izinkan banner dan iklan layar penuh setelah video tersimpan. Unity Ads dan ironSource dapat menerima informasi perangkat.";
 
 export function ExportSheet({
   doc,
@@ -30,6 +61,7 @@ export function ExportSheet({
   close: () => void;
 }) {
   const { s, colors } = useAppearance();
+  const { width } = useWindowDimensions();
   const defaults = usePreferences((state) => state.values);
   const [options, setOptions] = useState<ExportSettings>({
     resolution: defaults.resolution,
@@ -62,11 +94,14 @@ export function ExportSheet({
   const allowed = useContent((c) => c.interstitial);
   const owner = useAccount((a) => a.user?.id ?? "guest");
   const [support, setSupport] = useState(false);
+  const [prompt, setPrompt] = useState(false);
+  const [adReady, setAdReady] = useState(false);
   const ad = useRef<ReturnType<typeof exportAd> | null>(null);
   useEffect(() => {
     const stop = () => {
       ad.current?.stop();
       ad.current = null;
+      setAdReady(false);
       setSupport(false);
     };
     const sub = AppState.addEventListener("change", (state) => {
@@ -99,7 +134,13 @@ export function ExportSheet({
           if (pending.current && next.state === "done") count("exportOk");
           if (pending.current && next.state === "error") count("exportFailed");
           pending.current = false;
-          ad.current?.complete(next);
+          if (
+            next.state === "done" &&
+            next.uri?.startsWith("content://") &&
+            showReminder()
+          ) {
+            setPrompt(true);
+          } else ad.current?.complete(next);
           return;
         }
       } catch {
@@ -127,7 +168,7 @@ export function ExportSheet({
       };
       if (!eligible()) return;
       setSupport(true);
-      ad.current = exportAd(exportAds, eligible);
+      ad.current = exportAd(exportAds, eligible, setAdReady);
       ad.current.start();
     }
   }
@@ -277,6 +318,33 @@ export function ExportSheet({
               <Text style={s.hint}>{options.resolution}</Text>
             </View>
           )}
+          {done && prompt && (
+            <View style={s.card}>
+              <Text style={s.section}>{reminder.title}</Text>
+              <Text style={s.hint}>{reminder.body}</Text>
+              <Button
+                active
+                label={reminder.action}
+                onPress={() => {
+                  ad.current?.stop();
+                  setAdReady(false);
+                  setPrompt(false);
+                  void Linking.openURL(reminder.url).catch(() => {
+                    setPrompt(true);
+                    setNotice("Tautan belum bisa dibuka. Coba lagi nanti.");
+                  });
+                }}
+              />
+              <Button
+                label={adReady ? "Nanti saja · Tonton iklan" : "Nanti saja"}
+                onPress={() => {
+                  setPrompt(false);
+                  if (adReady) ad.current?.complete(status);
+                  else ad.current?.stop();
+                }}
+              />
+            </View>
+          )}
           {status.state === "cancelled" && (
             <Text style={s.hint}>
               Ekspor dibatalkan. Proyek tetap tersimpan di editor.
@@ -306,6 +374,7 @@ export function ExportSheet({
                   value={support}
                   onValueChange={(enabled) => {
                     if (enabled) return prepareAd();
+                    setAdReady(false);
                     ad.current?.stop();
                     setSupport(false);
                   }}
@@ -343,6 +412,23 @@ export function ExportSheet({
           )}
           {!busy && <Button label="Kembali ke editor" onPress={close} />}
         </ScrollView>
+        {Banner &&
+          width >= 320 &&
+          foreground &&
+          done &&
+          prompt &&
+          adReady &&
+          allowed &&
+          plan === "clipper" && (
+            <View
+              style={{ alignItems: "center", paddingTop: 18, paddingBottom: 8 }}
+            >
+              <Banner
+                style={{ width: 320, height: 50 }}
+                unit="dixevf3161kuoguz"
+              />
+            </View>
+          )}
       </SafeAreaView>
     </Modal>
   );
