@@ -68,20 +68,36 @@ export default function ProjectBrowser({
   } = useProjects(limit, term, sort, filter);
   const busy = editorBusy || opening;
   const error = editorError || selectionError;
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (search.trim() !== term) {
-        setTerm(search.trim());
-        resetPage();
-      }
-    }, 180);
-    return () => clearTimeout(timer);
-  }, [search, term]);
-
-  function resetPage() {
+  const resetPage = useCallback(() => {
     setLimit(20);
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }
+  }, []);
+  const chooseSort = useCallback(
+    (value: SortKey) => {
+      if (value !== sort) {
+        setSort(value);
+        resetPage();
+      }
+    },
+    [sort, resetPage],
+  );
+  const chooseFilter = useCallback(
+    (value: DurationFilter) => {
+      if (value !== filter) {
+        setFilter(value);
+        resetPage();
+      }
+    },
+    [filter, resetPage],
+  );
+  useEffect(() => {
+    if (search.trim() === term) return;
+    const timer = setTimeout(() => {
+      setTerm(search.trim());
+      resetPage();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [search, term, resetPage]);
   function clearFilters() {
     Keyboard.dismiss();
     setSearch("");
@@ -90,12 +106,12 @@ export default function ProjectBrowser({
     resetPage();
   }
 
-  function toggleLayout() {
+  const toggleLayout = useCallback(() => {
     setGrid(!grid);
     Storage.setItemAsync("project-layout", grid ? "list" : "grid").catch(
       () => {},
     );
-  }
+  }, [grid]);
 
   const [visible, setVisible] = useState(new Set<number>());
   const onVisible = useCallback(
@@ -126,19 +142,9 @@ export default function ProjectBrowser({
         search={search}
         setSearch={setSearch}
         sort={sort}
-        setSort={(value) => {
-          if (value !== sort) {
-            setSort(value);
-            resetPage();
-          }
-        }}
+        setSort={chooseSort}
         filter={filter}
-        setFilter={(value) => {
-          if (value !== filter) {
-            setFilter(value);
-            resetPage();
-          }
-        }}
+        setFilter={chooseFilter}
       />
       {!!error && (
         <Text

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Keyboard,
   Modal,
@@ -42,7 +42,7 @@ const shortSort: Record<SortKey, string> = {
   duration: "Terpanjang",
 };
 
-export function ProjectToolbar({
+export const ProjectToolbar = memo(function ProjectToolbar({
   create,
   busy,
   search,
@@ -309,7 +309,7 @@ export function ProjectToolbar({
       )}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   icon: {

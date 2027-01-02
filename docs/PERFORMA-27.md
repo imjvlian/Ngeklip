@@ -27,7 +27,8 @@ P95 mengukur durasi frame UI dalam jendela sekitar dua detik setelah ketukan. Be
 ## Prioritas berikutnya
 
 - [x] 27A · Pengukuran pembukaan dan lima tab utama di OPPO.
-- [ ] 27B.1 · Profilkan pembacaan SQLite, validasi dokumen dan thumbnail Proyek. Saat ini daftar meminta hingga 21 dokumen untuk halaman pertama dan memasang enam kartu awal. Ukur sebelum mengubah cache, ulangi dengan jumlah proyek yang sama dan periksa bahwa perubahan proyek tetap terlihat.
+- [x] 27B.1 · Siapkan tampilan awal Proyek saat Beranda senggang dan ukur ulang navigasi.
+- [ ] Pisahkan biaya toolbar, daftar dan thumbnail dalam pengujian terkontrol dengan proyek sintetis yang sama.
 - [ ] 27C · Ukur gestur, seek dan sinkronisasi multilayer pada perangkat yang sama.
 - [ ] 27D · Evaluasi proxy untuk sumber berat dengan ekspor dari sumber asli.
 - [ ] 27E–H · Antrean, pemulihan, suhu saat render dan pengujian lintas perangkat.
@@ -51,4 +52,23 @@ Peluncuran dingin 1302, 794 dan 780 ms dengan PSS 124, 133 dan 135 MiB. Median 7
 
 Jalankan `node scripts/project-list-bench.mjs` untuk simulasi 21 proyek dengan masing-masing 300 subtitle di komputer. Ukuran hasil kueri dalam JSON turun dari 343.584 ke 2.082 byte. Median waktu baca dan validasi awal turun dari 3,235 menjadi 0,144 ms untuk 31 sampel setelah pemanasan. Angka ini hanya untuk data sintetis di komputer.
 
-Pada OPPO, PSS tertinggi yang teramati turun dari 186 ke 172 MiB. Proporsi frame tersendat saat pertama membuka Proyek tetap sekitar 20% walaupun P95 turun. Satu putaran per kondisi belum membuktikan hubungan sebab akibat. Langkah 27B.1 perlu memisahkan biaya pemasangan toolbar, daftar dan thumbnail memakai proyek sintetis yang sama. Uji membuka proyek dan opsi pada perangkat masih perlu dilakukan dengan data uji.
+Pada OPPO, PSS tertinggi yang teramati turun dari 186 ke 172 MiB. Proporsi frame tersendat saat pertama membuka Proyek tetap sekitar 20% walaupun P95 turun. Satu putaran per kondisi belum membuktikan hubungan sebab akibat. Pengujian lanjutan perlu memisahkan biaya pemasangan toolbar, daftar dan thumbnail memakai proyek sintetis yang sama. Uji membuka proyek dan opsi pada perangkat masih perlu dilakukan dengan data uji.
+
+
+## 27B.1 · Persiapan tab Proyek
+
+OPPO CPH2387, 2 Januari 2027, APK arm64 tanpa Metro `2674B66B65AAA76932FC981CEEE4620811E6D3A2170D53E2FB0F18E590473D4F`. Pengukuran mengikuti metode 27A. Tidak ada proyek yang dibuka. Seluruh 428 tes otomatis lolos.
+
+Beranda menunggu 900 ms lalu menjadwalkan persiapan tab Proyek saat senggang. Pekerjaan yang belum dimulai dibatalkan jika Beranda ditinggalkan. Kueri daftar proyek menunggu fokus tab. Toolbar memakai memo dan callback stabil untuk mengurangi render ulang saat data tiba.
+
+Peluncuran dingin 1172, 770 dan 667 ms dengan PSS 121, 139 dan 142 MiB. Median 770 ms dibanding 794 ms pada 27B.
+
+| Tujuan | Tersendat / total 1 | P95 ms 1 | PSS MiB 1 | Tersendat / total 2 | P95 ms 2 | PSS MiB 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Proyek | 7/47 | 69 | 150 | 4/48 | 27 | 175 |
+| Template | 2/75 | 34 | 159 | 2/44 | 32 | 175 |
+| Komunitas | 3/70 | 27 | 166 | 2/44 | 27 | 176 |
+| Pengaturan | 3/69 | 27 | 171 | 4/47 | 30 | 178 |
+| Beranda | 2/48 | 30 | 176 | 3/59 | 32 | 178 |
+
+Dibanding 27B, P95 frame pertama kali masuk Proyek turun dari 121 ke 69 ms dan proporsi tersendat dari 20% ke 14,9%. Saat kembali, P95 berubah dari 28 ke 27 ms tetapi proporsi tersendat naik dari 3,9% ke 8,3%. PSS tertinggi terukur naik dari 172 ke 178 MiB. Satu sampel tiap kunjungan belum cukup untuk menyimpulkan peningkatan konsisten. Skenario menunggu Beranda sebelum ketukan dan tidak mengukur frame selama persiapan atau ketukan sebelum 900 ms.
