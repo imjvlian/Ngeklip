@@ -37,7 +37,7 @@ P95 mengukur durasi frame UI dalam jendela sekitar dua detik setelah ketukan. Be
 - [x] 27F · Pemulihan sisa impor dari rekomendasi berbasis caption YouTube.
 - [x] 27G · Ukur waktu dan suhu render Samsung serta kurangi pembaruan progres berulang.
 - [ ] 27G · Ukur konsumsi baterai tanpa pengisian USB pada render panjang.
-- [ ] 27H · Ulangi pengujian lintas perangkat termasuk OPPO 4 GB.
+- [x] 27H · Ulangi pengujian lintas perangkat termasuk OPPO 4 GB.
 
 
 ## 27B · Ringkasan proyek dan pemuatan sesuai kebutuhan
@@ -135,11 +135,13 @@ APK arm64 SHA-256 `A10704DAA8FF8D606BEDDAA57B4376EF47EA9EBEB22914E8060CB8F2D9109
 
 - [x] Siapkan perbandingan peluncuran dingin dan lima tab pada APK identik. Seluruh 445 tes otomatis lolos.
 - [x] Ukur peluncuran dan navigasi di Samsung SM-F721B.
-- [ ] Ulangi pengukuran di OPPO CPH2387 dengan APK 27G yang sama.
+- [x] Ulangi pengukuran di OPPO CPH2387 dengan APK 27G yang sama.
 - [x] Uji putar, jeda dan geser penanda waktu pada Gaming Squad manual dengan Senja di Samsung.
-- [ ] Ulangi skenario Senja di OPPO dan ukur sinkronisasi multilayer dengan penanda sintetis.
+- [x] Ulangi skenario Senja di OPPO.
+- [ ] Ukur sinkronisasi multilayer dengan penanda sintetis.
 - [x] Ekspor lima menit di latar belakang pada Samsung dan periksa 12 penanda audio/video.
-- [ ] Ulangi pada OPPO dan ukur konsumsi baterai tanpa pengisian.
+- [x] Ulangi ekspor latar belakang pada OPPO dan periksa MP4.
+- [ ] Ukur konsumsi baterai tanpa pengisian.
 
 Simpan editan, selesaikan onboarding dan biarkan kedua HP terbuka. Jalankan `npm run bench:app -- --pair SERI_OPPO SERI_SAMSUNG`. Skrip memeriksa SHA-256 APK mandiri, menjalankan skenario 27A secara berurutan, lalu memeriksa ulang APK sebelum menampilkan perbandingan. Mode satu perangkat tetap tersedia. Pengujian menutup paksa Ngeklip tiga kali per perangkat dan hanya mengetuk tab navigasi.
 
@@ -201,3 +203,44 @@ Saat Ngeklip kehilangan fokus, layanan ekspor masih aktif. Setelah MP4 terbit, a
 Dengan FFmpeg di PATH atau variabel FFMPEG, jalankan `node scripts/export-timing.mjs generate-5m sumber.mp4`. Verifikasi sumber dengan `node scripts/export-timing.mjs check-5m sumber.mp4`. Impor ke editor dan pilih 1080p serta 30 fps. Dari panel ekspor, `node scripts/render-bench.mjs SERI --background` menekan Simpan sekali lalu Home saat layanan terdeteksi. Setelah selesai, periksa salinan hasil dengan `node scripts/export-timing.mjs check-5m hasil.mp4`.
 
 Tiga jendela empat detik pada detik 0, 150 dan 296 masing-masing berisi 120 frame dan empat pasang penanda. Seluruh 12 selisih onset audio terhadap kilatan terukur +0,04 ms pada sumber maupun hasil. Tidak terlihat pergeseran tambahan pada titik sampel. Pemeriksaan ini mengukur waktu dalam berkas, bukan latensi speaker atau layar saat pratinjau.
+
+
+### OPPO CPH2387 · Navigasi dan editor pada RAM 4 GB
+
+APK 27G terverifikasi sama dengan Samsung. Peluncuran pertama setelah pembaruan 1.821 ms, berikutnya 776 dan 750 ms. Median 776 ms. PSS masing-masing 130, 141 dan 140 MiB. Samsung sudah memakai APK yang sama sebelum tiga peluncuran diukur.
+
+| Tab | Tersendat 1 | P95 ms 1 | PSS MiB 1 | Tersendat 2 | P95 ms 2 | PSS MiB 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Proyek | 7/30 | 150 | 152 | 4/51 | 28 | 179 |
+| Template | 3/82 | 32 | 163 | 3/58 | 30 | 179 |
+| Komunitas | 6/68 | 32 | 169 | 5/51 | 42 | 174 |
+| Pengaturan | 4/73 | 36 | 174 | 3/48 | 28 | 172 |
+| Beranda | 2/54 | 31 | 178 | 2/62 | 34 | 175 |
+
+Frame UI tersendat sebanyak 22/307 (7,17%) lalu 17/270 (6,30%). Pembukaan pertama Proyek perlu ditelusuri dengan jumlah proyek dan thumbnail terkontrol.
+
+| Gaming Squad manual dengan Senja | Hasil OPPO | Tersendat OPPO | P95 OPPO | Tersendat Samsung | P95 Samsung |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Putar lalu jeda | 7,987 detik | 65/389 (16,71%) | 32 ms | 5/314 (1,59%) | 13 ms |
+| Tiga geseran 750 ms | 5,000 detik | 13/212 (6,13%) | 40 ms | 1/187 (0,53%) | 11 ms |
+
+PSS OPPO dalam MiB berturut-turut 169 di Beranda awal, 264 saat siap, 282 saat diputar, 280 setelah geseran, 315 setelah kembali ke detail template dan 208 di Beranda setelah demo dihapus. Swap PSS akhir 24 MiB. Sampel sesaat ini belum membuktikan kebocoran. Prioritaskan pengukuran biaya pembaruan UI dan sinkronisasi dua lapisan saat pemutaran. Gfxinfo tidak mengukur frame hasil dekode video.
+
+
+### OPPO CPH2387 · Ekspor lima menit di latar belakang
+
+Sumber identik dengan tes Samsung (SHA-256 `4A9F533725AE9132AD83F44A4163FA172CE93DBB2F3D39FEE10CDE811536BA80`). Home ditekan setelah layanan ekspor terdeteksi, sekitar 1,965 detik setelah mulai. Layanan tetap aktif, progres mencapai 72% saat diperiksa dan hasil terbit sebelum aplikasi dibuka kembali. Panel menampilkan **Ekspor selesai**. Proyek Senja dan sumber sintetis sudah dibersihkan. Satu MP4 hasil tetap di galeri.
+
+| Pengukuran | OPPO | Samsung |
+| --- | ---: | ---: |
+| Waktu sampai penamaan MP4 | 309,870 dtk | 39,661 dtk |
+| Waktu sampai hasil terdeteksi | 313,421 dtk | 42,652 dtk |
+| PSS sebelum ekspor / sampel pertama saat render / setelah kembali (MiB) | 346 / 465 / 284 | 380 / 350 / 251 |
+| Suhu baterai awal → akhir | 37,1 → 36,9 °C | 36,9 → 37,5 °C |
+| Status termal Android awal → akhir | 0 → 0 | 0 → 0 |
+| Durasi MediaStore (ms) | 300.011 | 300.000 |
+| Ukuran MP4 1080 × 1920 (byte) | 12.651.068 | 7.724.214 |
+
+Tiga jendela masing-masing 120 frame lolos. Selisih audio terhadap kilatan sama dengan sumber (+0,04 ms pada 12 penanda). Angka ini berlaku pada berkas sintetis satu lapisan. Kedua perangkat mengisi lewat USB. Sensor tipe 0 OPPO bernama CPU sehingga tidak dibandingkan langsung dengan AP Samsung.
+
+Satu pengujian per HP menunjukkan selisih waktu sekitar 7,35 kali. Belum diketahui kontribusi encoder, efek, beban termal, pengaturan daya atau perpindahan ke latar belakang. Bandingkan render 1080p di depan dan latar belakang pada OPPO dengan sumber identik sebelum mengubah pengaturan kualitas. Untuk editor, ulangi Senja dengan nol, satu lalu dua lapisan video tambahan dan ukur frame UI saat pemutaran.
