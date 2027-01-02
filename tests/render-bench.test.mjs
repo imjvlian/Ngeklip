@@ -28,6 +28,8 @@ test("counter parsing uses app user and system ticks and separate thermal sensor
   assert.deepEqual(r, {
     at: 1000,
     ticks: 150,
+    chargeUah: null,
+    discharging: false,
     batteryC: 37.2,
     apC: 41.7,
     thermal: "0",
@@ -51,4 +53,22 @@ test("publication timing and process CPU are independent of MediaStore response 
   );
   assert.throws(() => report(start, end, 100, 999));
   assert.throws(() => report(start, { ...end, ticks: 50 }, 100, 2000));
+});
+
+test("device drain requires two decreasing counters on battery power", () => {
+  const sample = (at, charge, power = "false", status = 3) =>
+    reading(
+      `time ${at}\n553 (app) S 1 2 3 4 5 6 7 8 9 10 100 50\n  status: ${status}\n  USB powered: ${power}\n  Charge counter: ${charge}`,
+    );
+  const start = sample(1000, 50900);
+  const end = sample(3000, 50100);
+  assert.equal(report(start, end, 100, 2000).deviceDrainUah, 800);
+  for (const invalid of [
+    sample(3000, 50100, "true"),
+    sample(3000, 50100, "false", 2),
+    sample(3000, 50900),
+    sample(3000, 51000),
+    sample(3000, "unknown"),
+  ])
+    assert.equal(report(start, invalid, 100, 2000).deviceDrainUah, null);
 });

@@ -37,6 +37,10 @@ export function reading(raw) {
   return {
     at,
     ticks,
+    chargeUah: Number(raw.match(/^\s*Charge counter:\s*(\d+)/im)?.[1]) || null,
+    discharging:
+      /^\s*status:\s*3\s*$/m.test(raw) &&
+      !/^\s*\w+ powered:\s*true/im.test(raw),
     batteryC: raw.match(/^\s*temperature: (\d+)/m)?.[1] / 10 || null,
     apC: Number(raw.match(/mValue=([\d.]+), mType=0,/)?.[1]) || null,
     thermal: raw.match(/Thermal Status: (\d+)/)?.[1] ?? null,
@@ -44,13 +48,15 @@ export function reading(raw) {
 }
 export function report(before, after, hz, stamp) {
   const elapsed = after.at - before.at;
-  if (!(
-    hz > 0 &&
-    elapsed > 0 &&
-    stamp >= before.at &&
-    stamp <= after.at &&
-    after.ticks >= before.ticks
-  ))
+  if (
+    !(
+      hz > 0 &&
+      elapsed > 0 &&
+      stamp >= before.at &&
+      stamp <= after.at &&
+      after.ticks >= before.ticks
+    )
+  )
     throw Error("Inconsistent device samples");
   const cpuMs = Math.round(((after.ticks - before.ticks) * 1000) / hz);
   return {
@@ -58,6 +64,15 @@ export function report(before, after, hz, stamp) {
     observedSavedMs: elapsed,
     appCpuMs: cpuMs,
     averageCores: +(cpuMs / elapsed).toFixed(2),
+    // Whole-device charge over the observation window, including MediaStore latency.
+    deviceDrainUah:
+      before.discharging &&
+      after.discharging &&
+      before.chargeUah &&
+      after.chargeUah &&
+      before.chargeUah > after.chargeUah
+        ? before.chargeUah - after.chargeUah
+        : null,
     batteryC: [before.batteryC, after.batteryC],
     apC: [before.apC, after.apC],
     thermal: [before.thermal, after.thermal],
@@ -88,7 +103,7 @@ async function main() {
   const [x, y] = exportButton(
     execFileSync(
       "adb",
-      ["-s", serial, "exec-out", "uiautomator", "dump", "/dev/tty"],
+      ["-s", serial, "exec-out", "uiautomator", "dump", "/dev/stdout"],
       { encoding: "utf8", timeout: 20000, maxBuffer: 4 * 1024 * 1024 },
     ),
   );
@@ -97,7 +112,7 @@ async function main() {
   if (!/^\d+$/.test(pid) || !(hz > 0))
     throw Error("Missing app process or CPU clock rate");
   const stats =
-    'dumpsys battery | grep "^  temperature:"; dumpsys thermalservice | grep -E "Thermal Status|mType=0,"';
+    'dumpsys battery | grep -Ei "^ *(temperature|charge counter|[a-z]+ powered|status):"; dumpsys thermalservice | grep -E "Thermal Status|mType=0,"';
   const clock = `echo time $(date +%s%3N); cat /proc/${pid}/stat`;
   const query = (stamp) =>
     `content query --uri content://media/external/video/media --projection _display_name:width:height:duration:_size --where "owner_package_name='com.imjvlian.ngeklip' AND is_pending=0 AND _display_name LIKE 'Ngeklip_%.mp4' AND _display_name > 'Ngeklip_${stamp}.mp4'"`;

@@ -35,7 +35,8 @@ P95 mengukur durasi frame UI dalam jendela sekitar dua detik setelah ketukan. Be
 - [ ] Bandingkan ekspor MP4 dengan proxy aktif dan nonaktif, termasuk sumber 4K dan video panjang.
 - [x] 27E · Antrean untuk analisis dan pengambilan YouTube, transkripsi editor serta ekspor.
 - [x] 27F · Pemulihan sisa impor dari rekomendasi berbasis caption YouTube.
-- [ ] 27G · Ukur waktu, suhu dan konsumsi daya saat render.
+- [x] 27G · Ukur waktu dan suhu render Samsung serta kurangi pembaruan progres berulang.
+- [ ] 27G · Ukur konsumsi baterai tanpa pengisian USB pada render panjang.
 - [ ] 27H · Ulangi pengujian lintas perangkat termasuk OPPO 4 GB.
 
 
@@ -107,3 +108,24 @@ Pratinjau template Facecam mencapai 4/4 detik. Squad mencapai 6/10 detik setelah
 - Proses analisis yang belum menghasilkan rekomendasi dan impor berbasis transkripsi audio tidak dipulihkan lintas sesi. Ekspor yang terputus tetap menawarkan render ulang dari awal. Tidak ada pekerjaan AI otomatis saat aplikasi dibuka.
 - TypeScript, pemeriksaan teks dan 442 tes otomatis lolos. Tes SQLite menutup database setelah klip pertama lalu mengimpor dua klip tersisa tanpa duplikasi. Tes juga mencakup kegagalan transaksi, persaingan pembaruan, perubahan akun, waktu kedaluwarsa serta pembatalan antrean.
 - [ ] Uji gangguan proses Android saat mengimpor video berizin dan cek pembersihan berkas yang belum sempat tersimpan. Uji Samsung kali ini hanya mencakup instalasi dan pembukaan aplikasi, tanpa panggilan AI, unduhan video atau ekspor.
+
+
+## 27G · Pemantauan ekspor
+
+2 Januari 2027. Samsung SM-F721B, demo Senja tanpa edit, 1080p. Satu ekspor per APK tanpa Metro. Kedua MP4 di galeri berukuran 10.453.089 byte, 1080 × 1920, durasi 10,018 detik. Demo tidak membuat proyek tersimpan.
+
+| Pengukuran | 27E–F | 27G |
+| --- | ---: | ---: |
+| Ketukan sampai penamaan MP4 sebelum salin | 2.019 ms | 1.876 ms |
+| Ketukan sampai teramati tersimpan di MediaStore | 3.152 ms | 3.859 ms |
+| CPU aplikasi hingga sampel pertama setelah penamaan | 1.790 ms | 1.780 ms |
+| Keterlambatan sampel CPU | 26 ms | 149 ms |
+| Suhu baterai awal → akhir | 35,9 → 35,9 °C | 36,4 → 36,6 °C |
+| Suhu AP awal → akhir | 37,4 → 37,4 °C | 40 → 40 °C |
+| Status termal Android | 0 → 0 | 0 → 0 |
+
+Layanan membaca progres sekali per putaran dan memperbarui notifikasi saat persentase berubah. Panel ekspor menjeda pemeriksaan di latar belakang lalu memeriksa kembali saat aktif. Pengaturan enkode tetap sama. Waktu pengamatan galeri mencakup latensi kueri. Suhu awal berbeda dan satu pasang sampel belum menunjukkan percepatan atau penghematan energi yang konsisten.
+
+Untuk mengulang, buka panel ekspor lalu jalankan `node scripts/render-bench.mjs SERIAL --check` dan `node scripts/render-bench.mjs SERIAL --export`. Gunakan ADB nirkabel tanpa pengisian untuk pengukuran baterai. Nilai `deviceDrainUah` adalah selisih muatan seluruh perangkat selama pengamatan, hanya tersedia jika kedua sampel menunjukkan pelepasan daya dan penghitung turun. Samsung mengisi lewat USB sehingga hasil kosong. Ulangi juga dengan ekspor panjang saat aplikasi berpindah ke latar belakang.
+
+APK arm64 SHA-256 `A10704DAA8FF8D606BEDDAA57B4376EF47EA9EBEB22914E8060CB8F2D9109AF4`. TypeScript, pemeriksaan teks dan 443 tes otomatis lolos.

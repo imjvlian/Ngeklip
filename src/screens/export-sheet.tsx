@@ -51,6 +51,9 @@ export function ExportSheet({
   );
   const [starting, setStarting] = useState(false);
   const [notice, setNotice] = useState("");
+  const [foreground, setForeground] = useState(
+    AppState.currentState !== "background",
+  );
   const running = status.state === "running";
   const busy = starting || running;
   const done = status.state === "done";
@@ -67,6 +70,7 @@ export function ExportSheet({
       setSupport(false);
     };
     const sub = AppState.addEventListener("change", (state) => {
+      setForeground(state === "active");
       if (state !== "active") stop();
     });
     return () => {
@@ -75,14 +79,21 @@ export function ExportSheet({
     };
   }, [owner, plan, allowed]);
   useEffect(() => {
-    if (!running || !engine) return;
+    if (!running || !foreground || !engine) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
         const next = await engine!.exportStatus();
         if (!active) return;
-        setStatus(next);
+        setStatus((previous) =>
+          next.state === "running" &&
+          previous.state === "running" &&
+          Math.round(next.progress * 100) ===
+            Math.round(previous.progress * 100)
+            ? previous
+            : next,
+        );
         setNotice("");
         if (next.state !== "running") {
           if (pending.current && next.state === "done") count("exportOk");
@@ -101,7 +112,7 @@ export function ExportSheet({
       active = false;
       clearTimeout(timer);
     };
-  }, [running]);
+  }, [running, foreground]);
   function prepareAd() {
     if (exportAds && allowed && !pending.current && plan === "clipper") {
       const eligible = () => {

@@ -58,8 +58,9 @@ class ExportService : Service() {
 
   override fun onBind(intent: Intent?) = null
 
-  private fun notification(): Notification {
-    val progress = ((ExportJob.engine.status()["progress"] as Double) * 100).toInt()
+  private var lastPercent = -1
+
+  private fun notification(progress: Int): Notification {
     val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channel)
       else Notification.Builder(this)
     val launch = packageManager.getLaunchIntentForPackage(packageName)
@@ -76,12 +77,17 @@ class ExportService : Service() {
 
   private val tick = object : Runnable {
     override fun run() {
-      if (ExportJob.engine.status()["state"] != "running") {
+      val status = ExportJob.engine.status()
+      if (status["state"] != "running") {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         return
       }
-      manager.notify(notificationId, notification())
+      val percent = ((status["progress"] as Double) * 100).toInt()
+      if (percent != lastPercent) {
+        manager.notify(notificationId, notification(percent))
+        lastPercent = percent
+      }
       handler.postDelayed(this, 1000)
     }
   }
@@ -89,14 +95,16 @@ class ExportService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(
       NotificationChannel(channel, "Ekspor video", NotificationManager.IMPORTANCE_LOW))
+    lastPercent = ((ExportJob.engine.status()["progress"] as Double) * 100).toInt()
+    val initial = notification(lastPercent)
     if (Build.VERSION.SDK_INT >= 35)
-      startForeground(notificationId, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+      startForeground(notificationId, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
     else if (Build.VERSION.SDK_INT >= 29)
-      startForeground(notificationId, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-    else startForeground(notificationId, notification())
+      startForeground(notificationId, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+    else startForeground(notificationId, initial)
     if (intent?.action == "cancel") ExportJob.engine.cancel()
     handler.removeCallbacks(tick)
-    tick.run()
+    if (intent?.action == "cancel") tick.run() else handler.postDelayed(tick, 1000)
     return START_NOT_STICKY
   }
 

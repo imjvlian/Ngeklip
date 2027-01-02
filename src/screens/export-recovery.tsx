@@ -22,7 +22,7 @@ export function ExportRecovery() {
           const status = await engine!.exportStatus();
           const interrupted =
             status.state === "idle" && (await engine!.interrupted());
-          if (!active) return;
+          if (!active || AppState.currentState === "background") return;
           if (interrupted) setView("interrupted");
           else if (status.state === "running") {
             monitored = true;
@@ -44,6 +44,7 @@ export function ExportRecovery() {
       void refresh();
       const subscription = AppState.addEventListener("change", (state) => {
         if (state === "active") void refresh();
+        else clearTimeout(timer);
       });
       return () => {
         queued.current = null;
