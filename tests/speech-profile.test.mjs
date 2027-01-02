@@ -134,6 +134,7 @@ test("local audio windows reduce calls and preserve source cuts and edited timin
 test("declining local speech prevents download or initialization when RAM drops", async () => {
   const mocks = new Map([
     ["expo-file-system", "export class File {}"],
+    ["expo", "export const requireOptionalNativeModule = () => null"],
     ["./transcript", "export const timedCues = null, transcriptSchema = null"],
     [
       "./ai-client",
@@ -152,8 +153,8 @@ test("declining local speech prevents download or initialization when RAM drops"
   ]);
   const hooks = registerHooks({
     resolve(name, context, next) {
-      if (name === "./speech-profile")
-        return next("./speech-profile.ts", context);
+      if (["./speech-profile", "./media-queue", "./work-queue"].includes(name))
+        return next(name + ".ts", context);
       if (!mocks.has(name)) return next(name, context);
       return {
         shortCircuit: true,

@@ -1,3 +1,4 @@
+import { mediaQueue, waitingForMedia } from "../media-queue";
 import { userMessage } from "../user-message";
 import { count } from "../usage-client";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +41,14 @@ export function ExportSheet({
     progress: 0,
   });
   const pending = useRef(false);
+  const queued = useRef(false);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(
+    () => () => {
+      queued.current = false;
+    },
+    [],
+  );
   const [starting, setStarting] = useState(false);
   const [notice, setNotice] = useState("");
   const running = status.state === "running";
@@ -117,7 +126,20 @@ export function ExportSheet({
     setStarting(true);
     setNotice("");
     setSupport(false);
+    let release: (() => void) | undefined;
+    queued.current = true;
     try {
+      release = await mediaQueue.acquire(
+        () => queued.current,
+        () => setWaiting(true),
+      );
+      if (!release || !queued.current) {
+        pending.current = false;
+        ad.current?.stop();
+        return;
+      }
+      queued.current = false;
+      setWaiting(false);
       await startExport(doc, options);
       setStatus({ state: "running", progress: 0 });
     } catch (err) {
@@ -133,6 +155,9 @@ export function ExportSheet({
         ),
       });
     } finally {
+      queued.current = false;
+      release?.();
+      setWaiting(false);
       setStarting(false);
     }
   }
@@ -203,11 +228,13 @@ export function ExportSheet({
           {busy && (
             <View style={s.card}>
               <Text style={s.label}>
-                {starting
-                  ? "Menyiapkan video…"
-                  : progress >= 95
-                    ? "Menyimpan ke galeri…"
-                    : "Mengekspor · " + progress + "%"}
+                {waiting
+                  ? waitingForMedia
+                  : starting
+                    ? "Menyiapkan video…"
+                    : progress >= 95
+                      ? "Menyimpan ke galeri…"
+                      : "Mengekspor · " + progress + "%"}
               </Text>
               <View
                 accessibilityRole="progressbar"
@@ -274,6 +301,14 @@ export function ExportSheet({
                 />
               </View>
             )}
+          {waiting && (
+            <Button
+              label="Batalkan antrean"
+              onPress={() => {
+                queued.current = false;
+              }}
+            />
+          )}
           {running && (
             <Button
               label="Batalkan ekspor"

@@ -33,7 +33,10 @@ P95 mengukur durasi frame UI dalam jendela sekitar dua detik setelah ketukan. Be
 - [ ] Ukur selisih audio dan video dengan penanda terkalibrasi serta ulangi gestur multilayer di OPPO 4 GB.
 - [x] 27D · Proxy lokal untuk pratinjau sumber utama dan PiP dari sumber sama.
 - [ ] Bandingkan ekspor MP4 dengan proxy aktif dan nonaktif, termasuk sumber 4K dan video panjang.
-- [ ] 27E–H · Antrean, pemulihan, suhu saat render dan pengujian lintas perangkat.
+- [x] 27E · Antrean untuk analisis dan pengambilan YouTube, transkripsi editor serta ekspor.
+- [x] 27F · Pemulihan sisa impor dari rekomendasi berbasis caption YouTube.
+- [ ] 27G · Ukur waktu, suhu dan konsumsi daya saat render.
+- [ ] 27H · Ulangi pengujian lintas perangkat termasuk OPPO 4 GB.
 
 
 ## 27B · Ringkasan proyek dan pemuatan sesuai kebutuhan
@@ -92,3 +95,15 @@ Dibanding 27B, P95 frame pertama kali masuk Proyek turun dari 121 ke 69 ms dan p
 | Editor 1080p dengan salinan ringan, geser, putar dan jeda | 1/101 | 12 ms | 320 MiB |
 
 Pratinjau template Facecam mencapai 4/4 detik. Squad mencapai 6/10 detik setelah digeser. Klip sintetis H.264 1920 × 1080, 30 fps dengan nada uji 9 detik menampilkan indikator Pratinjau ringan dan berhenti pada 7,023 detik. Editor ditutup tanpa menyimpan dan klip uji dihapus dari galeri. Cache internal tidak diperiksa langsung. Tidak ada ekspor, pengukuran selisih audio-video, pengujian multitouch, atau pembandingan proxy nonaktif di HP ini. Jumlah frame UI tidak menunjukkan frame video yang hilang atau peningkatan performa relatif.
+
+
+## 27E–F · Antrean dan pemulihan impor
+
+2 Januari 2027. APK arm64 tanpa Metro SHA-256 `9F3878FDEECC8A6117D0AA8A8DDE5C94C333BA0DE24270828F65B9B6B1100DBF`. Samsung SM-F721B berhasil diperbarui tanpa menghapus data. Android mencatat TotalTime 1114 ms. Beranda dan lima penanda tab tampil tanpa peringatan pembacaan proyek.
+
+- Antrean dalam memori melayani pekerjaan sesuai urutan permintaan. Status ekspor native diperiksa sebelum memberi giliran, termasuk saat render masih berjalan setelah sesi JS berganti. Proxy mengalah ketika antrean sibuk. Pekerjaan yang dibatalkan saat menunggu tidak dimulai.
+- Di hasil analisis berbasis caption YouTube, aktifkan **Ingat sisa impor di perangkat ini** sebelum mengimpor. Buka tautan yang sama pada akun dan perangkat yang sama lalu masuk ke panel analisis dan pilih **Lanjutkan impor** atau **Hapus antrean**. Pengguna tamu berbagi ruang tamu pada perangkat itu. Pemulihan tidak mengirim permintaan AI baru.
+- SQLite menyimpan ID akun atau penanda tamu, ID video, batas waktu, pilihan Gaming Squad dan rekomendasi tersisa termasuk judul, alasan, waktu, skor serta metadata model. Tidak menyimpan rekaman audio, transkrip lengkap atau token akses dalam antrean. Setiap penyimpanan proyek dan pembaruan sisa pilihan terjadi dalam transaksi yang sama. Antrean selesai dihapus. Antrean berumur 24 jam tidak bisa dipulihkan dan dibersihkan saat aplikasi atau panel dibuka.
+- Proses analisis yang belum menghasilkan rekomendasi dan impor berbasis transkripsi audio tidak dipulihkan lintas sesi. Ekspor yang terputus tetap menawarkan render ulang dari awal. Tidak ada pekerjaan AI otomatis saat aplikasi dibuka.
+- TypeScript, pemeriksaan teks dan 442 tes otomatis lolos. Tes SQLite menutup database setelah klip pertama lalu mengimpor dua klip tersisa tanpa duplikasi. Tes juga mencakup kegagalan transaksi, persaingan pembaruan, perubahan akun, waktu kedaluwarsa serta pembatalan antrean.
+- [ ] Uji gangguan proses Android saat mengimpor video berizin dan cek pembersihan berkas yang belum sempat tersimpan. Uji Samsung kali ini hanya mencakup instalasi dan pembukaan aplikasi, tanpa panggilan AI, unduhan video atau ekspor.

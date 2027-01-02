@@ -3,7 +3,7 @@ import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from "expo-router";
 import { useAppearance } from "../screens/ui";
 import { SQLiteProvider, type SQLiteDatabase } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
-import { migrations } from "../database/migrations";
+import { migrations, cleanupImports } from "../database/migrations";
 import { usePushSync } from "../screens/promo-settings";
 import { useUsageSync } from "../usage-client";
 
@@ -18,6 +18,7 @@ async function migrate(db: SQLiteDatabase) {
     for (let i = version; i < migrations.length; i++) {
       await db.execAsync(migrations[i] + " PRAGMA user_version = " + (i + 1));
     }
+    await db.runAsync(cleanupImports, Date.now());
   });
 }
 

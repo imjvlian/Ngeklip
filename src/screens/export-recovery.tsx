@@ -1,10 +1,12 @@
-import { useCallback, useState } from "react";
+import { mediaQueue, waitingForMedia } from "../media-queue";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { AppState, Text, View } from "react-native";
 import { engine } from "../export-video";
 import { Button, useAppearance } from "./ui";
 export function ExportRecovery() {
   const { s } = useAppearance();
+  const queued = useRef<symbol | null>(null);
   const [view, setView] = useState("");
   const [revision, reload] = useState(0);
   useFocusEffect(
@@ -14,6 +16,7 @@ export function ExportRecovery() {
       let timer: ReturnType<typeof setTimeout>;
       let monitored = false;
       async function refresh() {
+        if (queued.current) return;
         clearTimeout(timer);
         try {
           const status = await engine!.exportStatus();
@@ -43,6 +46,7 @@ export function ExportRecovery() {
         if (state === "active") void refresh();
       });
       return () => {
+        queued.current = null;
         active = false;
         clearTimeout(timer);
         subscription.remove();
@@ -64,14 +68,27 @@ export function ExportRecovery() {
           <Button
             active
             label="Ekspor ulang"
-            onPress={() => {
+            onPress={async () => {
+              if (!engine || queued.current) return;
+              const token = Symbol();
+              queued.current = token;
               setView("Menyiapkan ekspor…");
-              engine
-                ?.retryExport()
-                .then(() => reload((n) => n + 1))
-                .catch(() =>
-                  setView("Sumber tidak tersedia. Buka kembali proyek."),
+              let release: (() => void) | undefined;
+              try {
+                release = await mediaQueue.acquire(
+                  () => queued.current === token,
+                  () => setView(waitingForMedia),
                 );
+                if (!release || queued.current !== token) return;
+                queued.current = null;
+                await engine.retryExport();
+                reload((n) => n + 1);
+              } catch {
+                queued.current = null;
+                setView("Sumber tidak tersedia. Buka kembali proyek.");
+              } finally {
+                release?.();
+              }
             }}
           />
           <Button
@@ -84,6 +101,15 @@ export function ExportRecovery() {
             }
           />
         </>
+      )}
+      {view === waitingForMedia && (
+        <Button
+          label="Batalkan antrean"
+          onPress={() => {
+            queued.current = null;
+            reload((n) => n + 1);
+          }}
+        />
       )}
       {running && (
         <Button

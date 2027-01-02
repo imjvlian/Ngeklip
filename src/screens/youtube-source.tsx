@@ -1,5 +1,7 @@
+import { mediaQueue, waitingForMedia } from "../media-queue";
 import { CandidateVideo } from "./youtube-preview";
 import { YoutubeAiPanel } from "./youtube-ai-panel";
+import { useAccount } from "../account";
 import { requireOptionalNativeModule } from "expo";
 import type { ProjectDocument } from "../clip";
 import { localFile } from "../gallery";
@@ -52,6 +54,9 @@ export function YouTubeSource({
 }) {
   const { s, colors } = useAppearance();
   const analysisEnabled = useContent((c) => c.youtubeAnalysis);
+  const identity = useAccount((a) =>
+    a.ready ? (a.user?.id ?? "guest") : "loading",
+  );
   const [preview, setPreview] = useState<number>();
   const [analysisVideo, analyze] = useState<VODReference>();
   const [url, setUrl] = useState(initialUrl);
@@ -82,7 +87,13 @@ export function YouTubeSource({
     const id = "vod-" + Date.now() + "-" + Math.random().toString(36).slice(2);
     job.current = id;
     setDownloadError("");
+    let release: (() => void) | undefined;
     try {
+      release = await mediaQueue.acquire(
+        () => mounted.current && job.current === id,
+        () => setProgress(waitingForMedia),
+      );
+      if (!release || job.current !== id) return;
       const project = await downloadClips(
         snapshot,
         title,
@@ -127,6 +138,7 @@ export function YouTubeSource({
             : clipErrors.failed,
         );
     } finally {
+      release?.();
       if (job.current === id) job.current = "";
       if (mounted.current) setProgress("");
     }
@@ -242,6 +254,7 @@ export function YouTubeSource({
   if (analysisVideo)
     return (
       <YoutubeAiPanel
+        key={identity + "/" + analysisVideo.providerVideoId}
         video={analysisVideo}
         back={() => analyze(undefined)}
         done={done}

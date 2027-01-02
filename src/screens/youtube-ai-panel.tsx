@@ -1,4 +1,18 @@
 import { gamingSquad } from "../gaming-squad";
+import { mediaQueue, waitingForMedia } from "../media-queue";
+import { useAccount } from "../account";
+import {
+  cleanupImports,
+  commitImport,
+  discardImport,
+  expiryMs,
+  findImport,
+  prepareRemaining,
+  readRemaining,
+  recoverImport,
+  saveImport,
+  type Remaining,
+} from "../database/import-recovery";
 import { count as countUsage } from "../usage-client";
 import { router } from "expo-router";
 import { useAccountKeys } from "../account-keys";
@@ -127,6 +141,12 @@ export function YoutubeAiPanel({
 }) {
   const { s, colors } = useAppearance();
   const db = useSQLiteContext();
+  const owner = useAccount((a) => (a.ready ? (a.user?.id ?? "guest") : null));
+  const videoId = video.providerVideoId;
+  const [remember, setRemember] = useState(false);
+  const [pending, setPending] = useState<Remaining | null>(null);
+  const [continued, setContinued] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const restoring = useAccountKeys((state) => state.phase === "loading");
   const [{ transcription, analysis }, setModels] = useState(preferences);
   const [language, setLanguage] = useState<CaptionLanguage>("auto");
@@ -187,10 +207,34 @@ export function YoutubeAiPanel({
   const current = useRef("");
   const mounted = useRef(true);
   const committing = useRef(false);
+  useEffect(() => {
+    let live = true;
+    setPending(null);
+    setRemember(false);
+    if (!owner) return;
+    async function load(user: string) {
+      const now = Date.now();
+      await db.runAsync(cleanupImports, now);
+      const row = await db.getFirstAsync<{ remaining: string }>(
+        findImport,
+        user,
+        videoId,
+        now,
+      );
+      if (row && live && !current.current)
+        setPending(readRemaining(row.remaining));
+    }
+    void load(owner).catch(() => {});
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [db, owner, videoId]);
   function cancel() {
-    if (committing.current) return;
     const id = current.current;
     current.current = "";
+    // A transaction already in flight finishes atomically. Do not start another clip.
+    if (committing.current) return;
     if (id) {
       void native?.cancelYoutube(id).catch(() => {});
       void api?.cancelSpeech(id).catch(() => {});
@@ -246,32 +290,38 @@ export function YoutubeAiPanel({
       if (mounted.current) setChecking(false);
     }
   }
-  async function run() {
+  async function run(retry?: Remaining) {
     const client = api;
     if (
       current.current ||
       checking ||
       progress ||
-      restoring ||
-      !approved ||
-      retryAt > Date.now() ||
-      invalid ||
+      !owner ||
+      (!retry && (restoring || !approved || retryAt > Date.now() || invalid)) ||
       !native?.youtubeSignals ||
       !native.youtubeSectionAudio ||
-      !analysis ||
-      !client?.transcribe ||
-      !client.analyzeMoments ||
       !native?.youtubeAudio
     )
       return;
     const id = "ytai-" + Date.now() + "-" + Math.random().toString(36).slice(2);
     current.current = id;
-    const active = () => current.current === id;
+    const active = () => mounted.current && current.current === id;
     report("");
     setStep(0);
     let lastStage = 0;
+    let release: (() => void) | undefined;
+    setContinued(!!retry);
     try {
-      if (!result) {
+      release = await mediaQueue.acquire(active, () => {
+        setWaiting(true);
+        show(waitingForMedia);
+      });
+      if (!release || !active()) throw new FlowError("cancelled");
+      setWaiting(false);
+      show(retry || result ? "Menyiapkan impor…" : "Menyiapkan analisis…");
+      const source = retry ? recoverImport(video, retry) : result;
+      if (!source) {
+        if (!analysis || !client?.transcribe || !client.analyzeMoments) return;
         setResuming(!!resume.current);
         const output = await analyzeLink(
           {
@@ -341,15 +391,44 @@ export function YoutubeAiPanel({
       } else {
         const get = (m: LinkResult["items"][number]) =>
           native.fetchYoutube(id, video.providerVideoId, m.start, m.end);
-        const total = selected.length;
+        const indices = retry ? retry.items.map((_, i) => i) : selected;
+        const total = indices.length;
+        let remaining =
+          retry ??
+          (remember && result
+            ? prepareRemaining(result, indices, squad)
+            : null);
+        if (remember && !retry && !remaining)
+          throw new Error(clipErrors.storage);
+        if (remaining && !retry) {
+          await db.runAsync(
+            saveImport,
+            owner,
+            videoId,
+            Date.now() + expiryMs,
+            JSON.stringify(remaining),
+          );
+          if (mounted.current) setPending(remaining);
+        } else if (retry) {
+          const row = await db.getFirstAsync<{ remaining: string }>(
+            findImport,
+            owner,
+            videoId,
+            Date.now(),
+          );
+          if (row?.remaining !== JSON.stringify(retry)) {
+            setPending(null);
+            throw new Error(clipErrors.storage);
+          }
+        }
         let position = 0;
         await importYoutubeProjects(
-          result,
-          selected,
+          source,
+          indices,
           {
             prepare: async (doc) => {
               if (active()) show("Memeriksa facecam…");
-              return squad
+              return (retry?.squad ?? squad)
                 ? gamingSquad(
                     doc,
                     await scanSquadHost(doc.uri, doc.start, doc.end),
@@ -370,7 +449,22 @@ export function YoutubeAiPanel({
               committing.current = true;
               show("Menyimpan proyek…");
               try {
-                await db.runAsync(sql, params);
+                const before = remaining;
+                if (before) {
+                  let next: Remaining | null = null;
+                  await db.withExclusiveTransactionAsync(async (tx) => {
+                    next = await commitImport(
+                      (q, p) => tx.runAsync(q, p),
+                      owner,
+                      videoId,
+                      before,
+                      sql,
+                      params,
+                    );
+                  });
+                  remaining = next;
+                  if (mounted.current) setPending(next);
+                } else await db.runAsync(sql, params);
               } catch {
                 throw new Error(clipErrors.storage);
               } finally {
@@ -379,7 +473,7 @@ export function YoutubeAiPanel({
             },
           },
           (index) => {
-            if (mounted.current) {
+            if (mounted.current && !retry) {
               setSaved((old) => [...old, index]);
               select((old) => old.filter((i) => i !== index));
             }
@@ -392,6 +486,7 @@ export function YoutubeAiPanel({
       if (mounted.current) {
         if (
           !result &&
+          !retry &&
           active() &&
           !(e instanceof FlowError && e.message === "cancelled")
         )
@@ -429,10 +524,12 @@ export function YoutubeAiPanel({
         if (!result) approve(false);
       }
     } finally {
+      release?.();
       committing.current = false;
       current.current = "";
       if (mounted.current) {
         setImporting(undefined);
+        setWaiting(false);
         show("");
       }
     }
@@ -446,7 +543,7 @@ export function YoutubeAiPanel({
       <>
         <Text style={s.title}>{count} proyek diimpor</Text>
         <Text style={s.hint}>
-          {result?.transcript.provider === "youtube"
+          {continued || result?.transcript.provider === "youtube"
             ? "Buka klip di Proyek. Transkripsikan audio klip di editor, lalu pilih Buat subtitle dari transkrip."
             : "Klip dan subtitle dari transkrip Ngeklip sudah bisa diedit di tab Proyek."}
         </Text>
@@ -465,6 +562,13 @@ export function YoutubeAiPanel({
         <Button label="Batalkan" onPress={cancel} />
       </>
     );
+  if (waiting)
+    return (
+      <>
+        <Text style={s.hint}>{waitingForMedia}</Text>
+        <Button label="Batalkan antrean" onPress={cancel} />
+      </>
+    );
   if (progress)
     return (
       <>
@@ -475,7 +579,7 @@ export function YoutubeAiPanel({
           </Text>
         )}
         <Processing step={step} message={progress} resuming={resuming} />
-        {!result && step < 4 && analysis && (
+        {!continued && !result && step < 4 && analysis && (
           <Text style={s.hint}>
             {autoFree
               ? "Auto Free · " + autoFree.map(providerLabel).join(" + ")
@@ -501,7 +605,7 @@ export function YoutubeAiPanel({
           </View>
         )}
         <Text style={s.hint}>
-          {result
+          {continued || result
             ? "Tetap buka Ngeklip. Proyek yang sudah tersimpan tetap tersedia jika dibatalkan."
             : "Tetap buka Ngeklip. Permintaan yang sudah dikirim mungkin tetap ditagih jika dibatalkan."}
         </Text>
@@ -550,6 +654,36 @@ export function YoutubeAiPanel({
         {result ? "Pilih momen" : "Izin klip dan analisis AI"}
       </Text>
       <Text style={s.hint}>{video.canonicalUrl}</Text>
+      {!result && pending && owner && (
+        <View style={s.card}>
+          <Text style={s.label}>
+            Impor belum selesai · {pending.items.length} klip tersisa
+          </Text>
+          <Text style={s.hint}>
+            Berikutnya · {pending.items[0].hook}. Lanjutkan hanya jika kamu
+            masih memiliki izin. Tidak ada analisis AI baru.
+          </Text>
+          <Button
+            active
+            label="Lanjutkan impor"
+            onPress={() => void run(pending)}
+          />
+          <Button
+            label="Hapus antrean"
+            onPress={() => {
+              void db
+                .runAsync(
+                  discardImport,
+                  owner,
+                  videoId,
+                  JSON.stringify(pending),
+                )
+                .then(() => setPending(null))
+                .catch(() => report("Antrean belum bisa dihapus."));
+            }}
+          />
+        </View>
+      )}
       {result ? (
         <>
           {!!saved.length && (
@@ -728,6 +862,28 @@ export function YoutubeAiPanel({
             Cari facecam utama di perangkat untuk setiap klip 16:9. Sesuaikan
             potongan di Bingkai.
           </Text>
+          {result.transcript.provider === "youtube" && (
+            <>
+              <View style={s.row}>
+                <Switch
+                  accessibilityLabel="Ingat sisa impor"
+                  disabled={!!pending}
+                  value={remember}
+                  onValueChange={setRemember}
+                />
+                <Text style={[s.label, { flex: 1 }]}>
+                  Ingat sisa impor di perangkat ini
+                </Text>
+              </View>
+              <Text style={s.hint}>
+                Buka kembali tautan ini untuk melanjutkan dalam 24 jam. Daftar
+                momen dan waktu dihapus saat selesai.
+                {pending
+                  ? " Melanjutkan akan mengganti antrean dengan pilihan di atas."
+                  : ""}
+              </Text>
+            </>
+          )}
           <Button
             label={
               (saved.length ? "Lanjutkan impor (" : "Impor jadi proyek (") +
@@ -735,7 +891,7 @@ export function YoutubeAiPanel({
               ")"
             }
             active
-            disabled={!selected.length}
+            disabled={!owner || !selected.length}
             onPress={() => void run()}
           />
         </>
@@ -1060,7 +1216,14 @@ export function YoutubeAiPanel({
                     ? "Setuju dan lanjutkan"
                     : "Setuju dan analisis"
             }
-            disabled={restoring || !approved || invalid || remaining > 0}
+            disabled={
+              !!pending ||
+              !owner ||
+              restoring ||
+              !approved ||
+              invalid ||
+              remaining > 0
+            }
             onPress={() => void run()}
           />
         </>

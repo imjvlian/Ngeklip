@@ -1,4 +1,5 @@
 import { localSpeech, deviceSpeechProfile } from "../local-speech";
+import { mediaQueue, waitingForMedia } from "../media-queue";
 import { count as countUsage } from "../usage-client";
 import {
   localModels,
@@ -402,7 +403,13 @@ export function TranscriptPanel({
     const state = pending ?? speechSession(sessionKey, plan.parts);
     session.current = state;
     let partNumber = state.completed + 1;
+    let release: (() => void) | undefined;
     try {
+      release = await mediaQueue.acquire(
+        () => current.current === id,
+        () => setActiveModel(waitingForMedia),
+      );
+      if (!release || current.current !== id) return;
       const result = await runSpeech(
         state,
         auto ? routes : [{ choice, model }],
@@ -470,6 +477,7 @@ export function TranscriptPanel({
         state.completed === state.parts.length ? "speechTimeline" : "failed",
       );
     } finally {
+      release?.();
       sending.current = false;
     }
   }

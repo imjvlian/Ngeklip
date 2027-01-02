@@ -35,6 +35,7 @@ const item = z
   })
   .refine((v) => v.start < v.end);
 export type Moment = z.infer<typeof item>;
+export const pendingMoments = z.array(item).min(1).max(50);
 export const analysisSchema = z
   .object({
     provider: z.string().min(1).max(270),

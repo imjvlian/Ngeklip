@@ -1,4 +1,11 @@
-import { createContext, useEffect, useRef, useState } from "react";
+import { mediaQueue } from "../media-queue";
+import {
+  createContext,
+  useSyncExternalStore,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { requireOptionalNativeModule, useEventListener } from "expo";
 import type { VideoPlayer } from "expo-video";
 import { localSource } from "../clip";
@@ -24,6 +31,7 @@ export function usePreviewProxy(
   active: boolean,
   layered: boolean,
 ) {
+  const busy = useSyncExternalStore(mediaQueue.subscribe, mediaQueue.busy);
   const mode = usePreferences((s) => s.values.proxyMode);
   const quality = usePreferences((s) => s.values.previewQuality);
   const [memory] = useState(previewMemory);
@@ -52,7 +60,7 @@ export function usePreviewProxy(
   }, [active, key, mode, edge, player, quality, memory, layered]);
 
   useEffect(() => {
-    if (!active || !edge || candidate !== undefined) return;
+    if (busy || !active || !edge || candidate !== undefined) return;
     const timer = setTimeout(() => {
       cancel = requestPreview(native as ProxyEngine, key, edge, setCandidate);
     }, 1200);
@@ -61,7 +69,7 @@ export function usePreviewProxy(
       clearTimeout(timer);
       cancel?.();
     };
-  }, [key, active, edge, candidate]);
+  }, [key, active, edge, candidate, busy]);
 
   useEffect(() => {
     if (!candidate || !active || usingProxy.current) return;

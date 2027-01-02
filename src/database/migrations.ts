@@ -1,3 +1,4 @@
+export const cleanupImports = "DELETE FROM pending_imports WHERE expires<=?";
 export const migrations = [
   `CREATE TABLE projects (
     id INTEGER PRIMARY KEY,
@@ -17,6 +18,13 @@ export const migrations = [
     updated_at INTEGER NOT NULL
   );
   CREATE INDEX personal_templates_recent ON personal_templates(updated_at DESC,id DESC);`,
+  `CREATE TABLE pending_imports (
+    owner TEXT NOT NULL,
+    video TEXT NOT NULL,
+    expires INTEGER NOT NULL,
+    remaining TEXT NOT NULL,
+    PRIMARY KEY(owner,video)
+  );`,
 ];
 
 export const saveProject = `INSERT INTO projects(id,document,updated_at)

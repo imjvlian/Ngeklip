@@ -1,3 +1,4 @@
+import { mediaQueue, waitingForMedia } from "./media-queue";
 import { File } from "expo-file-system";
 import { api } from "./ai-client";
 import {
@@ -24,7 +25,17 @@ export function deviceSpeechProfile() {
 }
 
 export function localSpeech(...args: Parameters<typeof runLocalSpeech>) {
-  return withSpeechSlot(() => runLocalSpeech(...args));
+  return withSpeechSlot(async () => {
+    const release = await mediaQueue.acquire(args[3], () =>
+      args[4](waitingForMedia),
+    );
+    if (!release) return;
+    try {
+      if (args[3]()) return await runLocalSpeech(...args);
+    } finally {
+      release();
+    }
+  });
 }
 
 async function runLocalSpeech(

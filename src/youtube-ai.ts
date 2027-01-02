@@ -664,9 +664,13 @@ export function localHighlights(point: ResumePoint): LinkResult {
     items: rankMoments([...point.candidates, ...local], plan.limit || 13),
   };
 }
+// A recovered caption-based import only needs the selected moments.
+export type ImportResult = Pick<LinkResult, "plan" | "items"> & {
+  transcript: Transcript | null;
+};
 // Commit each project before starting the next download.
 export async function importYoutubeProjects(
-  result: LinkResult,
+  result: ImportResult,
   indices: number[],
   ops: Parameters<typeof importMoments>[2],
   committed: (index: number) => void,
@@ -688,7 +692,7 @@ export async function importYoutubeProjects(
 }
 
 export async function importMoments(
-  result: LinkResult,
+  result: ImportResult,
   indices: number[],
   ops: {
     get: (moment: Moment, index: number) => Promise<Result>;
@@ -736,7 +740,7 @@ export async function importMoments(
 }
 function captionedProject(
   doc: ProjectDocument,
-  original: Transcript,
+  original: Transcript | null,
   m: Moment,
   model: ModelChoice,
 ) {
@@ -746,7 +750,7 @@ function captionedProject(
     ...m,
   };
   // YouTube captions are an analysis aid only. Auto Caption consumes app-generated speech.
-  if (original.provider === "youtube")
+  if (!original || original.provider === "youtube")
     return projectSchema.parse({ ...doc, aiOrigin });
   const { duration, timeline } = speechPlan(doc);
   const cues = original.cues.flatMap(([a, b, text]) => {
