@@ -63,10 +63,17 @@ class NgeklipAdsModule : Module() {
     }
   }
 
-  private fun launch(promise: Promise) {
+  private fun launch(promise: Promise, retries: Int = 20) {
+    if (pending !== promise) return
     val activity = appContext.currentActivity
-    if (activity == null || activity.isFinishing || activity.isDestroyed || !activity.hasWindowFocus()) {
+    if (activity == null || activity.isFinishing || activity.isDestroyed) {
       cancelPending()
+      return
+    }
+    // The confirmation dialog can still own focus when the SDK is already ready.
+    if (!activity.hasWindowFocus()) {
+      if (retries == 0) cancelPending()
+      else main.postDelayed({ launch(promise, retries - 1) }, 50L)
       return
     }
     main.removeCallbacks(timeout)

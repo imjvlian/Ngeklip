@@ -15,7 +15,7 @@ Pertahankan proyek lokal, editor multitrack, ekspor 720p dan 1080p, Whisper loka
 
 ### Unity Ads untuk Android
 
-Ngeklip memakai Unity LevelPlay di modul Android Kotlin sesuai [panduan mediasi Unity](https://docs.unity.com/en-us/grow/ads/mediation/unity-ads-in-mediation). Pada tangkapan layar LevelPlay, Unity Ads dan ironSource keduanya aktif untuk Interstitial dan Rewarded. AdMob tidak digunakan. Tayangan di perangkat belum diverifikasi.
+Ngeklip memakai Unity LevelPlay di modul Android Kotlin sesuai [panduan mediasi Unity](https://docs.unity.com/en-us/grow/ads/mediation/unity-ads-in-mediation). Pada tangkapan layar LevelPlay, Unity Ads dan ironSource keduanya aktif untuk Interstitial dan Rewarded. AdMob tidak digunakan.
 
 - [ ] Sebelum mendaftar, cocokkan ID rilis Android `com.devbyjvlian.ngeklip` di konfigurasi Expo, APK/AAB hasil build dan Google Play. APK uji lama memakai ID berbeda. Pertahankan instalasi lama sampai pemindahan proyek lokal terverifikasi.
 - [x] Daftarkan Ngeklip Android di LevelPlay sebagai aplikasi sementara, hubungkan [jaringan Unity Ads](https://docs.unity.com/en-us/grow/levelplay/sdk/android/networks/guides/unity-ads) dan buat dua unit iklan.
@@ -33,6 +33,15 @@ Dari folder `android` jalankan `.\gradlew.bat :app:assembleRelease -PngeklipAdsT
 2. Pilih **Test ads** saja. Jangan gunakan Live ads. Verifikasi masing-masing jaringan dan format secara terpisah. Periksa apakah adapter terdeteksi, iklan dapat dimuat, tampil dan ditutup. Catat kegagalan tanpa menyalin identitas perangkat.
 3. Pastikan pengguna dapat kembali ke aplikasi. Pengujian ini tidak membuka aset, tidak mengubah ekspor dan tidak memberikan pendapatan.
 4. Pada APK biasa, pastikan menu uji hilang. Periksa dependensi Android dan manifest akhir sebelum distribusi.
+
+### Hasil 2 Januari 2027 · Samsung SM-F721B
+
+APK arm64 tanpa Metro, LevelPlay 9.8.0, Test Suite 1.2.0. Layar jaringan awalnya memilih Live. Setiap permintaan di bawah dilakukan setelah memeriksa indikator **You are using test ads**.
+
+- [x] Membatalkan konfirmasi dengan tombol kembali mempertahankan halaman Tentang Ngeklip. Setelah perbaikan penantian fokus dialog, panel dapat dibuka lagi dalam sesi yang sama.
+- [x] Unity Ads 4.22.0 dengan adapter 5.17.0. Rewarded dan Interstitial berhasil dimuat dan membuka aktivitas layar penuh. Setelah Interstitial, browser atau toko aplikasi berada di depan tanpa ketukan pada isi iklan selama pengujian. Periksa alur kembali sebelum rilis.
+- [ ] ironSource 9.8.0. Kedua format berstatus Ready tetapi menghasilkan `Mediation No fill` dan masih gagal dimuat setelah masing-masing satu percobaan ulang berjeda. Periksa konfigurasi dan ketersediaan iklan sesuai [panduan Unity](https://docs.unity.com/en-us/grow/levelplay/sdk/android/troubleshooting/troubleshooting-load-errors).
+- [ ] Uji OPPO, penutupan iklan, konfirmasi reward satu kali, dan alur pengguna sebenarnya. Uji per jaringan belum membuktikan pemberian akses aset atau pemicu setelah ekspor.
 
 ### Aturan iklan
 
