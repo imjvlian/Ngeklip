@@ -14,7 +14,7 @@ class NgeklipAdsModule : Module() {
   private val main = Handler(Looper.getMainLooper())
   private val access by lazy {
     val store = requireNotNull(appContext.reactContext)
-      .getSharedPreferences("asset-rewards-v1", Context.MODE_PRIVATE)
+      .getSharedPreferences("asset-uses-v2", Context.MODE_PRIVATE)
     RewardAccess({ store.getLong(it, 0L) }, { key, start ->
       store.edit().putLong(key, start).apply()
     })
@@ -26,12 +26,15 @@ class NgeklipAdsModule : Module() {
     Name("NgeklipAds")
     Constant("rewardEnabled") { true }
     Events("assetUnlocked")
-    Function("remainingMs") { owner: String, asset: String ->
-      access.remaining(access.key(owner, asset)).toDouble()
+    Function("hasUse") { owner: String, asset: String ->
+      access.available(access.key(owner, asset))
+    }
+    Function("consumeUse") { owner: String, asset: String ->
+      access.consume(access.key(owner, asset))
     }
     AsyncFunction("watchReward") { appKey: String, unit: String, owner: String, asset: String, promise: Promise ->
       val key = access.key(owner, asset)
-      if (active != null || appKey.isBlank() || unit.isBlank() || access.remaining(key) > 0) {
+      if (active != null || appKey.isBlank() || unit.isBlank() || access.available(key)) {
         promise.reject("ERR_REWARD_BUSY", "Iklan belum tersedia.", null)
       } else {
         val request = Request(key, unit, promise)

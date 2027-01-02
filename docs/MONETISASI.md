@@ -51,24 +51,25 @@ APK arm64 tanpa Metro, LevelPlay 9.8.0, Test Suite 1.2.0. Layar jaringan awalnya
 - Usulan untuk ekspor beruntun adalah satu kesempatan setelah seluruh antrean selesai. Evaluasi dampaknya lewat R09 sebelum menentukan frekuensi produksi.
 - Selama pengujian gunakan simulasi atau iklan uji. Ukur ekspor berhasil, tayangan dan pengguna yang kembali secara agregat tanpa mengumpulkan isi proyek.
 
-### Rewarded · Satu aset selama 24 jam
+### Rewarded · Satu iklan untuk sekali pakai
 
-**Tersedia di build internal khusus Rewarded.** Satu reward yang terkonfirmasi membuka satu aset premium pilihan pengguna selama 24 jam sejak konfirmasi. Aset lain tetap terkunci. Contohnya, akses yang dimulai Senin pukul 15.30 berakhir Selasa pukul 15.30 di zona waktu yang sama.
+**Satu reward yang dikonfirmasi memberi satu kesempatan menambahkan stiker yang dipilih.** Menambahkan lagi stiker yang sama perlu reward baru, termasuk di proyek yang sama. Tidak ada masa akses berdasarkan waktu.
 
-- Tampilkan pratinjau dan tombol **Tonton iklan untuk membuka aset ini selama 24 jam**. Selama akses aktif, tampilkan sisa waktu dan izinkan pemakaian berulang di beberapa proyek tanpa iklan tambahan.
-- Kaitkan reward dengan aset yang dipilih sebelum iklan dimulai. Menutup iklan tanpa konfirmasi reward tidak memberi akses. Proses konfirmasi yang sama sekali saja, termasuk jika diterima setelah iklan ditutup.
-- Setelah masa akses berakhir, penggunaan baru memerlukan reward baru. Aset yang sudah diterapkan tetap bisa diedit dan diekspor di proyek tersebut. Terapkan skema ini hanya pada aset dengan lisensi yang mendukungnya.
-- [x] Tes otomatis dengan jam dan penyimpanan simulasi mencakup dua aset, akun berbeda, penggunaan berulang, pembacaan ulang, kegagalan, konfirmasi terlambat atau ganda serta batas tepat 24 jam.
-- [ ] Verifikasi di perangkat setelah mengaktifkan pengujian. Buka ulang aplikasi dan proyek, uji pembatalan, lalu verifikasi ekspor sesudah kedaluwarsa.
+- Pratinjau dan pembatalan tidak menggunakan reward. Jika pengolahan gambar gagal atau enam lapisan sudah penuh, kesempatan pakai tetap tersedia.
+- Saat stiker masuk ke proyek, satu kesempatan terpakai. Mengatur posisi, membatalkan dan mengulangi perubahan, membuka ulang atau mengekspor proyek yang sama tidak memerlukan iklan. Urungkan tidak mengembalikan kesempatan pakai.
+- Satu konfirmasi dihitung satu kali, termasuk saat konfirmasi terlambat setelah iklan ditutup. Dua tayangan berbeda yang sama-sama terkonfirmasi masing-masing memberi satu kali pakai.
+- Penyimpanan baru mengabaikan waktu kedaluwarsa versi uji sebelumnya. Stiker yang sudah masuk proyek tetap tersimpan.
+- [x] Samsung SM-F721B, 2 Januari 2027. Demo Senja menampilkan kembali stiker lama tanpa membuka akses baru. Setelah satu reward, CLUTCH menampilkan **Siap dipakai sekali** dan GGWP tetap terkunci. Menekan **Pakai** menambah satu lapisan dan langsung mengunci CLUTCH. Percobaan berikutnya meminta konfirmasi iklan baru. Membatalkan dialog dan mengurungkan lapisan tidak mengembalikan akses.
+- [ ] Periksa ekspor di perangkat dan tinjau kualitas materi iklan sebelum rilis. Satu tayangan menampilkan ajakan pencairan uang. Pada versi sebelumnya setelah mengurungkan gambar kedua, judul sempat tetap menampilkan Gambar 2 hingga Gambar 1 dipilih lagi.
 
 #### Uji di editor
 
 1. Dari folder Android gunakan `.\gradlew.bat :app:assembleRelease -PngeklipRewarded=true -PreactNativeArchitectures=arm64-v8a`. Flag ini terpisah dari `ngeklipAdsTest`. Build reguler tidak menampilkan stiker beriklan dan tetap menyediakan semua stiker gratis.
 2. **Sebelum menonton, daftarkan HP dan aktifkan pengujian untuk Rewarded di [LevelPlay → Test devices](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/integration-testing).** Pilihan Test di panel Integration Test Suite tidak berlaku di editor. Permintaan SDK biasa bisa menghasilkan iklan nyata. Jangan sebarkan APK internal ini.
-3. Buka **Aset kreator → Stiker**. Periksa pratinjau CLUTCH dan GGWP, pilih satu, lalu tekan **Buka 24 jam**. Hanya setelah konfirmasi pengguna, aplikasi memulai SDK dan meminta iklan. Jika tidak tersedia, pilih stiker gratis atau coba lagi nanti.
+3. Buka **Aset kreator → Stiker**. Periksa pratinjau CLUTCH dan GGWP, pilih satu, lalu tekan **Buka sekali**. Hanya setelah konfirmasi pengguna, aplikasi memulai SDK dan meminta iklan. Jika tidak tersedia, pilih stiker gratis atau coba lagi nanti.
 4. Setelah [konfirmasi reward](https://docs.unity.com/en-us/grow/levelplay/sdk/android/rewarded-ads-integration), ketuk **Pakai**. Gambar menjadi PNG lokal milik proyek. Tidak ada pemeriksaan ulang akses pada saat memutar atau mengekspor gambar yang sudah dipasang.
 
-Akses tersimpan per akun di perangkat, dengan ruang lokal terpisah untuk tamu. Waktu mengikuti jam perangkat. Sinkronisasi lintas perangkat, validasi server, verifikasi Nova dan kebijakan privasi produksi masih perlu diselesaikan sebelum peluncuran.
+Akses tersimpan per akun di perangkat, dengan ruang lokal terpisah untuk tamu. Kesempatan yang belum dipakai tersimpan saat aplikasi ditutup. Sinkronisasi lintas perangkat, validasi server, verifikasi Nova dan kebijakan privasi produksi masih perlu diselesaikan sebelum peluncuran.
 
 ## Usulan yang belum diputuskan
 

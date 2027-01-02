@@ -604,13 +604,14 @@ function CatalogPanel({
     </>
   );
 }
+export type ImageInsert = (insert: () => void) => boolean;
 export type ImageLoader = () => Promise<PictureAsset | undefined>;
 export function ArtLibrary({
   add,
   disabled,
   pause,
 }: {
-  add: (fn: ImageLoader) => void;
+  add: (fn: ImageLoader, apply?: ImageInsert) => void;
   disabled: boolean;
   pause: () => void;
 }) {

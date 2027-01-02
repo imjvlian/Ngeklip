@@ -6,7 +6,8 @@ const rewardedUnit = "4n4q0i4a7qqkqvv7";
 const native = requireOptionalNativeModule<{
   testEnabled: boolean;
   rewardEnabled?: boolean;
-  remainingMs(owner: string, asset: string): number;
+  hasUse(owner: string, asset: string): boolean;
+  consumeUse(owner: string, asset: string): boolean;
   watchReward(
     appKey: string,
     unit: string,
@@ -18,10 +19,22 @@ const native = requireOptionalNativeModule<{
 }>("NgeklipAds");
 
 export const adsTestEnabled = native?.testEnabled === true;
-export const rewardEnabled = !adsTestEnabled && native?.rewardEnabled === true;
+export const rewardEnabled =
+  !adsTestEnabled &&
+  native?.rewardEnabled === true &&
+  typeof native.hasUse === "function" &&
+  typeof native.consumeUse === "function";
 
-export function remainingMs(owner: string, asset: string) {
-  return rewardEnabled && native ? native.remainingMs(owner, asset) : 0;
+export function hasUse(owner: string, asset: string) {
+  return rewardEnabled && native?.hasUse(owner, asset) === true;
+}
+
+// No await between the final entitlement check and the document change.
+export function applyReward(owner: string, asset: string, insert: () => void) {
+  if (!native || !hasUse(owner, asset)) return false;
+  insert();
+  native.consumeUse(owner, asset);
+  return true;
 }
 
 export function onUnlock(refresh: () => void) {
@@ -31,7 +44,7 @@ export function onUnlock(refresh: () => void) {
 
 export async function watchReward(owner: string, asset: string) {
   if (!rewardEnabled || !native) throw Error("Iklan belum tersedia.");
-  if (!remainingMs(owner, asset)) {
+  if (!hasUse(owner, asset)) {
     await native.watchReward(appKey, rewardedUnit, owner, asset);
   }
 }

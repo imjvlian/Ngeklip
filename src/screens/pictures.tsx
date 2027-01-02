@@ -5,7 +5,11 @@ import { Image } from "expo-image";
 import { CropWindow } from "./crop-window";
 import { clock, type Picture, type ProjectDocument } from "../clip";
 import { imageFile, pickImage } from "../image-files";
-import { ArtLibrary, type ImageLoader } from "./creator-library";
+import {
+  ArtLibrary,
+  type ImageLoader,
+  type ImageInsert,
+} from "./creator-library";
 import { frameIndex } from "../creator-assets";
 import { moveItem, outputDuration } from "../video-layers";
 import { Adjust } from "./video-layers";
@@ -139,7 +143,7 @@ export function PicturePanel(props: Props) {
       ),
     );
   }
-  async function add(load: ImageLoader = pickImage) {
+  async function add(load: ImageLoader = pickImage, apply?: ImageInsert) {
     props.pause();
     const current = props.current();
     setBusy(true);
@@ -158,24 +162,31 @@ export function PicturePanel(props: Props) {
         Math.max(0, Math.round(current)),
         Math.max(0, end - 1000),
       );
-      active.onImport(file.uri);
-      active.change({
-        images: [
-          ...list,
-          {
-            ...file,
-            start,
-            end: Math.min(
-              end,
-              start + Math.max(3000, file.sprite?.duration ?? 0),
-            ),
-            x: 0.5,
-            y: 0.5,
-            width: Math.min(0.5, Math.max(0.05, file.aspect)),
-            rotation: 0,
-          },
-        ],
-      });
+      const insert = () => {
+        active.onImport(file.uri);
+        active.change({
+          images: [
+            ...list,
+            {
+              ...file,
+              start,
+              end: Math.min(
+                end,
+                start + Math.max(3000, file.sprite?.duration ?? 0),
+              ),
+              x: 0.5,
+              y: 0.5,
+              width: Math.min(0.5, Math.max(0.05, file.aspect)),
+              rotation: 0,
+            },
+          ],
+        });
+      };
+      if (!apply) insert();
+      else if (!apply(insert)) {
+        imageFile(file.uri).delete();
+        return;
+      }
       active.select(list.length);
       active.seek(start);
     } catch {

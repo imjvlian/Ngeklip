@@ -2,10 +2,10 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Alert, AppState, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useAccount } from "../account";
-import { onUnlock, remainingMs, watchReward } from "../ads-test";
+import { onUnlock, hasUse, applyReward, watchReward } from "../ads-test";
 import { renderAsset, stickerPreview } from "../asset-library";
 import { Button, useAppearance } from "./ui";
-import type { ImageLoader } from "./creator-library";
+import type { ImageLoader, ImageInsert } from "./creator-library";
 
 const stickers = [
   { id: "sticker:clutch", label: "CLUTCH" },
@@ -37,28 +37,18 @@ function currentOwner() {
   return ready ? (user?.id ?? "guest") : null;
 }
 
-function timeLeft(ms: number) {
-  const mins = Math.ceil(ms / 60000);
-  return [
-    Math.floor(mins / 60) && Math.floor(mins / 60) + " jam",
-    mins % 60 && (mins % 60) + " menit",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 export function RewardStickers({
   add,
   pause,
   disabled,
 }: {
-  add: (fn: ImageLoader) => void;
+  add: (fn: ImageLoader, apply?: ImageInsert) => void;
   pause: () => void;
   disabled: boolean;
 }) {
   const { s } = useAppearance();
   const owner = useAccount((a) => (a.ready ? (a.user?.id ?? "guest") : null));
-  const [revision, refresh] = useReducer((x: number) => x + 1, 0);
+  const [, refresh] = useReducer((x: number) => x + 1, 0);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const valid = useRef(false);
@@ -78,31 +68,26 @@ export function RewardStickers({
       foreground.remove();
     };
   }, []);
-  useEffect(() => {
-    if (!owner) return;
-    const remaining = stickers
-      .map(({ id }) => remainingMs(owner, id))
-      .filter(Boolean);
-    if (!remaining.length) return;
-    const timer = setTimeout(refresh, Math.min(60000, ...remaining));
-    return () => clearTimeout(timer);
-  }, [owner, revision]);
 
   function choose({ id, label }: (typeof stickers)[number]) {
     if (!owner || pending.current || owner !== currentOwner()) return;
-    if (remainingMs(owner, id)) {
-      add(async () =>
-        owner === currentOwner() && remainingMs(owner, id)
-          ? renderAsset("sticker", label)
-          : undefined,
+    if (hasUse(owner, id)) {
+      add(
+        () => renderAsset("sticker", label),
+        (insert) => {
+          if (!valid.current || owner !== currentOwner()) return false;
+          const used = applyReward(owner, id, insert);
+          refresh();
+          return used;
+        },
       );
       return;
     }
     pause();
     setMessage("");
     Alert.alert(
-      "Buka " + label + " selama 24 jam?",
-      "Lanjutkan hanya jika pengujian Rewarded sudah aktif untuk perangkat ini di LevelPlay. Jika belum, iklan nyata bisa tampil.\n\nSatu iklan membuka stiker ini selama 24 jam di perangkat ini. Unity Ads dan ironSource dapat menerima informasi perangkat. Proyek lama tetap bisa diekspor.",
+      "Buka " + label + " untuk sekali pakai?",
+      "Lanjutkan hanya jika pengujian Rewarded sudah aktif untuk perangkat ini di LevelPlay. Jika belum, iklan nyata bisa tampil.\n\nSatu iklan untuk satu kali menambahkan stiker ini. Unity Ads dan ironSource dapat menerima informasi perangkat. Proyek lama tetap bisa diekspor.",
       [
         { text: "Batal", style: "cancel" },
         {
@@ -114,7 +99,7 @@ export function RewardStickers({
             setBusy(true);
             try {
               await watchReward(owner, id);
-              if (!remainingMs(owner, id))
+              if (!hasUse(owner, id))
                 setMessage(
                   "Akses belum terkonfirmasi. Stiker akan terbuka jika konfirmasi diterima.",
                 );
@@ -137,19 +122,19 @@ export function RewardStickers({
     <View style={{ gap: 8 }}>
       <Text style={s.label}>Stiker premium</Text>
       {stickers.map((item) => {
-        const ms = owner ? remainingMs(owner, item.id) : 0;
+        const available = owner && hasUse(owner, item.id);
         return (
           <View key={item.id} style={{ ...s.row, gap: 8, flexWrap: "wrap" }}>
             <Preview label={item.label} />
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{item.label}</Text>
               <Text style={s.hint}>
-                {ms ? "Sisa " + timeLeft(ms) : "1 iklan · 24 jam"}
+                {available ? "Siap dipakai sekali" : "1 iklan · 1 kali pakai"}
               </Text>
             </View>
             <Button
-              label={ms ? "Pakai" : "Buka 24 jam"}
-              icon={ms ? "add" : "play-circle-outline"}
+              label={available ? "Pakai" : "Buka sekali"}
+              icon={available ? "add" : "play-circle-outline"}
               disabled={disabled || busy || !owner}
               onPress={() => choose(item)}
             />
