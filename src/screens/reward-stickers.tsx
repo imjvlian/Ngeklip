@@ -98,11 +98,11 @@ export function RewardStickers({
     setMessage("");
     Alert.alert(
       "Buka " + label + " untuk sekali pakai?",
-      "Lanjutkan hanya jika pengujian Rewarded sudah aktif untuk perangkat ini di LevelPlay. Jika belum, iklan nyata bisa tampil.\n\nSatu iklan untuk satu kali menambahkan stiker ini. Unity Ads dan ironSource dapat menerima informasi perangkat. Proyek lama tetap bisa diekspor.",
+      "Tonton satu iklan sampai selesai untuk menambahkan stiker ini satu kali. Stiker yang sudah dipasang tetap bisa digunakan dan diekspor.\n\nUnity Ads dan ironSource dapat menerima informasi perangkat.",
       [
         { text: "Batal", style: "cancel" },
         {
-          text: "Sudah terdaftar, tonton",
+          text: "Tonton iklan",
           onPress: async () => {
             if (
               !valid.current ||
@@ -117,7 +117,7 @@ export function RewardStickers({
               await watchReward(owner, id);
               if (!hasUse(owner, id))
                 setMessage(
-                  "Akses belum terkonfirmasi. Stiker akan terbuka jika konfirmasi diterima.",
+                  "Kami masih memeriksa hasil tontonanmu. Stiker akan terbuka setelah dikonfirmasi.",
                 );
             } catch {
               setMessage(
@@ -154,7 +154,7 @@ export function RewardStickers({
               </Text>
             </View>
             <Button
-              label={available ? "Pakai" : "Buka sekali"}
+              label={available ? "Pakai" : "Tonton iklan"}
               icon={available ? "add" : "play-circle-outline"}
               disabled={disabled || busy || !owner}
               onPress={() => choose(item)}

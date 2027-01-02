@@ -48,13 +48,13 @@ APK arm64 tanpa Metro, LevelPlay 9.8.0, Test Suite 1.2.0. Layar jaringan awalnya
 
 #### Interstitial di build internal
 
-APK dengan `-PngeklipRewarded=true` mendukung kedua format. Aktifkan Interstitial di LevelPlay → Test devices terlebih dahulu. Pada layar ekspor, pilih **Uji iklan setelah ekspor** dan konfirmasi untuk satu ekspor. Tanpa pilihan ini, aplikasi tidak meminta iklan ekspor. Build standar tetap tanpa SDK.
+APK dengan `-PngeklipRewarded=true` mendukung kedua format. Aktifkan Interstitial di LevelPlay → Test devices terlebih dahulu. Pada layar ekspor, aktifkan **Dukung Ngeklip** untuk satu ekspor. Tanpa pilihan ini, aplikasi tidak meminta iklan ekspor. Build standar tetap tanpa SDK.
 
-- Muat iklan sejak pengguna menyetujui uji. Panel menunjukkan status pemuatan dan pengguna tetap bisa menyimpan video kapan saja. Tampilkan iklan satu kali hanya jika sudah siap saat Android mengonfirmasi penyimpanan ke galeri dan mengembalikan URI MediaStore. Jangan menunggu iklan setelah penyimpanan selesai.
+- Muat iklan sejak pengguna menyetujui uji. Pemuatan berlangsung tanpa indikator teknis. Pengguna tetap bisa menyimpan video kapan saja. Tampilkan iklan satu kali hanya jika sudah siap saat Android mengonfirmasi penyimpanan ke galeri dan mengembalikan URI MediaStore. Jangan menunggu iklan setelah penyimpanan selesai.
 - Batalkan kesempatan jika proses gagal, dibatalkan, masuk latar belakang, akun berubah atau jaringan tidak tersedia. Hasil dari layar pemulihan tidak memicu iklan. Jeda uji dua menit berlaku untuk interstitial setelah tayangan Rewarded atau Interstitial dalam sesi yang sama.
 - Pada build internal, gunakan `app_metadata.plan` dari sesi Supabase. Nova dapat memasang stiker tanpa reward dan tidak mendapat opsi iklan ekspor. Akun tanpa kolom paket dan tamu dianggap Clipper. Sesi belum siap atau nilai paket tidak dikenal menonaktifkan kedua alur. Sebelum rilis tetap perlu verifikasi pembelian dan masa berlaku di server.
 
-- [x] Samsung SM-F721B, 2 Januari 2027. Dua ekspor Senja 1080p berdurasi 10 detik tersimpan. Saat pemuatan dimulai bersamaan dengan ekspor pertama, iklan tidak muncul. Pada APK berikutnya, panel menampilkan **Iklan siap** sebelum penyimpanan. Unity Ads tampil sekitar dua detik setelah menekan Simpan. Setelah kembali, layar hasil tetap menunjukkan video tersimpan.
+- [x] Samsung SM-F721B, 2 Januari 2027. Dua ekspor Senja 1080p berdurasi 10 detik tersimpan. Saat pemuatan dimulai bersamaan dengan ekspor pertama, iklan tidak muncul. Pada APK pengujian sebelum penyederhanaan UI, panel menampilkan **Iklan siap** sebelum penyimpanan. Unity Ads tampil sekitar dua detik setelah menekan Simpan. Setelah kembali, layar hasil tetap menunjukkan video tersimpan.
 - [ ] Periksa callback tayangan saat kembali lewat launcher. Android mencatat aktivitas layar penuh Unity kedua selama dua detik. Jumlah aktivitas belum membuktikan jumlah tayangan. Uji akun Nova di perangkat setelah paket dapat diverifikasi.
 
 #### Kebijakan rilis
@@ -79,7 +79,7 @@ APK dengan `-PngeklipRewarded=true` mendukung kedua format. Aktifkan Interstitia
 
 1. Dari folder Android gunakan `.\gradlew.bat :app:assembleRelease -PngeklipRewarded=true -PreactNativeArchitectures=arm64-v8a`. Flag ini terpisah dari `ngeklipAdsTest`. Build reguler tidak menampilkan stiker beriklan dan tetap menyediakan semua stiker gratis.
 2. **Sebelum menonton, daftarkan HP dan aktifkan pengujian untuk Rewarded di [LevelPlay → Test devices](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/integration-testing).** Pilihan Test di panel Integration Test Suite tidak berlaku di editor. Permintaan SDK biasa bisa menghasilkan iklan nyata. Jangan sebarkan APK internal ini.
-3. Buka **Aset kreator → Stiker**. Periksa pratinjau CLUTCH dan GGWP, pilih satu, lalu tekan **Buka sekali**. Hanya setelah konfirmasi pengguna, aplikasi memulai SDK dan meminta iklan. Jika tidak tersedia, pilih stiker gratis atau coba lagi nanti.
+3. Buka **Aset kreator → Stiker**. Periksa pratinjau CLUTCH dan GGWP, pilih satu, lalu tekan **Tonton iklan**. Hanya setelah konfirmasi pengguna, aplikasi memulai SDK dan meminta iklan. Jika tidak tersedia, pilih stiker gratis atau coba lagi nanti.
 4. Setelah [konfirmasi reward](https://docs.unity.com/en-us/grow/levelplay/sdk/android/rewarded-ads-integration), ketuk **Pakai**. Gambar menjadi PNG lokal milik proyek. Tidak ada pemeriksaan ulang akses pada saat memutar atau mengekspor gambar yang sudah dipasang.
 
 Akses tersimpan per akun di perangkat, dengan ruang lokal terpisah untuk tamu. Kesempatan yang belum dipakai tersimpan saat aplikasi ditutup. Sinkronisasi lintas perangkat, validasi server, verifikasi Nova dan kebijakan privasi produksi masih perlu diselesaikan sebelum peluncuran.

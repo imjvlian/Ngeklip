@@ -9,7 +9,10 @@ export function releaseCopyIssues(project = ".") {
   const found = [];
   function check(file, line, value) {
     const copy = value.replace(/\s+/g, " ").trim();
-    if (internal.test(copy))
+    const adDiagnostics =
+      !file.endsWith("ads-test-settings.tsx") &&
+      /\b(?:LevelPlay|uji iklan|pengujian (?:Rewarded|Interstitial)|sudah terdaftar, tonton|iklan siap · matikan)\b/i.test(copy);
+    if (internal.test(copy) || adDiagnostics)
       found.push(file + ":" + line + " " + copy.slice(0, 100));
   }
   for (const f of readdirSync(join(project, "src"), { recursive: true })) {

@@ -1,6 +1,6 @@
 import { userMessage } from "../user-message";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState, Modal, ScrollView, Text, View } from "react-native";
+import { AppState, Modal, ScrollView, Switch, Text, View } from "react-native";
 import { exportAd } from "../ad-policy";
 import { exportAds } from "../ads-test";
 import { useAccount } from "../account";
@@ -15,6 +15,9 @@ import {
 import { usePreferences } from "../preferences-store";
 import { outputDuration } from "../video-layers";
 import { Button, useAppearance } from "./ui";
+
+const supportHint =
+  "Tonton iklan setelah video tersimpan. Unity Ads dan ironSource dapat menerima informasi perangkat.";
 
 export function ExportSheet({
   doc,
@@ -43,14 +46,13 @@ export function ExportSheet({
   const available = !!engine?.startExport;
   const plan = useAccount((a) => a.plan);
   const owner = useAccount((a) => a.user?.id ?? "guest");
-  const [adState, setAdState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
-  const adEnabled = adState === "loading" || adState === "ready";
+  const [support, setSupport] = useState(false);
   const ad = useRef<ReturnType<typeof exportAd> | null>(null);
   useEffect(() => {
     const stop = () => {
       ad.current?.stop();
       ad.current = null;
-      setAdState("idle");
+      setSupport(false);
     };
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") stop();
@@ -98,11 +100,8 @@ export function ExportSheet({
         );
       };
       if (!eligible()) return;
-      setAdState("loading");
-      ad.current = exportAd(exportAds, eligible, (loaded) => {
-        if (!pending.current)
-          setAdState(loaded ? "ready" : "failed");
-      });
+      setSupport(true);
+      ad.current = exportAd(exportAds, eligible);
       ad.current.start();
     }
   }
@@ -111,7 +110,7 @@ export function ExportSheet({
     pending.current = true;
     setStarting(true);
     setNotice("");
-    setAdState("idle");
+    setSupport(false);
     try {
       await startExport(doc, options);
       setStatus({ state: "running", progress: 0 });
@@ -162,14 +161,14 @@ export function ExportSheet({
     >
       <SafeAreaView style={s.page}>
         <ScrollView contentContainerStyle={s.body}>
-          <Text style={s.title}>Ekspor video</Text>
-          <Text style={s.hint}>
-            9:16 · {clock(outputDuration(doc))} · MP4 · H.264 / AAC
+          <Text style={s.title}>
+            {done ? "Ekspor selesai" : "Ekspor video"}
           </Text>
-          {!done && (
+          <Text style={s.hint}>MP4 · 9:16 · {clock(outputDuration(doc))}</Text>
+          {!done && !busy && (
             <>
               {group("resolution", "Resolusi", ["720p", "1080p"])}
-              {group("fps", "Batas laju bingkai (fps)", ["24", "30", "60"])}
+              {group("fps", "Laju bingkai (fps)", ["24", "30", "60"])}
               {group("bitrate", "Bitrate video", [
                 "Otomatis",
                 "4 Mbps",
@@ -177,8 +176,8 @@ export function ExportSheet({
                 "12 Mbps",
               ])}
               <Text style={s.hint}>
-                Pilih 720p untuk mengurangi beban perangkat. Video dengan FPS
-                lebih rendah mengikuti sumber.
+                720p lebih ringan untuk perangkat. Laju bingkai mengikuti video
+                asli jika lebih rendah.
               </Text>
               {doc.uri.startsWith("https:") && (
                 <Text style={s.hint}>
@@ -230,9 +229,7 @@ export function ExportSheet({
           {done && (
             <View style={s.card}>
               <Text style={s.label}>Video tersimpan di galeri</Text>
-              <Text style={s.hint}>
-                {options.resolution} · {clock(outputDuration(doc))}
-              </Text>
+              <Text style={s.hint}>{options.resolution}</Text>
             </View>
           )}
           {status.state === "cancelled" && (
@@ -247,29 +244,23 @@ export function ExportSheet({
           )}
           {!!notice && <Text style={s.hint}>{notice}</Text>}
           {exportAds && available && !busy && !done && plan === "clipper" && (
-            <Button
-              label={{
-                idle: "Uji iklan setelah ekspor",
-                loading: "Memuat iklan · Matikan",
-                ready: "Iklan siap · Matikan",
-                failed: "Iklan tidak tersedia · Coba lagi",
-              }[adState]}
-              active={adEnabled}
-              onPress={() => {
-                if (adEnabled) {
+            <View style={s.row}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={s.label}>Dukung Ngeklip</Text>
+                <Text style={s.hint}>{supportHint}</Text>
+              </View>
+              <Switch
+                accessibilityLabel="Dukung Ngeklip"
+                accessibilityHint={supportHint}
+                trackColor={{ false: colors.track, true: colors.accent }}
+                value={support}
+                onValueChange={(enabled) => {
+                  if (enabled) return prepareAd();
                   ad.current?.stop();
-                  return setAdState("idle");
-                }
-                Alert.alert(
-                  "Uji iklan setelah ekspor?",
-                  "Aktifkan hanya jika pengujian Interstitial sudah aktif untuk perangkat ini di LevelPlay. Jika belum, iklan nyata bisa tampil. Unity Ads dan ironSource dapat menerima informasi perangkat. Berlaku untuk satu ekspor.",
-                  [
-                    { text: "Batal", style: "cancel" },
-                    { text: "Aktifkan", onPress: prepareAd },
-                  ],
-                );
-              }}
-            />
+                  setSupport(false);
+                }}
+              />
+            </View>
           )}
           {running && (
             <Button
