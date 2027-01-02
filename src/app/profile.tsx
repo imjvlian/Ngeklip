@@ -12,7 +12,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,21 +24,55 @@ import {
   statsQuery,
   type ProfileStats,
 } from "../profile";
+import { CreatorFields } from "../screens/creator-fields";
+import {
+  useCreator,
+  useIdentity,
+  saveCreator,
+  loadCreator,
+} from "../creator-store";
+import { creatorSchema, emptyCreator } from "../creator-profile";
 import { ProfileAvatar } from "../screens/profile-avatar";
 import { useFavorites } from "../screens/templates";
 import { brand, Button, useAppearance } from "../screens/ui";
 
 function EditProfile({ close }: { close: () => void }) {
-  const { s, colors } = useAppearance();
+  const { s } = useAppearance();
   const { values, save } = usePreferences();
-  const [name, setName] = useState(values.displayName);
-  const [bio, setBio] = useState(values.bio);
+  const { owner, data } = useCreator();
+  const [initial] = useState(() =>
+    owner
+      ? (data ?? emptyCreator)
+      : { ...emptyCreator, display_name: values.displayName, bio: values.bio },
+  );
+  const [value, change] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   function cancel() {
-    if (name === values.displayName && bio === values.bio) return close();
-    Alert.alert("Buang perubahan profil?", "Nama dan bio belum disimpan.", [
+    if (busy) return;
+    if (JSON.stringify(value) === JSON.stringify(initial)) return close();
+    Alert.alert("Buang perubahan profil?", "Perubahan belum disimpan.", [
       { text: "Lanjut edit", style: "cancel" },
       { text: "Buang", style: "destructive", onPress: close },
     ]);
+  }
+  async function submit() {
+    if (busy || owner !== useCreator.getState().owner) return;
+    if (!owner) {
+      if (
+        save({ displayName: value.display_name.trim(), bio: value.bio.trim() })
+      )
+        close();
+      return;
+    }
+    const parsed = creatorSchema.safeParse(value);
+    if (!parsed.success) return setError(parsed.error.issues[0].message);
+    setBusy(true);
+    const message = await saveCreator(owner, parsed.data);
+    setBusy(false);
+    if (message) return setError(message);
+    Keyboard.dismiss();
+    close();
   }
   return (
     <Modal animationType="slide" onRequestClose={cancel}>
@@ -48,56 +81,38 @@ function EditProfile({ close }: { close: () => void }) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.body}
         >
-          <Text style={s.title}>Edit profil</Text>
-          <View style={{ alignItems: "center" }}>
-            <ProfileAvatar size={84} name={name} />
-          </View>
-          <Text style={s.label}>Nama tampilan</Text>
-          <TextInput
-            style={[s.input, { backgroundColor: colors.card }]}
-            accessibilityLabel="Nama tampilan"
-            maxLength={40}
-            value={name}
-            autoCapitalize="words"
-            onChangeText={setName}
-          />
-          <View style={[s.row, { justifyContent: "space-between" }]}>
-            <Text style={s.label}>Bio</Text>
-            <Text style={s.hint}>{bio.length}/140</Text>
-          </View>
-          <TextInput
-            style={[
-              s.input,
-              {
-                backgroundColor: colors.card,
-                minHeight: 108,
-                textAlignVertical: "top",
-              },
-            ]}
-            accessibilityLabel="Bio"
-            multiline
-            maxLength={140}
-            placeholder="Ceritakan gaya editing kamu"
-            placeholderTextColor={colors.muted}
-            value={bio}
-            onChangeText={setBio}
-          />
-          <Text style={s.hint}>
-            Nama dan bio hanya tersimpan di perangkat ini.
+          <Text style={s.title}>
+            {owner && !data ? "Lengkapi profil" : "Edit profil"}
           </Text>
-          <View style={s.row}>
-            <Button label="Batal" onPress={cancel} />
-            <Button
-              active
-              label="Simpan"
-              disabled={!name.trim()}
-              onPress={() => {
-                if (save({ displayName: name.trim(), bio: bio.trim() })) {
-                  Keyboard.dismiss();
-                  close();
-                }
+          <View style={s.card}>
+            <CreatorFields
+              guest={!owner}
+              value={value}
+              onChange={(v) => {
+                change(v);
+                setError("");
               }}
+              disabled={busy}
             />
+            <Text style={s.hint}>
+              {owner
+                ? "Profil tersimpan di akunmu dan bisa dibuka di HP lain."
+                : "Nama dan bio tamu hanya tersimpan di HP ini."}
+            </Text>
+            {!!error && (
+              <Text accessibilityRole="alert" style={s.error}>
+                {error}
+              </Text>
+            )}
+            <View style={s.row}>
+              <Button label="Batal" disabled={busy} onPress={cancel} />
+              <Button
+                active
+                label={busy ? "Menyimpan…" : "Simpan"}
+                disabled={busy || !value.display_name.trim()}
+                onPress={() => void submit()}
+              />
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -271,7 +286,9 @@ function AccountSummary() {
 export default function Profile() {
   const plan = useAccount((state) => state.plan);
   const { s, colors } = useAppearance();
-  const { displayName, bio } = usePreferences((state) => state.values);
+  const { displayName, bio, username, category } = useIdentity();
+  const { owner, loading, error, data } = useCreator();
+  const blocked = loading || !!(error && !data);
   const { liked, downloads } = useCommunity((state) => state.activity);
   const favorites = useFavorites((state) => state.ids.length);
   const db = useSQLiteContext();
@@ -308,11 +325,14 @@ export default function Profile() {
         <Text style={[s.label, { fontSize: 19, flex: 1 }]}>Profil saya</Text>
         <Pressable
           accessibilityRole="button"
+          disabled={blocked}
           onPress={() => setEditing(true)}
           style={[s.row, { minHeight: 48, padding: 12, gap: 5 }]}
         >
           <Ionicons name="pencil-outline" size={17} color={colors.accent} />
-          <Text style={[s.label, { color: colors.accent }]}>Edit profil</Text>
+          <Text style={[s.label, { color: colors.accent }]}>
+            {owner && !data ? "Lengkapi profil" : "Edit profil"}
+          </Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={[s.body, { paddingTop: 8 }]}>
@@ -326,16 +346,34 @@ export default function Profile() {
               <Text style={s.title}>{displayName}</Text>
               <View style={[s.row, { gap: 5 }]}>
                 <Ionicons
-                  name="phone-portrait-outline"
+                  name={owner ? "person-outline" : "phone-portrait-outline"}
                   color={colors.muted}
                   size={15}
                 />
                 <Text style={[s.hint, { flex: 1 }]}>
-                  Profil lokal · Hanya di HP ini
+                  {owner
+                    ? username
+                      ? "@" + username + (category ? " · " + category : "")
+                      : loading
+                        ? "Memuat profil…"
+                        : "Lengkapi profil akunmu"
+                    : "Profil lokal · Hanya di HP ini"}
                 </Text>
               </View>
             </View>
           </View>
+          {!!error && (
+            <Text accessibilityRole="alert" style={s.error}>
+              {error}
+            </Text>
+          )}
+          {!!error && (
+            <Button
+              label="Coba lagi"
+              disabled={loading}
+              onPress={() => void loadCreator()}
+            />
+          )}
           {!!bio && (
             <Text
               style={[
@@ -475,7 +513,7 @@ export default function Profile() {
           ))}
         </View>
       </ScrollView>
-      {editing && <EditProfile close={() => setEditing(false)} />}
+      {editing && <EditProfile key={owner} close={() => setEditing(false)} />}
     </SafeAreaView>
   );
 }

@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  creatorSchema,
+  emptyCreator,
+  profileError,
+  usernameTaken,
+} from "../src/creator-profile.ts";
+import {
+  registrationConsent,
+  legalVersion,
+  legalContent,
+  supportEmail,
+} from "../src/legal.ts";
+const input = {
+  ...emptyCreator,
+  display_name: " Raka Putra ",
+  username: " @RaKa_27 ",
+};
+test("creator registration normalizes handles and sends only allowed fields", () => {
+  assert.deepEqual(
+    creatorSchema.parse({ ...input, owner_id: "x", plan: "nova" }),
+    { ...emptyCreator, display_name: "Raka Putra", username: "raka_27" },
+  );
+  assert.equal(profileError({ code: "23505" }), usernameTaken);
+});
+test("reject invalid profile details and keep bio and category optional", () => {
+  for (const patch of [
+    { display_name: "  " },
+    { display_name: "a".repeat(41) },
+    { display_name: "a\nb" },
+    { username: "a b" },
+    { username: "ab" },
+    { username: "a".repeat(25) },
+    { category: "unknown" },
+    { bio: "x".repeat(141) },
+  ])
+    assert.equal(
+      creatorSchema.safeParse({ ...input, ...patch }).success,
+      false,
+    );
+  assert.equal(
+    creatorSchema.safeParse({ ...input, category: "Podcast", bio: "Halo" })
+      .success,
+    true,
+  );
+});
+test("both consents required and versions agree with database trigger", () => {
+  for (const flags of [
+    [false, false],
+    [true, false],
+    [false, true],
+  ])
+    assert.equal(registrationConsent(...flags), null);
+  const sql = readFileSync(
+    new URL(
+      "../supabase/migrations/20270102000300_require_email_consent.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const consent = registrationConsent(true, true);
+  assert.equal(consent.privacy, legalVersion);
+  assert.equal(sql.includes(JSON.stringify(consent)), true);
+  assert.ok(
+    legalContent.terms.length &&
+      legalContent.privacy.length &&
+      supportEmail.includes("@"),
+  );
+});

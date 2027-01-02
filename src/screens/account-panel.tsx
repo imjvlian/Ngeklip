@@ -3,10 +3,12 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { account, transferPort, useAccount } from "../account";
+import { useCreator } from "../creator-store";
 import { AccountKeyPanel } from "./account-key-panel";
 import { Button, useAppearance } from "./ui";
 
 export function AccountPanel({ id, email }: { id: string; email: string }) {
+  const { data, loading } = useCreator();
   const { s, colors } = useAppearance();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -45,9 +47,17 @@ export function AccountPanel({ id, email }: { id: string; email: string }) {
         <Text selectable style={s.section}>
           {email}
         </Text>
-        <Text style={s.hint}>
-          Profil, proyek dan media tersimpan di perangkat ini.
-        </Text>
+        <Button
+          label={
+            data
+              ? data.display_name + " · @" + data.username
+              : loading
+                ? "Memuat profil…"
+                : "Lengkapi profil"
+          }
+          disabled={loading}
+          onPress={() => router.push("/profile")}
+        />
       </View>
       <AccountKeyPanel id={id} email={email} />
       <View style={s.card}>

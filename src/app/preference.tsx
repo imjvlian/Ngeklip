@@ -1,3 +1,4 @@
+import { LegalLinks } from "../screens/legal-links";
 import { router, useLocalSearchParams, Redirect } from "expo-router";
 import { useMemo } from "react";
 import Constants from "expo-constants";
@@ -238,6 +239,7 @@ export default function Preference() {
           )}
           {section === "privacy" && (
             <>
+              <LegalLinks />
               <Text style={s.section}>Bantu tingkatkan Ngeklip</Text>
               <Text style={s.hint}>
                 Kedua pilihan ini opsional. Aplikasi hanya mengirim jumlah

@@ -1,6 +1,7 @@
 import "react-native-url-polyfill/auto";
 import { createClient, processLock } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
+import { selectCreator, loadCreator, useCreator } from "./creator-store";
 import { selectAccount } from "./account-keys";
 import { AppState } from "react-native";
 import { create } from "zustand";
@@ -38,6 +39,7 @@ export const useAccount = create<{
 if (account) {
   account.auth.onAuthStateChange((_, session) => {
     const u = session?.user;
+    selectCreator(account, u?.email ? u.id : "");
     selectAccount(account, u?.email ? u.id : "");
     useAccount.setState({
       plan: novaEnabled
@@ -66,6 +68,12 @@ if (account) {
   AppState.addEventListener("change", (state) => {
     if (state === "active") void account.auth.startAutoRefresh();
     else void account.auth.stopAutoRefresh();
+    if (
+      state === "active" &&
+      useCreator.getState().owner &&
+      !useCreator.getState().loading
+    )
+      void loadCreator();
     if (state === "active") void novaRequest("restore", true);
   });
 }

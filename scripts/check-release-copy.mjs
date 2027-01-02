@@ -8,10 +8,17 @@ const internal =
 export function releaseCopyIssues(project = ".") {
   const found = [];
   function check(file, line, value) {
-    const copy = value.replace(/\s+/g, " ").trim();
+    // Privacy disclosures identify the account and advertising providers.
+    const text =
+      file === join(project, "src", "legal.ts")
+        ? value.replace(/\b(?:Supabase|Unity LevelPlay)\b/g, "provider")
+        : value;
+    const copy = text.replace(/\s+/g, " ").trim();
     const adDiagnostics =
       !file.endsWith("ads-test-settings.tsx") &&
-      /\b(?:LevelPlay|uji iklan|pengujian (?:Rewarded|Interstitial)|sudah terdaftar, tonton|iklan siap · matikan)\b/i.test(copy);
+      /\b(?:LevelPlay|uji iklan|pengujian (?:Rewarded|Interstitial)|sudah terdaftar, tonton|iklan siap · matikan)\b/i.test(
+        copy,
+      );
     if (internal.test(copy) || adDiagnostics)
       found.push(file + ":" + line + " " + copy.slice(0, 100));
   }

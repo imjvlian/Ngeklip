@@ -8,6 +8,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { LegalLinks } from "./legal-links";
+import { registrationConsent } from "../legal";
+import { CreatorFields } from "./creator-fields";
+import { creatorSchema, emptyCreator, usernameTaken } from "../creator-profile";
 import { restoreKeys } from "../account-keys";
 import { account } from "../account";
 import {
@@ -26,6 +30,11 @@ export function AuthForm({
   initialMode?: AuthMode;
 }) {
   const { s, colors } = useAppearance();
+  const [profile, setProfile] = useState(emptyCreator);
+  const [privacy, setPrivacy] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const consent = registrationConsent(privacy, terms);
+  const [details, setDetails] = useState(false);
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,6 +50,9 @@ export function AuthForm({
   function changeMode(next: AuthMode) {
     if (pending.current) return;
     setMode(next);
+    setPrivacy(false);
+    setTerms(false);
+    setDetails(false);
     setError("");
     setPassword("");
     setVisible(false);
@@ -49,10 +61,28 @@ export function AuthForm({
 
   async function submit() {
     if (pending.current || !account) return;
+    if (register && !consent) {
+      setError(
+        "Setujui Kebijakan Privasi dan Syarat Penggunaan untuk membuat akun.",
+      );
+      return;
+    }
     const invalid = validateAuth(mode, email, password);
     if (invalid) {
       setError(invalid.message);
       (invalid.field === "email" ? emailInput : passwordInput).current?.focus();
+      return;
+    }
+    if (register && !details) {
+      Keyboard.dismiss();
+      setVisible(false);
+      setError("");
+      setDetails(true);
+      return;
+    }
+    const parsed = creatorSchema.safeParse(profile);
+    if (register && !parsed.success) {
+      setError(parsed.error.issues[0].message);
       return;
     }
     pending.current = true;
@@ -60,16 +90,46 @@ export function AuthForm({
     setBusy(true);
     setError("");
     setVisible(false);
-    setPassword("");
     try {
+      if (register && parsed.success) {
+        const { data, error } = await account.rpc(
+          "creator_username_available",
+          { candidate: parsed.data.username },
+        );
+        if (error) throw error;
+        if (data !== true) {
+          setError(usernameTaken);
+          return;
+        }
+      }
       const credentials = { email: email.trim(), password };
       const reply = register
-        ? await account.auth.signUp(credentials)
+        ? await account.auth.signUp({
+            ...credentials,
+            options: {
+              data: { creator: parsed.data, registration_consent: consent },
+            },
+          })
         : await account.auth.signInWithPassword(credentials);
       const result = authOutcome(mode, reply);
-      if (result.state === "error") setError(result.message);
-      else if (result.state === "confirm") setConfirm(true);
-      else if (reply.data.session) {
+      if (register && parsed.success && reply.error?.status === 500) {
+        const check = await account.rpc("creator_username_available", {
+          candidate: parsed.data.username,
+        });
+        if (check.data === false) {
+          setDetails(true);
+          setError(usernameTaken);
+          return;
+        }
+      }
+      if (result.state === "error") {
+        setDetails(false);
+        setPassword("");
+        setError(result.message);
+      } else if (result.state === "confirm") {
+        setPassword("");
+        setConfirm(true);
+      } else if (reply.data.session) {
         void restoreKeys(reply.data.session.user.id, password);
         onSuccess();
       }
@@ -145,76 +205,130 @@ export function AuthForm({
           );
         })}
       </View>
-      <View style={styles.field}>
-        <Text style={s.label}>Email</Text>
-        <TextInput
-          ref={emailInput}
-          accessibilityLabel="Email"
-          style={s.input}
-          value={email}
-          placeholder="nama@contoh.com"
-          placeholderTextColor={colors.muted}
-          keyboardType="email-address"
-          autoComplete="email"
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!busy}
-          onChangeText={(value) => {
-            setEmail(value);
-            setError("");
-          }}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => passwordInput.current?.focus()}
-        />
-      </View>
-      <View style={styles.field}>
-        <Text style={s.label}>Kata sandi</Text>
-        <View
-          style={[
-            s.row,
-            styles.password,
-            { backgroundColor: colors.page, borderColor: colors.border },
-          ]}
+      {register && (
+        <Text
+          style={[s.label, { color: colors.accent }]}
+          accessibilityLiveRegion="polite"
         >
-          <TextInput
-            ref={passwordInput}
-            accessibilityLabel="Kata sandi"
-            style={[styles.input, { color: colors.text }]}
-            value={password}
-            editable={!busy}
-            secureTextEntry={!visible}
-            placeholder={
-              register ? "Minimal 8 karakter" : "Masukkan kata sandi"
-            }
-            placeholderTextColor={colors.muted}
-            autoComplete={register ? "new-password" : "current-password"}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="done"
-            onChangeText={(value) => {
-              setPassword(value);
-              setError("");
-            }}
-            onSubmitEditing={() => void submit()}
-          />
+          {details
+            ? "Langkah 2 dari 2 · Profil kreator"
+            : "Langkah 1 dari 2 · Detail akun"}
+        </Text>
+      )}
+      {register && details ? (
+        <>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-              visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
-            }
             disabled={busy}
-            style={styles.eye}
-            onPress={() => setVisible(!visible)}
+            onPress={() => {
+              setDetails(false);
+              setError("");
+            }}
+            style={[s.row, { minHeight: 44 }]}
           >
-            <Ionicons
-              name={visible ? "eye-off-outline" : "eye-outline"}
-              size={22}
-              color={colors.muted}
-            />
+            <Ionicons name="chevron-back" color={colors.accent} size={18} />
+            <Text
+              numberOfLines={1}
+              style={[s.hint, { flex: 1, color: colors.accent }]}
+            >
+              Ubah email atau kata sandi
+            </Text>
           </Pressable>
-        </View>
-      </View>
+          <CreatorFields
+            value={profile}
+            disabled={busy}
+            onChange={(v) => {
+              setProfile(v);
+              setError("");
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <View style={styles.field}>
+            <Text style={s.label}>Email</Text>
+            <TextInput
+              ref={emailInput}
+              accessibilityLabel="Email"
+              style={s.input}
+              value={email}
+              placeholder="nama@contoh.com"
+              placeholderTextColor={colors.muted}
+              keyboardType="email-address"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!busy}
+              onChangeText={(value) => {
+                setEmail(value);
+                setError("");
+              }}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInput.current?.focus()}
+            />
+          </View>
+          <View style={styles.field}>
+            <Text style={s.label}>Kata sandi</Text>
+            <View
+              style={[
+                s.row,
+                styles.password,
+                { backgroundColor: colors.page, borderColor: colors.border },
+              ]}
+            >
+              <TextInput
+                ref={passwordInput}
+                accessibilityLabel="Kata sandi"
+                style={[styles.input, { color: colors.text }]}
+                value={password}
+                editable={!busy}
+                secureTextEntry={!visible}
+                placeholder={
+                  register ? "Minimal 8 karakter" : "Masukkan kata sandi"
+                }
+                placeholderTextColor={colors.muted}
+                autoComplete={register ? "new-password" : "current-password"}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="done"
+                onChangeText={(value) => {
+                  setPassword(value);
+                  setError("");
+                }}
+                onSubmitEditing={() => void submit()}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
+                }
+                disabled={busy}
+                style={styles.eye}
+                onPress={() => setVisible(!visible)}
+              >
+                <Ionicons
+                  name={visible ? "eye-off-outline" : "eye-outline"}
+                  size={22}
+                  color={colors.muted}
+                />
+              </Pressable>
+            </View>
+          </View>
+          {register && (
+            <LegalLinks
+              disabled={busy}
+              checks={{
+                privacy: {
+                  value: privacy,
+                  toggle: () => setPrivacy((v) => !v),
+                },
+                terms: { value: terms, toggle: () => setTerms((v) => !v) },
+              }}
+            />
+          )}
+        </>
+      )}
       {!!error && (
         <Text
           accessibilityRole="alert"
@@ -226,10 +340,19 @@ export function AuthForm({
       )}
       <Button
         active
-        disabled={busy || !account}
-        label={busy ? "Memproses…" : register ? "Buat akun" : "Masuk"}
+        disabled={busy || !account || (register && !consent)}
+        label={
+          busy
+            ? "Memproses…"
+            : register
+              ? details
+                ? "Buat akun"
+                : "Lanjut"
+              : "Masuk"
+        }
         onPress={() => void submit()}
       />
+      {(!register || details) && <LegalLinks disabled={busy} />}
     </View>
   );
 }

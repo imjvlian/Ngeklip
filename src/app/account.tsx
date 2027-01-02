@@ -74,7 +74,7 @@ export default function AccountScreen() {
               <Text style={s.label}>
                 {user
                   ? "Akun terhubung"
-                  : "Masuk untuk memulihkan kunci AI dari akunmu atau daftar untuk membuat akun baru."}
+                  : "Masuk atau buat akun untuk melanjutkan."}
               </Text>
               <Button
                 label="Kembali ke panduan"
@@ -100,22 +100,6 @@ export default function AccountScreen() {
               ) : (
                 <Text style={s.label}>Layanan akun belum tersedia.</Text>
               )}
-              <View
-                style={[
-                  s.row,
-                  { alignItems: "flex-start", paddingHorizontal: 6 },
-                ]}
-              >
-                <Ionicons
-                  name="phone-portrait-outline"
-                  color={colors.muted}
-                  size={18}
-                />
-                <Text style={[s.hint, { flex: 1 }]}>
-                  Kunci AI akun dipulihkan saat masuk. Proyek, profil dan media
-                  tetap di perangkat ini.
-                </Text>
-              </View>
               {!welcome && (
                 <Pressable
                   accessibilityRole="button"

@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "react-native";
 import { initials } from "../profile";
-import { usePreferences } from "../preferences-store";
+import { useIdentity } from "../creator-store";
 import { brand } from "./ui";
 
 export function ProfileAvatar({
@@ -11,7 +11,7 @@ export function ProfileAvatar({
   size?: number;
   name?: string;
 }) {
-  const savedName = usePreferences((state) => state.values.displayName);
+  const savedName = useIdentity().displayName;
   return (
     <LinearGradient
       colors={brand.button}

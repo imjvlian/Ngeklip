@@ -19,6 +19,7 @@ import { useAccount } from "../../account";
 import { targets, tourScroll } from "../../screens/onboarding";
 import { useAccountKeys } from "../../account-keys";
 import { useAppearance, brand } from "../../screens/ui";
+import { useIdentity } from "../../creator-store";
 import { ProfileAvatar } from "../../screens/profile-avatar";
 import {
   notificationsAllowed,
@@ -57,6 +58,7 @@ export default function Settings() {
   useScrollToTop(list);
   const { s, scheme, colors, mode } = useAppearance();
   const { values } = usePreferences();
+  const { displayName, username } = useIdentity();
   const user = useAccount((state) => state.user);
   const plan = useAccount((state) => state.plan);
   const phase = useAccountKeys((state) => state.phase);
@@ -133,7 +135,7 @@ export default function Settings() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={"Profil saya, " + values.displayName}
+          accessibilityLabel={"Profil saya, " + displayName}
           onPress={() => router.push("/profile")}
           style={({ pressed }) => ({ opacity: pressed ? 0.78 : 1 })}
         >
@@ -163,9 +165,13 @@ export default function Settings() {
             </LinearGradient>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={s.section} numberOfLines={1}>
-                {values.displayName}
+                {displayName}
               </Text>
-              <Text style={s.hint}>Profil saya · Level dan aktivitas</Text>
+              <Text style={s.hint}>
+                {username
+                  ? "@" + username
+                  : "Profil saya · Level dan aktivitas"}
+              </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.text} />
           </LinearGradient>
