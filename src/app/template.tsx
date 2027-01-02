@@ -109,6 +109,9 @@ function Detail({
     hasMore,
     loaded,
     error: loadError,
+    select,
+    opening,
+    selectionError,
   } = useProjects(pick ? limit : 0, query);
   const {
     open,
@@ -118,14 +121,16 @@ function Detail({
     openDownload,
     importSelection,
     importAI,
-    busy,
-    error,
+    busy: editorBusy,
+    error: editorError,
     sheet,
     showSheet,
     closeSheet,
     url,
     setUrl,
   } = useOpenEditor(item.style, item.edit, startWithSource && !full);
+  const busy = editorBusy || opening;
+  const error = editorError || selectionError;
   useFocusEffect(
     useCallback(() => {
       if (!pick) return;
@@ -216,7 +221,7 @@ function Detail({
                 key={project.id}
                 accessibilityRole="button"
                 disabled={!!busy}
-                onPress={() => open(project)}
+                onPress={() => void select(project, open)}
                 style={[s.row, s.card]}
               >
                 <View
@@ -230,9 +235,9 @@ function Detail({
                   }}
                 >
                   <ProjectCover
-                    key={project.data.uri + project.updatedAt}
-                    uri={project.data.uri}
-                    durationMs={project.data.duration}
+                    key={project.uri + project.updatedAt}
+                    uri={project.uri}
+                    durationMs={project.duration}
                     size={22}
                   />
                 </View>

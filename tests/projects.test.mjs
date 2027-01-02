@@ -4,6 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { migrations, saveProject } from "../src/database/migrations.ts";
 import {
   listProjects,
+  projectDetail,
+  reconcileSummaries,
   renameProject,
   duplicateProject,
   deleteProject,
@@ -182,4 +184,80 @@ test("duration filters use retained footage before search pagination", (t) => {
   const results = db.prepare(listProjects("recent", "medium")).all("SENJA", 1);
   assert.equal(results.length, 1);
   assert.equal(results[0].name, "Senja panjang");
+});
+
+test("project cards read only summary fields, including legacy duration and paging", (t) => {
+  const db = setup(t);
+  const save = db.prepare(saveProject);
+  const doc = {
+    ...clip,
+    segments: [
+      { start: 0, end: 1500 },
+      { start: 2500, end: 4500 },
+    ],
+    clips: [{ ...clip, start: 1000, end: 3500 }],
+  };
+  save.run(null, JSON.stringify(doc), 2);
+  save.run(
+    null,
+    JSON.stringify({ ...clip, caption: "Target", outputMs: 45000 }),
+    3,
+  );
+  const rows = db.prepare(listProjects("recent", "all", true)).all("", 3);
+  assert.deepEqual(
+    rows.map((r) => r.outputMs),
+    [45000, 6000, 5000],
+  );
+  assert.deepEqual(
+    { ...rows[1] },
+    {
+      id: 2,
+      name: "Senja",
+      updatedAt: 2,
+      uri: clip.uri,
+      duration: 7000,
+      outputMs: 6000,
+    },
+  );
+  for (const sort of ["recent", "name", "duration", "oldest"])
+    for (const filter of ["all", "short", "medium", "long"]) {
+      const ids = (summary) =>
+        db
+          .prepare(listProjects(sort, filter, summary))
+          .all("e", 2)
+          .map((r) => r.id);
+      assert.deepEqual(ids(true), ids(false));
+    }
+});
+test("detail is read only for a matching revision and stale cards are rejected", (t) => {
+  const db = setup(t);
+  const list = db.prepare(listProjects("recent", "all", true));
+  const detail = db.prepare(projectDetail);
+  const read = ({ id, updatedAt, name }) => detail.get(id, updatedAt, name);
+  const before = list.get("", 1);
+  assert.deepEqual(
+    projectSchema.parse(JSON.parse(read(before).document)),
+    clip,
+  );
+  db.prepare(renameProject).run("Judul", 2, 1);
+  assert.equal(read(before), undefined);
+  const renamed = list.get("", 1);
+  db.prepare(saveProject).run(1, JSON.stringify({ ...clip, end: 4000 }), 3);
+  assert.equal(read(renamed), undefined);
+  const after = list.get("", 1);
+  assert.equal(JSON.parse(read(after).document).end, 4000);
+  db.prepare(deleteProject).run(1);
+  assert.equal(read(after), undefined);
+});
+test("unchanged summaries keep identity while edits and removals refresh visible cards", (t) => {
+  const db = setup(t);
+  const read = () =>
+    db.prepare(listProjects("recent", "all", true)).all("", 21);
+  const first = read();
+  assert.equal(reconcileSummaries(first, read()), first);
+  db.prepare(saveProject).run(1, JSON.stringify({ ...clip, end: 3500 }), 1);
+  const updated = reconcileSummaries(first, read());
+  assert.notEqual(updated[0], first[0]);
+  assert.equal(updated[0].outputMs, 3500);
+  assert.deepEqual(reconcileSummaries(updated, []), []);
 });

@@ -34,8 +34,54 @@ const durationWhere: Record<DurationFilter, string> = {
   long: " AND " + durationSql + " > 60000",
 };
 
-export function listProjects(sort: SortKey, filter: DurationFilter = "all") {
-  return `SELECT id, name, document, updated_at FROM project_library
+export type ProjectSummary = {
+  id: number;
+  name: string;
+  updatedAt: number;
+  uri: string;
+  duration: number;
+  outputMs: number;
+};
+
+// Preserve references for memoized cards without keeping a second list or any edit documents.
+export function reconcileSummaries(
+  previous: ProjectSummary[],
+  rows: ProjectSummary[],
+) {
+  let unchanged = previous.length === rows.length;
+  const next = rows.map((row, i) => {
+    const old = previous[i];
+    if (
+      old &&
+      old.id === row.id &&
+      old.updatedAt === row.updatedAt &&
+      old.name === row.name &&
+      old.uri === row.uri &&
+      old.duration === row.duration &&
+      old.outputMs === row.outputMs
+    )
+      return old;
+    unchanged = false;
+    return row;
+  });
+  return unchanged ? previous : next;
+}
+
+const summaryColumns = `id, name, updated_at AS updatedAt,
+  json_extract(document, '$.uri') AS uri,
+  json_extract(document, '$.duration') AS duration,
+  ${durationSql} AS outputMs`;
+
+// Guard against a stale tap after deletion, replacement or a concurrent edit.
+export const projectDetail = `SELECT document FROM project_library
+  WHERE id = ? AND updated_at = ? AND name = ?`;
+
+export function listProjects(
+  sort: SortKey,
+  filter: DurationFilter = "all",
+  summary = false,
+) {
+  return `SELECT ${summary ? summaryColumns : "id, name, document, updated_at"} FROM project_library
     WHERE instr(lower(name), lower(?)) > 0${durationWhere[filter]}
     ORDER BY ${orders[sort]} LIMIT ?`;
 }

@@ -6,11 +6,12 @@ import { projectSchema } from "../clip";
 import type { Project } from "../editor-session";
 import {
   listProjects,
+  projectDetail,
+  reconcileSummaries,
+  type ProjectSummary,
   type DurationFilter,
   type SortKey,
 } from "../database/projects";
-
-type Row = { id: number; name: string; document: string; updated_at: number };
 
 const subscribers = new Set<() => void>();
 export function projectsChanged() {
@@ -23,8 +24,58 @@ export function useProjects(
   filter: DurationFilter = "all",
 ) {
   const db = useSQLiteContext();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const previous = useRef<Project[]>([]);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const pending = useRef<symbol | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [selectionError, setSelectionError] = useState("");
+  const select = useCallback(
+    async (item: ProjectSummary, action: (p: Project) => void) => {
+      if (pending.current) return;
+      const token = Symbol();
+      pending.current = token;
+      setOpening(true);
+      setSelectionError("");
+      try {
+        const row = await db.getFirstAsync<{ document: string }>(
+          projectDetail,
+          item.id,
+          item.updatedAt,
+          item.name,
+        );
+        if (pending.current !== token) return;
+        if (!row) {
+          setSelectionError("Proyek berubah. Pilih kembali dari daftar.");
+          setRevision((n) => n + 1);
+          return;
+        }
+        const data = projectSchema.parse(JSON.parse(row.document));
+        action({
+          id: item.id,
+          name: item.name,
+          updatedAt: item.updatedAt,
+          data,
+        });
+      } catch {
+        if (pending.current === token)
+          setSelectionError("Proyek belum bisa dibuka. Coba lagi.");
+      } finally {
+        if (pending.current === token) {
+          pending.current = null;
+          setOpening(false);
+        }
+      }
+    },
+    [db],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      setOpening(false);
+      setSelectionError("");
+      return () => {
+        pending.current = null;
+      };
+    }, [search, sort, filter]),
+  );
   useEffect(() => {
     if (!limit) return;
     const id = requestIdleCallback(() => {
@@ -44,38 +95,26 @@ export function useProjects(
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
+    if (!limit) return;
     const refresh = () => setRevision((n) => n + 1);
     subscribers.add(refresh);
     return () => {
       subscribers.delete(refresh);
     };
-  }, []);
+  }, [!!limit]);
   useFocusEffect(
     useCallback(() => {
       if (!limit) return;
       let active = true;
       setLoading(true);
-      db.getAllAsync<Row>(listProjects(sort, filter), search.trim(), limit + 1)
+      db.getAllAsync<ProjectSummary>(
+        listProjects(sort, filter, true),
+        search.trim(),
+        limit + 1,
+      )
         .then((rows) => {
           if (!active) return;
-          const cache = new Map(previous.current.map((p) => [p.id, p]));
-          const next = rows.map((row) => {
-            const old = cache.get(row.id);
-            if (
-              old &&
-              old.updatedAt === row.updated_at &&
-              old.name === row.name
-            )
-              return old;
-            return {
-              id: row.id,
-              name: row.name,
-              updatedAt: row.updated_at,
-              data: projectSchema.parse(JSON.parse(row.document)),
-            };
-          });
-          previous.current = next;
-          setProjects(next);
+          setProjects((previous) => reconcileSummaries(previous, rows));
           setError("");
         })
         .catch(() => {
@@ -99,6 +138,9 @@ export function useProjects(
       () => (loaded ? projects.slice(0, limit) : []),
       [loaded, projects, limit],
     ),
+    select,
+    opening,
+    selectionError,
     hasMore: loaded && projects.length > limit,
     loaded,
     loading,

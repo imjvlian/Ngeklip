@@ -13,7 +13,11 @@ import {
   Text,
   View,
 } from "react-native";
-import type { DurationFilter, SortKey } from "../database/projects";
+import type {
+  DurationFilter,
+  SortKey,
+  ProjectSummary,
+} from "../database/projects";
 import type { Project } from "../editor-session";
 import { Button, useAppearance } from "./ui";
 import ProjectActions from "./project-actions";
@@ -26,7 +30,12 @@ type Props = {
   error: string;
 };
 
-export default function ProjectBrowser({ open, create, busy, error }: Props) {
+export default function ProjectBrowser({
+  open,
+  create,
+  busy: editorBusy,
+  error: editorError,
+}: Props) {
   const { s, colors } = useAppearance();
   const [grid, setGrid] = useState(() => {
     try {
@@ -44,7 +53,7 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
   const filtered = !!term || filter !== "all";
   const [selected, setSelected] = useState<Project>();
   const [limit, setLimit] = useState(20);
-  const list = useRef<FlatList<Project>>(null);
+  const list = useRef<FlatList<ProjectSummary>>(null);
   useScrollToTop(list);
   const {
     projects,
@@ -53,7 +62,12 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
     loading,
     error: loadError,
     refresh,
+    select,
+    opening,
+    selectionError,
   } = useProjects(limit, term, sort, filter);
+  const busy = editorBusy || opening;
+  const error = editorError || selectionError;
   useEffect(() => {
     const timer = setTimeout(() => {
       if (search.trim() !== term) {
@@ -90,10 +104,17 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
     },
     [],
   );
-  const options = useCallback((p: Project) => {
-    Keyboard.dismiss();
-    setSelected(p);
-  }, []);
+  const openSummary = useCallback(
+    (p: ProjectSummary) => void select(p, open),
+    [select, open],
+  );
+  const options = useCallback(
+    (p: ProjectSummary) => {
+      Keyboard.dismiss();
+      void select(p, setSelected);
+    },
+    [select],
+  );
 
   return (
     <>
@@ -133,16 +154,16 @@ export default function ProjectBrowser({ open, create, busy, error }: Props) {
         key={grid ? "grid" : "list"}
         numColumns={grid ? 2 : 1}
         data={projects}
-        initialNumToRender={6}
+        initialNumToRender={grid ? 2 : 4}
         windowSize={5}
-        maxToRenderPerBatch={6}
+        maxToRenderPerBatch={grid ? 2 : 4}
         onViewableItemsChanged={onVisible}
         renderItem={({ item }) => (
           <ProjectCard
             visible={visible.has(item.id)}
             project={item}
             grid={grid}
-            open={open}
+            open={openSummary}
             options={options}
             busy={busy}
           />

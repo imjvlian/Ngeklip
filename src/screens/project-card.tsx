@@ -2,18 +2,24 @@ import { memo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { clock } from "../clip";
-import type { Project } from "../editor-session";
-import { outputDuration } from "../video-layers";
+import type { ProjectSummary } from "../database/projects";
+
 import { ProjectCover } from "./project-cover";
 import { useAppearance } from "./ui";
 
+const editedDate = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 type Props = {
   visible: boolean;
-  project: Project;
+  project: ProjectSummary;
   grid: boolean;
   busy: boolean;
-  open: (project: Project) => void;
-  options: (project: Project) => void;
+  open: (project: ProjectSummary) => void;
+  options: (project: ProjectSummary) => void;
 };
 
 export const ProjectCard = memo(function ProjectCard({
@@ -25,14 +31,9 @@ export const ProjectCard = memo(function ProjectCard({
   options,
 }: Props) {
   const { s, colors } = useAppearance();
-  const { name, data, updatedAt } = project;
-  const duration = clock(outputDuration(data)).split(".")[0];
-  const edited = new Date(updatedAt).toLocaleString("id-ID", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const { name, updatedAt } = project;
+  const duration = clock(project.outputMs).split(".")[0];
+  const edited = editedDate.format(updatedAt);
 
   return (
     <View
@@ -63,8 +64,8 @@ export const ProjectCard = memo(function ProjectCard({
         >
           <ProjectCover
             visible={visible}
-            uri={data.uri}
-            durationMs={data.duration}
+            uri={project.uri}
+            durationMs={project.duration}
             size={grid ? 30 : 24}
           />
           {grid && (

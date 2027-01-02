@@ -27,7 +27,28 @@ P95 mengukur durasi frame UI dalam jendela sekitar dua detik setelah ketukan. Be
 ## Prioritas berikutnya
 
 - [x] 27A · Pengukuran pembukaan dan lima tab utama di OPPO.
-- [ ] 27B · Profilkan pembacaan SQLite, validasi dokumen dan thumbnail Proyek. Saat ini daftar meminta hingga 21 dokumen untuk halaman pertama dan memasang enam kartu awal. Ukur sebelum mengubah cache, ulangi dengan jumlah proyek yang sama dan periksa bahwa perubahan proyek tetap terlihat.
+- [ ] 27B.1 · Profilkan pembacaan SQLite, validasi dokumen dan thumbnail Proyek. Saat ini daftar meminta hingga 21 dokumen untuk halaman pertama dan memasang enam kartu awal. Ukur sebelum mengubah cache, ulangi dengan jumlah proyek yang sama dan periksa bahwa perubahan proyek tetap terlihat.
 - [ ] 27C · Ukur gestur, seek dan sinkronisasi multilayer pada perangkat yang sama.
 - [ ] 27D · Evaluasi proxy untuk sumber berat dengan ekspor dari sumber asli.
 - [ ] 27E–H · Antrean, pemulihan, suhu saat render dan pengujian lintas perangkat.
+
+
+## 27B · Ringkasan proyek dan pemuatan sesuai kebutuhan
+
+- [x] Beranda, Proyek dan pemilih proyek Template mengambil ringkasan SQLite. Hanya pilihan pengguna yang memuat dan memvalidasi dokumen lengkap. Cache mempertahankan referensi ringkasan yang sama. Daftar memasang hingga empat kartu pada batch pertama.
+- [x] Uji SQLite untuk durasi lama, pencarian, urutan, pemuatan bertahap, perubahan, penghapusan dan penggunaan kembali ringkasan. Total 427 tes otomatis lolos.
+- [x] OPPO CPH2387, 2 Januari 2027, APK arm64 tanpa Metro `649768A5925AB2A0DCDE190C1B42508CB216034FA6F502AA2B45053D6F92D7E7`, metode 27A. Tidak membuka proyek pengguna.
+
+Peluncuran dingin 1302, 794 dan 780 ms dengan PSS 124, 133 dan 135 MiB. Median 794 ms dibandingkan 768 ms sebelumnya.
+
+| Tujuan | Tersendat / total 1 | P95 ms 1 | PSS MiB 1 | Tersendat / total 2 | P95 ms 2 | PSS MiB 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Proyek | 8/40 | 121 | 143 | 2/51 | 28 | 168 |
+| Template | 2/73 | 36 | 151 | 2/55 | 27 | 169 |
+| Komunitas | 5/72 | 28 | 156 | 3/43 | 32 | 170 |
+| Pengaturan | 3/67 | 26 | 163 | 3/44 | 29 | 168 |
+| Beranda | 1/46 | 24 | 166 | 4/62 | 26 | 172 |
+
+Jalankan `node scripts/project-list-bench.mjs` untuk simulasi 21 proyek dengan masing-masing 300 subtitle di komputer. Ukuran hasil kueri dalam JSON turun dari 343.584 ke 2.082 byte. Median waktu baca dan validasi awal turun dari 3,235 menjadi 0,144 ms untuk 31 sampel setelah pemanasan. Angka ini hanya untuk data sintetis di komputer.
+
+Pada OPPO, PSS tertinggi yang teramati turun dari 186 ke 172 MiB. Proporsi frame tersendat saat pertama membuka Proyek tetap sekitar 20% walaupun P95 turun. Satu putaran per kondisi belum membuktikan hubungan sebab akibat. Langkah 27B.1 perlu memisahkan biaya pemasangan toolbar, daftar dan thumbnail memakai proyek sintetis yang sama. Uji membuka proyek dan opsi pada perangkat masih perlu dilakukan dengan data uji.

@@ -23,7 +23,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { clock } from "../clip";
 import { homeLayout } from "../home-layout";
-import { outputDuration } from "../video-layers";
+
 import { useAppearance } from "./ui";
 import { HomeHeader, SectionTitle, DemoRow } from "./home";
 import SourceSheet from "./source-sheet";
@@ -50,6 +50,9 @@ export default function Library({
     projects,
     loaded,
     error: loadError,
+    select,
+    selectionError,
+    opening,
   } = useProjects(projectsOnly ? 0 : 3);
   const {
     open,
@@ -58,7 +61,7 @@ export default function Library({
     openDownload,
     importSelection,
     importAI,
-    busy,
+    busy: editorBusy,
     error,
     sheet,
     showSheet,
@@ -66,6 +69,7 @@ export default function Library({
     url,
     setUrl,
   } = useOpenEditor();
+  const busy = editorBusy || opening;
   const cardWidth =
     projects.length === 1
       ? Math.min(width - layout.gutter * 2, 400)
@@ -77,7 +81,7 @@ export default function Library({
     [],
   );
   const card = ({ item: p }: { item: (typeof projects)[number] }) => {
-    const duration = clock(outputDuration(p.data)).split(".")[0];
+    const duration = clock(p.outputMs).split(".")[0];
     const edited = new Date(p.updatedAt).toLocaleString("id-ID", {
       day: "numeric",
       month: "short",
@@ -91,7 +95,7 @@ export default function Library({
         accessibilityLabel={`Buka proyek ${p.name}, 9:16, durasi ${duration}, diedit ${edited}`}
         accessibilityState={{ disabled: !!busy }}
         disabled={!!busy}
-        onPress={() => open(p)}
+        onPress={() => void select(p, open)}
         style={({ pressed }) => [
           s.card,
           s.row,
@@ -106,8 +110,8 @@ export default function Library({
         <View style={[styles.cover, { backgroundColor: colors.button }]}>
           <ProjectCover
             visible={visible.has(p.id)}
-            uri={p.data.uri}
-            durationMs={p.data.duration}
+            uri={p.uri}
+            durationMs={p.duration}
           />
           <Text style={styles.duration} numberOfLines={1} adjustsFontSizeToFit>
             {duration}
@@ -194,9 +198,9 @@ export default function Library({
             </View>
           )}
           <SectionTitle title="Proyek terbaru" href="/projects" />
-          {!!(error || loadError) && !sheet && (
+          {!!(error || selectionError || loadError) && !sheet && (
             <Text accessibilityRole="alert" style={s.error}>
-              {error || loadError}
+              {error || selectionError || loadError}
             </Text>
           )}
           {!loaded ? (
