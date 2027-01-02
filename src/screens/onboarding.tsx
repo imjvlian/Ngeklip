@@ -20,7 +20,8 @@ import { useAccountKeys } from "../account-keys";
 import { openCodeId } from "../ai-models";
 import { modelPreferenceKey, readModels } from "../model-preferences";
 import { momentDestination } from "../moments";
-import { setupAnalysis, type StartPath } from "../setup";
+import { initialTourStep, setupAnalysis, type StartPath } from "../setup";
+import { Welcome } from "./welcome";
 import { Button, useAppearance } from "./ui";
 import { DeviceCheck } from "./device-check";
 
@@ -53,11 +54,19 @@ async function checkAnalysis() {
 const key = "onboarding-v1";
 const useTour = create<{ step: number }>(() => {
   try {
-    return { step: Storage.getItemSync(key) === "done" ? -1 : 0 };
+    return { step: initialTourStep(Storage.getItemSync(key)) };
   } catch {
     return { step: -1 };
   }
 });
+function startTour() {
+  try {
+    Storage.setItemSync(key, "started");
+  } catch {
+    // Continue even if the device cannot save the choice.
+  }
+  useTour.setState({ step: 0 });
+}
 export function replayGuide() {
   useTour.setState({ step: 0 });
   router.navigate("/");
@@ -189,7 +198,8 @@ export function Tour() {
   const step = useTour((s) => s.step);
   const path = usePathname();
   const focused = useIsFocused();
-  if (!focused || step < 0) return null;
+  if (!focused || step === -1) return null;
+  if (step === -2) return <Welcome next={startTour} />;
   return (
     <Modal
       transparent

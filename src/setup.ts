@@ -1,6 +1,11 @@
 import type { Preferences } from "./preferences";
 import type { SpeechMemory } from "./speech-profile";
 
+export function initialTourStep(saved: string | null) {
+  if (saved === "done") return -1;
+  return saved === "started" ? 0 : -2;
+}
+
 export type StartPath = "gallery" | "youtube" | "demo" | "create";
 export type PlaybackSample = {
   firstFrameMs: number;

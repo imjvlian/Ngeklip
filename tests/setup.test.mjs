@@ -1,6 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setupAnalysis, profiles, recommendProfile } from "../src/setup.ts";
+import {
+  initialTourStep,
+  setupAnalysis,
+  profiles,
+  recommendProfile,
+} from "../src/setup.ts";
+
+test("Welcome appears on first launch, resumes at benchmark after choosing guest or signing in, and respects completed tours", () => {
+  assert.equal(initialTourStep(null), -2);
+  assert.equal(initialTourStep("started"), 0);
+  assert.equal(initialTourStep("done"), -1);
+});
 
 test("Playback benchmark reacts to slow startup, stalls and slow seeking independently", () => {
   const memory = { totalMiB: 8192, availableMiB: 3800, low: false };

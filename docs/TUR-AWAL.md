@@ -1,6 +1,8 @@
 # Tur awal dan rekomendasi perangkat
 
-Tur dimulai pada kunjungan pertama. Untuk mengulang, buka Pengaturan → Bantuan → Lihat panduan awal. Pilih Pertahankan pengaturan saya jika hanya ingin mencoba tur. Pakai rekomendasi menyimpan pengaturan pratinjau dan ekspor. Akun dan AI bersifat opsional.
+Pada kunjungan pertama, **Daftar gratis** dan **Masuk** membuka formulir masing-masing. Tombol kembali mengembalikan pengguna ke layar sambutan. Setelah masuk atau memilih **Lanjutkan sebagai tamu**, pemeriksaan perangkat dimulai. Jika aplikasi ditutup sebelum tur selesai, pemeriksaan dimulai kembali tanpa mengulang ajakan masuk.
+
+Untuk mengulang tur tanpa layar sambutan, buka Pengaturan → Bantuan → Lihat panduan awal. Pilih Pertahankan pengaturan saya jika hanya ingin mencoba tur. Pakai rekomendasi menyimpan pengaturan pratinjau dan ekspor. Akun dan AI bersifat opsional.
 
 ## Cara membaca hasil
 

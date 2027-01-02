@@ -17,7 +17,10 @@ import { AuthForm } from "../screens/auth-form";
 import { Button, useAppearance } from "../screens/ui";
 
 export default function AccountScreen() {
-  const { guide } = useLocalSearchParams<{ guide?: string }>();
+  const { guide, welcome } = useLocalSearchParams<{
+    guide?: string;
+    welcome?: string;
+  }>();
   const { s, colors } = useAppearance();
   const { user, ready } = useAccount();
   const { width, fontScale } = useWindowDimensions();
@@ -90,7 +93,10 @@ export default function AccountScreen() {
           ) : (
             <>
               {account ? (
-                <AuthForm onSuccess={leave} />
+                <AuthForm
+                  initialMode={welcome === "register" ? "register" : "login"}
+                  onSuccess={leave}
+                />
               ) : (
                 <Text style={s.label}>Layanan akun belum tersedia.</Text>
               )}
@@ -110,20 +116,22 @@ export default function AccountScreen() {
                   tetap di perangkat ini.
                 </Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={leave}
-                style={({ pressed }) => ({
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: 48,
-                  opacity: pressed ? 0.65 : 1,
-                })}
-              >
-                <Text style={[s.label, { color: colors.accent }]}>
-                  Lanjut tanpa akun
-                </Text>
-              </Pressable>
+              {!welcome && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={leave}
+                  style={({ pressed }) => ({
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minHeight: 48,
+                    opacity: pressed ? 0.65 : 1,
+                  })}
+                >
+                  <Text style={[s.label, { color: colors.accent }]}>
+                    Lanjut tanpa akun
+                  </Text>
+                </Pressable>
+              )}
             </>
           )}
         </View>

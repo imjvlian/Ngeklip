@@ -18,9 +18,15 @@ import {
 } from "../auth-form";
 import { Button, useAppearance } from "./ui";
 
-export function AuthForm({ onSuccess }: { onSuccess: () => void }) {
+export function AuthForm({
+  onSuccess,
+  initialMode = "login",
+}: {
+  onSuccess: () => void;
+  initialMode?: AuthMode;
+}) {
   const { s, colors } = useAppearance();
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
