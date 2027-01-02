@@ -129,3 +129,31 @@ Layanan membaca progres sekali per putaran dan memperbarui notifikasi saat perse
 Untuk mengulang, buka panel ekspor lalu jalankan `node scripts/render-bench.mjs SERIAL --check` dan `node scripts/render-bench.mjs SERIAL --export`. Gunakan ADB nirkabel tanpa pengisian untuk pengukuran baterai. Nilai `deviceDrainUah` adalah selisih muatan seluruh perangkat selama pengamatan, hanya tersedia jika kedua sampel menunjukkan pelepasan daya dan penghitung turun. Samsung mengisi lewat USB sehingga hasil kosong. Ulangi juga dengan ekspor panjang saat aplikasi berpindah ke latar belakang.
 
 APK arm64 SHA-256 `A10704DAA8FF8D606BEDDAA57B4376EF47EA9EBEB22914E8060CB8F2D9109AF4`. TypeScript, pemeriksaan teks dan 443 tes otomatis lolos.
+
+
+## 27H · Pengujian lintas perangkat
+
+- [x] Siapkan perbandingan peluncuran dingin dan lima tab pada APK identik. Seluruh 445 tes otomatis lolos.
+- [x] Ukur peluncuran dan navigasi di Samsung SM-F721B.
+- [ ] Ulangi pengukuran di OPPO CPH2387 dengan APK 27G yang sama.
+- [ ] Uji editor dengan demo Senja, lalu ulangi seek multilayer dengan sumber sintetis yang sama.
+- [ ] Uji render panjang, perpindahan ke latar belakang dan konsumsi baterai tanpa pengisian.
+
+Simpan editan, selesaikan onboarding dan biarkan kedua HP terbuka. Jalankan `npm run bench:app -- --pair SERI_OPPO SERI_SAMSUNG`. Skrip memeriksa SHA-256 APK mandiri, menjalankan skenario 27A secara berurutan, lalu memeriksa ulang APK sebelum menampilkan perbandingan. Mode satu perangkat tetap tersedia. Pengujian menutup paksa Ngeklip tiga kali per perangkat dan hanya mengetuk tab navigasi.
+
+Setiap putaran melaporkan jumlah frame tersendat dibagi total frame dari kelima tab. P95 tertinggi berasal dari satu tab. Nilai PSS tertinggi hanya mencakup sampel setelah navigasi. Isi pustaka, kondisi suhu dan laju penyegaran layar bisa berbeda antarperangkat. Jangan gunakan hasil navigasi sebagai ukuran kelancaran pemutaran video.
+
+
+### Samsung SM-F721B · APK 27G terverifikasi
+
+Tiga peluncuran dingin mencatat 461, 255 dan 246 ms sampai frame pertama (median 255 ms). PSS masing-masing 198, 198 dan 194 MiB.
+
+| Tab | Tersendat 1 | P95 ms 1 | PSS MiB 1 | Tersendat 2 | P95 ms 2 | PSS MiB 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Proyek | 1/24 | 14 | 200 | 1/25 | 16 | 233 |
+| Template | 1/25 | 48 | 212 | 1/24 | 14 | 234 |
+| Komunitas | 1/25 | 14 | 221 | 3/23 | 23 | 237 |
+| Pengaturan | 1/24 | 15 | 227 | 1/25 | 15 | 237 |
+| Beranda | 1/25 | 17 | 230 | 1/25 | 15 | 240 |
+
+Putaran pertama mencatat 5/123 frame tersendat (4,07%) dan putaran kedua 7/122 (5,74%). Periksa lagi pembukaan awal Template dan variasi Komunitas dengan lebih banyak sampel. PSS di Beranda naik 10 MiB antarputaran. Dua putaran belum cukup untuk menyimpulkan kebocoran memori.
