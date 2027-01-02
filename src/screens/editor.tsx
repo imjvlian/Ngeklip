@@ -335,9 +335,8 @@ export default function Editor({
   useEffect(() => {
     if (ready) syncRate(player.currentTime * 1000);
   }, [ready, player, syncRate]);
-  const { status } = useEvent(player, "statusChange", {
-    status: player.status,
-  });
+  const initialStatus = useMemo(() => ({ status: player.status }), [player]);
+  const { status } = useEvent(player, "statusChange", initialStatus);
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -1258,9 +1257,11 @@ function PlayBar({
   toggle: () => void;
 }) {
   const { s } = useAppearance();
-  const { isPlaying } = useEvent(player, "playingChange", {
-    isPlaying: player.playing,
-  });
+  const initialPlaying = useMemo(
+    () => ({ isPlaying: player.playing }),
+    [player],
+  );
+  const { isPlaying } = useEvent(player, "playingChange", initialPlaying);
   const playing = extra === null ? isPlaying : playingExtra;
   function togglePlay() {
     if (extra !== null) {
@@ -1339,9 +1340,11 @@ function PreviewVideo({
   onEnd: () => void;
   onError: (msg: string) => void;
 }) {
-  const { isPlaying } = useEvent(player, "playingChange", {
-    isPlaying: player.playing,
-  });
+  const initialPlaying = useMemo(
+    () => ({ isPlaying: player.playing }),
+    [player],
+  );
+  const { isPlaying } = useEvent(player, "playingChange", initialPlaying);
   const now = usePosition(player, extra === null && needsPreviewClock(doc));
   const time = extra ?? primaryToOutput(doc, now);
   const playing = extra === null ? isPlaying : playingExtra;

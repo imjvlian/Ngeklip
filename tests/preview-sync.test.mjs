@@ -1,6 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { previewClock } from "../src/preview-sync.ts";
+import { pipLayoutTime, previewClock } from "../src/preview-sync.ts";
+import { centered, pipAt } from "../src/video-layers.ts";
+
+test("fixed facecam and Discord keep their layout while decoder positions advance", () => {
+  for (const offset of [0, 1200]) {
+    const clip = { start: 450, end: 10450, offset, transform: centered };
+    const times = Array.from({ length: 100 }, (_, i) => offset + i * 100);
+    assert.equal(new Set(times.map((t) => pipLayoutTime(clip, t))).size, 1);
+    assert.equal(new Set(times.map((t) => pipAt(clip, t))).size, 100);
+    assert.equal(pipAt(clip, offset - 1), null);
+    assert.equal(pipAt(clip, offset + 10000), null);
+  }
+});
+
+test("PiP motion, end poses, keyframes and live edits follow the output clock", () => {
+  const clip = { offset: 500, transform: centered };
+  const end = { ...centered, end: { ...centered, x: 0.8 } };
+  const points = { ...centered, points: [{ ...centered, at: 50 }] };
+  for (const time of [1500, 3000, 700]) {
+    assert.equal(pipLayoutTime({ ...clip, layerMotion: {} }, time), time);
+    for (const transform of [end, points]) {
+      assert.equal(pipLayoutTime({ ...clip, transform }, time), time);
+      assert.equal(pipLayoutTime(clip, time, transform), time);
+    }
+  }
+});
 
 test("two PiPs and one audio track need only ten polls each per second at steady 30 fps", () => {
   const clocks = [previewClock(), previewClock(), previewClock()];

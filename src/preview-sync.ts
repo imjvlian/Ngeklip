@@ -1,3 +1,13 @@
+import type { Pip, Transform } from "./video-layers";
+
+// Keep the decoder clock independent of the geometry of a fixed overlay.
+export function pipLayoutTime(clip: Pip, time: number, live?: Transform) {
+  const transform = live ?? clip.transform;
+  return clip.layerMotion || transform.end || transform.points?.length
+    ? time
+    : 0;
+}
+
 // Poll each independent decoder about every 100 ms during steady playback.
 // A 10 ms margin keeps slightly early 10 Hz timeline ticks from being skipped.
 // The timeline still updates every frame for overlays and gain automation.

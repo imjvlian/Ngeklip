@@ -244,3 +244,32 @@ Sumber identik dengan tes Samsung (SHA-256 `4A9F533725AE9132AD83F44A4163FA172CE9
 Tiga jendela masing-masing 120 frame lolos. Selisih audio terhadap kilatan sama dengan sumber (+0,04 ms pada 12 penanda). Angka ini berlaku pada berkas sintetis satu lapisan. Kedua perangkat mengisi lewat USB. Sensor tipe 0 OPPO bernama CPU sehingga tidak dibandingkan langsung dengan AP Samsung.
 
 Satu pengujian per HP menunjukkan selisih waktu sekitar 7,35 kali. Belum diketahui kontribusi encoder, efek, beban termal, pengaturan daya atau perpindahan ke latar belakang. Bandingkan render 1080p di depan dan latar belakang pada OPPO dengan sumber identik sebelum mengubah pengaturan kualitas. Untuk editor, ulangi Senja dengan nol, satu lalu dua lapisan video tambahan dan ukur frame UI saat pemutaran.
+
+
+## 27I · Optimasi untuk RAM 4 GB
+
+- [x] 27I.1 · Pisahkan waktu pemutar PiP dari tata letak kamera tetap. Ambil status awal pemutar sekali per instans dan ikuti perubahan melalui peristiwa pemutar.
+- [ ] 27I.2 · Ukur biaya pemutaran Senja dengan nol, satu dan dua lapisan tambahan untuk menentukan sumber tersendat.
+- [ ] 27I.3 · Telusuri pembukaan awal Proyek dengan pustaka dan thumbnail yang terkontrol.
+- [ ] 27I.4 · Bandingkan ekspor di depan dan latar belakang pada OPPO dengan video lima menit identik.
+- [ ] 27I.5 · Ukur PSS dan swap pada beberapa siklus buka dan tutup editor.
+
+### 27I.1 · Tata letak kamera saat video diputar
+
+Posisi pemutar tambahan tetap mengikuti jam keluaran, termasuk saat digeser mundur. Lapisan dengan animasi, titik akhir atau keyframe menerima waktu untuk menghitung posisi. Lapisan tetap memakai kembali tata letak selama properti dan konteks gestur tidak berubah. Perubahan ini tidak menyentuh kualitas pratinjau atau enkode ekspor.
+
+TypeScript, pemeriksaan teks rilis dan 447 tes otomatis lolos. Tes baru memeriksa pemisahan nilai waktu untuk lapisan tetap serta perubahan waktu untuk animasi dan keyframe. Tes nilai ini tidak mengukur jumlah render React atau frame video terlewat.
+
+
+OPPO CPH2387, APK arm64 tanpa Metro SHA-256 `D516EF103C96AEE7AB94C04CD078AD35C34AA5E98A445CCDA09B08E5420DF10D`. Demo Senja dengan Gaming Squad manual, Facecam dan Discord terkonfirmasi. Penghitung gfxinfo direset sebelum tiap skenario. Putaran kedua dan ketiga memakai tombol Awal klip pada proyek yang sama.
+
+| Versi dan putaran | Putar tersendat | P95 putar | Geser tersendat | P95 geser | PSS putar / setelah geser |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 27G, satu sampel 27H | 65/389 (16,71%) | 32 ms | 13/212 (6,13%) | 40 ms | 282 / 280 MiB |
+| 27I.1, pertama | 66/393 (16,79%) | 25 ms | 4/225 (1,78%) | 36 ms | 290 / 285 MiB |
+| 27I.1, kedua | 57/400 (14,25%) | 25 ms | 26/120 (21,67%) | 24 ms | 286 / 247 MiB |
+| 27I.1, ketiga | 89/283 (31,45%) | 27 ms | 14/126 (11,11%) | 21 ms | 230 / 235 MiB |
+
+Ketiga geseran di setiap putaran berakhir pada 5,000 detik. PSS 267 MiB saat editor siap, 307 MiB setelah kembali ke detail template, 208 MiB di Beranda setelah demo dihapus. Tidak ada ekspor atau akses AI.
+
+P95 lebih rendah pada sampel baru. Jumlah frame berbeda jauh antarputaran dan tingkat tersendat belum membaik secara konsisten. Pengukuran mode layar setelah putaran ketiga menunjukkan 60 Hz. Mode layar selama masing-masing putaran belum dicatat. Uji berikutnya perlu mencatat laju penyegaran dan mengulang kedua versi pada kondisi setara. Satu percobaan awal membuka Catatan Senja (teks tanpa PiP, 111/265 frame tersendat). Percobaan itu dipisahkan karena isi template berbeda.

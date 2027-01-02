@@ -36,6 +36,8 @@ import {
   type VideoThumbnail,
 } from "expo-video";
 import {
+  createContext,
+  memo,
   useContext,
   useEffect,
   useMemo,
@@ -55,7 +57,7 @@ import {
 import { clock, demo, localSource } from "../clip";
 import { GalleryError, localFile, pickVideo, playbackSource } from "../gallery";
 import { deviceBuffer, silentPreview } from "../preview-player";
-import { previewClock } from "../preview-sync";
+import { pipLayoutTime, previewClock } from "../preview-sync";
 import { inspectTracks } from "../video-info";
 import {
   appendedAt,
@@ -468,46 +470,78 @@ export function AppendedPreview({
   );
 }
 
+const PipTime = createContext(0);
+
+function PipPlayer({ clip, playing }: { clip: Pip; playing: boolean }) {
+  const time = useContext(PipTime);
+  const sourceMs = pipAt(clip, time);
+  if (sourceMs === null) return null;
+  return (
+    <AuxiliaryVideo
+      initialStill={time === 0}
+      clip={clip}
+      muted
+      sourceMs={sourceMs}
+      playing={playing}
+    />
+  );
+}
+
+const PipLayout = memo(function PipLayout({
+  clip,
+  index,
+  time,
+  playing,
+  total,
+  beats,
+}: Omit<PreviewProps, "doc"> & { clip: Pip; index: number; total: number }) {
+  const duration = Math.min(total - clip.offset, clip.end - clip.start);
+  return (
+    <PrimaryTransform
+      pipIndex={index}
+      pip={clip}
+      frame={
+        clip.layerMotion &&
+        layerFrame(
+          clip.layerMotion,
+          time,
+          clip.offset,
+          clip.offset + duration,
+          beats,
+        )
+      }
+      transform={clip.transform}
+      time={time - clip.offset}
+      duration={duration}
+    >
+      <PipPlayer clip={clip} playing={playing} />
+    </PrimaryTransform>
+  );
+});
+
 export function Pips({ doc, time, playing, beats }: PreviewProps) {
+  const live = useContext(LiveTransform);
   const total = useMemo(
     () => (doc.pip?.length ? outputDuration(doc) : 0),
     [doc],
   );
   return (
-    <>
+    <PipTime.Provider value={time}>
       {doc.pip?.map((clip, index) => {
-        const sourceMs = pipAt(clip, time);
-        if (sourceMs === null) return null;
+        if (pipAt(clip, time) === null) return null;
         return (
-          <PrimaryTransform
+          <PipLayout
             key={index + ":" + clip.uri}
-            pipIndex={index}
-            pip={clip}
-            frame={
-              clip.layerMotion &&
-              layerFrame(
-                clip.layerMotion,
-                time,
-                clip.offset,
-                Math.min(total, clip.offset + clip.end - clip.start),
-                beats,
-              )
-            }
-            transform={clip.transform}
-            time={time - clip.offset}
-            duration={Math.min(total - clip.offset, clip.end - clip.start)}
-          >
-            <AuxiliaryVideo
-              initialStill={time === 0}
-              clip={clip}
-              muted
-              sourceMs={sourceMs}
-              playing={playing}
-            />
-          </PrimaryTransform>
+            index={index}
+            clip={clip}
+            time={pipLayoutTime(clip, time, live?.pip?.[index]?.transform)}
+            total={total}
+            playing={playing}
+            beats={beats}
+          />
         );
       })}
-    </>
+    </PipTime.Provider>
   );
 }
 
