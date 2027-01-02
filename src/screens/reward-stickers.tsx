@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Alert, AppState, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useAccount } from "../account";
+import { useContent } from "../content-store";
 import { onUnlock, hasUse, applyReward, watchReward } from "../ads-test";
 import { renderAsset, stickerPreview } from "../asset-library";
 import { Button, useAppearance } from "./ui";
@@ -48,6 +49,7 @@ export function RewardStickers({
 }) {
   const { s } = useAppearance();
   const plan = useAccount((a) => a.plan);
+  const allowed = useContent((c) => c.rewarded);
   const owner = useAccount((a) => (a.ready ? (a.user?.id ?? "guest") : null));
   const [, refresh] = useReducer((x: number) => x + 1, 0);
   const [busy, setBusy] = useState(false);
@@ -93,7 +95,7 @@ export function RewardStickers({
       );
       return;
     }
-    if (plan !== "clipper") return;
+    if (plan !== "clipper" || !allowed) return;
     pause();
     setMessage("");
     Alert.alert(
@@ -107,6 +109,7 @@ export function RewardStickers({
             if (
               !valid.current ||
               pending.current ||
+              !useContent.getState().rewarded ||
               currentOwner() !== owner ||
               useAccount.getState().plan !== "clipper"
             )
@@ -150,13 +153,15 @@ export function RewardStickers({
                   ? "Termasuk Nova"
                   : available
                     ? "Siap dipakai sekali"
-                    : "1 iklan · 1 kali pakai"}
+                    : allowed
+                      ? "1 iklan · 1 kali pakai"
+                      : "Iklan sementara tidak tersedia"}
               </Text>
             </View>
             <Button
               label={available ? "Pakai" : "Tonton iklan"}
               icon={available ? "add" : "play-circle-outline"}
-              disabled={disabled || busy || !owner}
+              disabled={disabled || busy || !owner || (!available && !allowed)}
               onPress={() => choose(item)}
             />
           </View>

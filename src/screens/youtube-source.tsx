@@ -22,6 +22,7 @@ import {
   type VODReference,
 } from "../vod";
 import { Button, useAppearance } from "./ui";
+import { useContent } from "../content-store";
 
 const engine = requireOptionalNativeModule<{
   supportsYtDlp?: boolean;
@@ -50,6 +51,7 @@ export function YouTubeSource({
   initialUrl: string;
 }) {
   const { s, colors } = useAppearance();
+  const analysisEnabled = useContent((c) => c.youtubeAnalysis);
   const [preview, setPreview] = useState<number>();
   const [analysisVideo, analyze] = useState<VODReference>();
   const [url, setUrl] = useState(initialUrl);
@@ -282,7 +284,13 @@ export function YouTubeSource({
           {error}
         </Text>
       )}
-      {engine?.supportsYtDlp && (
+      {engine?.supportsYtDlp && !analysisEnabled && (
+        <Text style={s.hint}>
+          Analisis AI sedang dijeda. Ketuk Periksa tautan untuk memilih bagian
+          video sendiri.
+        </Text>
+      )}
+      {engine?.supportsYtDlp && analysisEnabled && (
         <Button
           active
           icon="sparkles"

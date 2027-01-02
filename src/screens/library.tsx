@@ -2,7 +2,8 @@ import { ExportRecovery } from "./export-recovery";
 import { FirstVisit } from "./onboarding";
 import { ProjectCover } from "./project-cover";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useScrollToTop } from "expo-router";
+import { useFocusEffect, useScrollToTop } from "expo-router";
+import { refreshContent, useContent } from "../content-store";
 import { useOpenEditor } from "./use-open-editor";
 import { useProjects } from "./use-projects";
 import ProjectBrowser from "./project-browser";
@@ -34,6 +35,12 @@ export default function Library({
   projectsOnly?: boolean;
 }) {
   const { colors, s } = useAppearance();
+  const announcement = useContent((c) => c.announcement);
+  useFocusEffect(
+    useCallback(() => {
+      if (!projectsOnly) void refreshContent();
+    }, [projectsOnly]),
+  );
   const { width, fontScale } = useWindowDimensions();
   const layout = homeLayout(width, fontScale);
 
@@ -172,6 +179,12 @@ export default function Library({
             link={() => showSheet("link")}
           />
           <ExportRecovery />
+          {!!announcement && (
+            <View style={s.card}>
+              <Text style={s.label}>Kabar Ngeklip</Text>
+              <Text style={s.hint}>{announcement}</Text>
+            </View>
+          )}
           {busy && !sheet && (
             <View style={s.row}>
               <ActivityIndicator color={colors.accent} />

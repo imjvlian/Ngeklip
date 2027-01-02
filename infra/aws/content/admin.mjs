@@ -1,0 +1,64 @@
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { snapshot, save } from "./storage.mjs";
+const host = "127.0.0.1:4387";
+const files = new Map([
+  ["/", ["panel.html", "text/html"]],
+  ["/admin.js", ["panel.js", "text/javascript"]],
+  [
+    "/logo.png",
+    ["../../../assets/icons/ic_launcher_foreground.png", "image/png"],
+  ],
+]);
+const server = createServer(async (req, res) => {
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  );
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  function reply(status, value) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(value));
+  }
+  if (
+    req.headers.host !== host ||
+    (req.headers.origin && req.headers.origin !== "http://" + host)
+  )
+    return reply(403, {});
+  try {
+    if (req.method === "GET" && files.has(req.url)) {
+      const [file, mime] = files.get(req.url);
+      const bytes = readFileSync(new URL(file, import.meta.url));
+      res.writeHead(200, { "Content-Type": mime });
+      return res.end(bytes);
+    }
+    if (req.headers["x-ngeklip"] !== "local") return reply(403, {});
+    if (req.method === "GET" && req.url === "/state")
+      return reply(200, await snapshot());
+    if (
+      req.method === "POST" &&
+      req.url === "/config" &&
+      req.headers.origin === "http://" + host &&
+      req.headers["content-type"] === "application/json"
+    ) {
+      const chunks = [];
+      let len = 0;
+      for await (const part of req) {
+        len += part.length;
+        if (len > 4096) return reply(413, {});
+        chunks.push(part);
+      }
+      const config = await save(
+        JSON.parse(Buffer.concat(chunks).toString("utf8")),
+      );
+      return reply(200, config);
+    }
+    reply(404, {});
+  } catch {
+    reply(409, {
+      error: "Periksa sesi AWS atau muat ulang untuk melihat revisi terbaru.",
+    });
+  }
+});
+server.listen(4387, "127.0.0.1", () => console.log("Ngeklip · http://" + host));

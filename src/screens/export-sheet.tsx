@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Modal, ScrollView, Switch, Text, View } from "react-native";
 import { exportAd } from "../ad-policy";
 import { exportAds } from "../ads-test";
+import { useContent } from "../content-store";
 import { useAccount } from "../account";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { clock, type ProjectDocument } from "../clip";
@@ -45,6 +46,7 @@ export function ExportSheet({
   const done = status.state === "done";
   const available = !!engine?.startExport;
   const plan = useAccount((a) => a.plan);
+  const allowed = useContent((c) => c.interstitial);
   const owner = useAccount((a) => a.user?.id ?? "guest");
   const [support, setSupport] = useState(false);
   const ad = useRef<ReturnType<typeof exportAd> | null>(null);
@@ -61,7 +63,7 @@ export function ExportSheet({
       sub.remove();
       stop();
     };
-  }, [owner, plan]);
+  }, [owner, plan, allowed]);
   useEffect(() => {
     if (!running || !engine) return;
     let active = true;
@@ -89,13 +91,14 @@ export function ExportSheet({
     };
   }, [running]);
   function prepareAd() {
-    if (exportAds && !pending.current && plan === "clipper") {
+    if (exportAds && allowed && !pending.current && plan === "clipper") {
       const eligible = () => {
         const account = useAccount.getState();
         return (
           AppState.currentState === "active" &&
           account.ready &&
           account.plan === "clipper" &&
+          useContent.getState().interstitial &&
           (account.user?.id ?? "guest") === owner
         );
       };
@@ -243,25 +246,30 @@ export function ExportSheet({
             </Text>
           )}
           {!!notice && <Text style={s.hint}>{notice}</Text>}
-          {exportAds && available && !busy && !done && plan === "clipper" && (
-            <View style={s.row}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.label}>Dukung Ngeklip</Text>
-                <Text style={s.hint}>{supportHint}</Text>
+          {exportAds &&
+            allowed &&
+            available &&
+            !busy &&
+            !done &&
+            plan === "clipper" && (
+              <View style={s.row}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={s.label}>Dukung Ngeklip</Text>
+                  <Text style={s.hint}>{supportHint}</Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Dukung Ngeklip"
+                  accessibilityHint={supportHint}
+                  trackColor={{ false: colors.track, true: colors.accent }}
+                  value={support}
+                  onValueChange={(enabled) => {
+                    if (enabled) return prepareAd();
+                    ad.current?.stop();
+                    setSupport(false);
+                  }}
+                />
               </View>
-              <Switch
-                accessibilityLabel="Dukung Ngeklip"
-                accessibilityHint={supportHint}
-                trackColor={{ false: colors.track, true: colors.accent }}
-                value={support}
-                onValueChange={(enabled) => {
-                  if (enabled) return prepareAd();
-                  ad.current?.stop();
-                  setSupport(false);
-                }}
-              />
-            </View>
-          )}
+            )}
           {running && (
             <Button
               label="Batalkan ekspor"
