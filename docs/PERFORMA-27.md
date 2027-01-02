@@ -138,7 +138,8 @@ APK arm64 SHA-256 `A10704DAA8FF8D606BEDDAA57B4376EF47EA9EBEB22914E8060CB8F2D9109
 - [ ] Ulangi pengukuran di OPPO CPH2387 dengan APK 27G yang sama.
 - [x] Uji putar, jeda dan geser penanda waktu pada Gaming Squad manual dengan Senja di Samsung.
 - [ ] Ulangi skenario Senja di OPPO dan ukur sinkronisasi multilayer dengan penanda sintetis.
-- [ ] Uji render panjang, perpindahan ke latar belakang dan konsumsi baterai tanpa pengisian.
+- [x] Ekspor lima menit di latar belakang pada Samsung dan periksa 12 penanda audio/video.
+- [ ] Ulangi pada OPPO dan ukur konsumsi baterai tanpa pengisian.
 
 Simpan editan, selesaikan onboarding dan biarkan kedua HP terbuka. Jalankan `npm run bench:app -- --pair SERI_OPPO SERI_SAMSUNG`. Skrip memeriksa SHA-256 APK mandiri, menjalankan skenario 27A secara berurutan, lalu memeriksa ulang APK sebelum menampilkan perbandingan. Mode satu perangkat tetap tersedia. Pengujian menutup paksa Ngeklip tiga kali per perangkat dan hanya mengetuk tab navigasi.
 
@@ -179,3 +180,24 @@ APK 27G, sesi aplikasi yang sudah berjalan. Dari Template pilih Gaming Squad man
 | Beranda setelah pembersihan | 256,6 | 24,5 |
 
 Posisi akhir adalah pembacaan jam editor. Selisih 5 ms terhadap titik tengah juga dipengaruhi pembulatan koordinat sentuh. Data ini belum mengukur latensi seek, frame video yang terlewat, atau sinkronisasi audio dan kedua lapisan. PSS merupakan sampel sesaat, dan sebagian memori berpindah ke swap. Satu siklus belum menguji kebocoran memori. Proyek otomatis uji telah dihapus. Tidak ada ekspor atau panggilan AI.
+
+
+### Samsung SM-F721B · Ekspor lima menit di latar belakang
+
+APK 27G tanpa Metro. Sumber sintetis H.264 1920 × 1080, 30 fps, AAC mono 48 kHz, satu trek video dengan balok bergerak dan kilatan serta klik tiap detik. Tanpa edit tambahan. Hasil MP4 1080 × 1920, 300.000 ms, 7.724.214 byte.
+
+| Pengukuran | Hasil |
+| --- | --- |
+| Home setelah layanan ekspor terdeteksi | 951 ms sejak mulai |
+| Penamaan MP4 sebelum penyalinan | 39,661 detik |
+| Hasil terdeteksi di MediaStore | 42,652 detik termasuk jeda kueri |
+| PSS editor sebelum ekspor / saat render di latar belakang / setelah kembali | 380 / 350 / 251 MiB |
+| Suhu baterai awal → akhir | 36,9 → 37,5 °C |
+| Suhu sensor AP awal → akhir | 40,0 → 46,7 °C |
+| Status termal Android awal → akhir | 0 → 0 |
+
+Saat Ngeklip kehilangan fokus, layanan ekspor masih aktif. Setelah MP4 terbit, aplikasi kembali dengan status **Ekspor selesai**. Sumber uji dihapus dan hasil dipertahankan di galeri. PSS adalah sampel sesaat. USB mengisi baterai sehingga konsumsi daya belum terukur. Pola sederhana ini belum mewakili beban video gameplay multilayer.
+
+Dengan FFmpeg di PATH atau variabel FFMPEG, jalankan `node scripts/export-timing.mjs generate-5m sumber.mp4`. Verifikasi sumber dengan `node scripts/export-timing.mjs check-5m sumber.mp4`. Impor ke editor dan pilih 1080p serta 30 fps. Dari panel ekspor, `node scripts/render-bench.mjs SERI --background` menekan Simpan sekali lalu Home saat layanan terdeteksi. Setelah selesai, periksa salinan hasil dengan `node scripts/export-timing.mjs check-5m hasil.mp4`.
+
+Tiga jendela empat detik pada detik 0, 150 dan 296 masing-masing berisi 120 frame dan empat pasang penanda. Seluruh 12 selisih onset audio terhadap kilatan terukur +0,04 ms pada sumber maupun hasil. Tidak terlihat pergeseran tambahan pada titik sampel. Pemeriksaan ini mengukur waktu dalam berkas, bukan latensi speaker atau layar saat pratinjau.

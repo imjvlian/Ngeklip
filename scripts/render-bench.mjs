@@ -92,8 +92,10 @@ export function renderCpu(before, samples, hz, stamp) {
 }
 async function main() {
   const [, , serial, mode] = process.argv;
-  if (!serial || !["--check", "--export"].includes(mode))
-    throw Error("Usage: node scripts/render-bench.mjs SERIAL --check|--export");
+  if (!serial || !["--check", "--export", "--background"].includes(mode))
+    throw Error(
+      "Usage: node scripts/render-bench.mjs SERIAL --check|--export|--background",
+    );
   const shell = (cmd) =>
     execFileSync("adb", ["-s", serial, "shell", cmd], {
       encoding: "utf8",
@@ -127,6 +129,22 @@ async function main() {
     `dumpsys window | grep -F mCurrentFocus | grep -Fq '${pkg}/' || exit 1; ${stats}; ${clock}; input tap ${x} ${y}`,
   );
   const before = reading(raw);
+  const background = mode === "--background";
+  if (background) {
+    const services = () => shell("dumpsys activity services " + pkg);
+    const started = Date.now();
+    while (!services().includes("nativevideo.ExportService")) {
+      if (Date.now() - started > 15000)
+        throw Error(
+          "Export service not confirmed. Check the app before retrying.",
+        );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    shell(
+      `dumpsys window | grep -F mCurrentFocus | grep -Fq '${pkg}/' || exit 1; input keyevent HOME`,
+    );
+    console.log("Home sent", reading(shell(clock)).at - before.at, "ms");
+  }
   const samples = [];
   const run = async (cmd) =>
     new Promise((resolve, reject) =>
@@ -142,13 +160,13 @@ async function main() {
   const sampling = (async () => {
     while (active) {
       samples.push(reading(await run(clock)));
-      await delay(100);
+      await delay(background ? 500 : 100);
     }
   })().catch(() => {
     active = false;
   });
   try {
-    const deadline = Date.now() + 180000;
+    const deadline = Date.now() + (background ? 900000 : 180000);
     while (Date.now() < deadline) {
       const row = await run(query(before.at));
       const stamp = row.match(/_display_name=Ngeklip_(\d{13})\.mp4/);
@@ -166,7 +184,7 @@ async function main() {
         throw Error(
           "Unexpected MediaStore response. Check the app before retrying.",
         );
-      await delay(200);
+      await delay(background ? 1000 : 200);
     }
     throw Error("Timed out. Check the app before retrying.");
   } finally {
