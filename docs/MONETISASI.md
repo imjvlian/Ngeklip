@@ -41,13 +41,22 @@ Dari folder `android` jalankan `.\gradlew.bat :app:assembleRelease -PngeklipAdsT
 - Usulan untuk ekspor beruntun adalah satu kesempatan setelah seluruh antrean selesai. Evaluasi dampaknya lewat R09 sebelum menentukan frekuensi produksi.
 - Selama pengujian gunakan simulasi atau iklan uji. Ukur ekspor berhasil, tayangan dan pengguna yang kembali secara agregat tanpa mengumpulkan isi proyek.
 
+### Rewarded · Satu aset selama 24 jam
+
+**Keputusan produk, belum aktif di aplikasi.** Satu reward yang terkonfirmasi membuka satu aset premium pilihan pengguna selama 24 jam sejak konfirmasi. Aset lain tetap terkunci. Contohnya, akses yang dimulai Senin pukul 15.30 berakhir Selasa pukul 15.30 di zona waktu yang sama.
+
+- Tampilkan pratinjau dan tombol **Tonton iklan untuk membuka aset ini selama 24 jam**. Selama akses aktif, tampilkan sisa waktu dan izinkan pemakaian berulang di beberapa proyek tanpa iklan tambahan.
+- Kaitkan reward dengan aset yang dipilih sebelum iklan dimulai. Menutup iklan tanpa konfirmasi reward tidak memberi akses. Proses konfirmasi yang sama sekali saja, termasuk jika diterima setelah iklan ditutup.
+- Setelah masa akses berakhir, penggunaan baru memerlukan reward baru. Aset yang sudah diterapkan tetap bisa diedit dan diekspor di proyek tersebut. Terapkan skema ini hanya pada aset dengan lisensi yang mendukungnya.
+- [ ] Uji dua aset berbeda, penggunaan berulang, buka ulang aplikasi, pembatalan, konfirmasi terlambat atau ganda, serta akses sesaat sebelum dan tepat saat 24 jam berakhir. Pastikan proyek lama tetap bisa diekspor.
+
 ## Usulan yang belum diputuskan
 
 | Urutan | Produk | Opsi yang perlu divalidasi |
 | --- | --- | --- |
 | Rilis | Nova | Rp19.000/bulan, Rp149.000/tahun, atau Rp299.000 sekali bayar untuk Founder terbatas. Uji minat dan biaya sebelum menjanjikan akses seumur hidup. |
 | Rilis | Manfaat tambahan Nova | Ekspor 2K/4K, batch lebih besar, efek dan transisi eksklusif, templat, preset dan font lanjutan, Brand Kit, akses awal. |
-| Setelah rilis | Iklan opsional | Rewarded untuk akses sementara, iklan native di eksplorasi templat dan templat bersponsor berlabel. Tentukan apakah semua format ditiadakan untuk Nova. |
+| Setelah rilis | Iklan opsional | Iklan native di eksplorasi templat dan templat bersponsor berlabel. |
 | Setelah rilis | Nova AI | Kredit untuk layanan yang dibiayai Ngeklip, misalnya clipping, transkripsi, terjemahan, dubbing, narasi, penghapusan latar, metadata dan thumbnail. Tampilkan biaya sebelum permintaan. |
 | Komunitas | Marketplace | Templat, animasi, LUT, grafis, intro, outro, musik dan SFX. Simulasi pembagian 75% kreator dan 25% Ngeklip. Definisikan dasar pembagian, biaya platform, pajak dan pengembalian dana sebelum peluncuran. |
 | Lanjutan | Brand Kit | Logo, warna, font, intro dan outro per channel serta preset ekspor. |
