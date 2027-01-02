@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppearance, Button } from "../screens/ui";
 import { StorageSettings } from "../screens/storage-settings";
+import { NovaSettings } from "../screens/nova";
 import { AiSettings } from "../screens/ai-settings";
 import { replayGuide } from "../screens/onboarding";
 import { PromoSettings } from "../screens/promo-settings";
@@ -217,11 +218,7 @@ export default function Preference() {
             section === "transfer") && <AiSettings page={section} />}
           {section === "nova" && (
             <>
-              <Text style={s.section}>Paket Gratis</Text>
-              <Text style={s.hint}>
-                Langganan Nova belum tersedia. Pembelian dan pemulihan pembelian
-                akan dibuka setelah layanan pembayaran siap.
-              </Text>
+              <NovaSettings />
               <Text style={s.label}>Dukungan sukarela</Text>
               <Text style={s.hint}>
                 Dukungan lewat Trakteer terpisah dari langganan dan tidak

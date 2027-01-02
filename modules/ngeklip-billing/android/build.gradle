@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.ngeklipbilling'
+version = '0.1.0'
+def billing = providers.gradleProperty('ngeklipBilling').orNull == 'true'
+android {
+  namespace 'expo.modules.ngeklipbilling'
+  sourceSets.main.java.srcDir(billing ? 'src/enabled/java' : 'src/disabled/java')
+}
+if (billing) {
+  dependencies { implementation 'com.android.billingclient:billing:8.3.0' }
+}

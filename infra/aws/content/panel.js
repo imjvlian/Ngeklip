@@ -74,3 +74,25 @@ el("save").onclick = () => {
   });
 };
 refresh();
+el("simulateNova").onclick = async () => {
+  const output = el("novaResults");
+  try {
+    const rows = await request("/nova");
+    output.replaceChildren(
+      ...rows.map(({ label, plan }) => {
+        const row = document.createElement("div");
+        row.className = "line";
+        const value = document.createElement("strong");
+        value.textContent = {
+          nova: "Nova aktif",
+          clipper: "Gratis",
+          retry: "Coba lagi",
+        }[plan];
+        row.append(label, value);
+        return row;
+      }),
+    );
+  } catch {
+    output.textContent = "Simulasi gagal. Mulai ulang panel lokal.";
+  }
+};

@@ -55,6 +55,7 @@ export default function Settings() {
   const { s, scheme, colors, mode } = useAppearance();
   const { values } = usePreferences();
   const user = useAccount((state) => state.user);
+  const plan = useAccount((state) => state.plan);
   const phase = useAccountKeys((state) => state.phase);
   const ids = useAccountKeys((state) => state.ids);
   const [free, setFree] = useState("");
@@ -87,7 +88,7 @@ export default function Settings() {
   const theme = scheme === "dark" ? "Gelap" : "Terang";
   const summaries: Record<SettingsItem, string> = {
     account: user ? "Sudah masuk · Kelola akun" : "Masuk atau buat akun",
-    nova: "Gratis · Nova belum tersedia",
+    nova: plan === "nova" ? "Nova aktif" : "Gratis · Lihat manfaat Nova",
     appearance: mode === "system" ? "Ikuti sistem · " + theme : theme,
     preview: values.preview,
     export: values.resolution + " · " + values.fps + " fps · " + values.bitrate,

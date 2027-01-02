@@ -269,6 +269,7 @@ function AccountSummary() {
 }
 
 export default function Profile() {
+  const plan = useAccount((state) => state.plan);
   const { s, colors } = useAppearance();
   const { displayName, bio } = usePreferences((state) => state.values);
   const { liked, downloads } = useCommunity((state) => state.activity);
@@ -407,8 +408,8 @@ export default function Profile() {
               [
                 "nova",
                 "diamond-outline",
-                "Paket Gratis",
-                "Langganan Nova belum tersedia",
+                plan === "nova" ? "Nova aktif" : "Paket Gratis",
+                "Lihat manfaat dan status Nova",
               ],
             ] as const
           ).map(([section, icon, title, detail]) => (

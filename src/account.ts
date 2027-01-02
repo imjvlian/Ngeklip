@@ -5,6 +5,7 @@ import { selectAccount } from "./account-keys";
 import { AppState } from "react-native";
 import { create } from "zustand";
 import { adPlan, type AdPlan } from "./ad-policy";
+import { novaEnabled, novaRequest, novaSession } from "./nova";
 import type { TransferPort } from "./key-transfer";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -39,14 +40,33 @@ if (account) {
     const u = session?.user;
     selectAccount(account, u?.email ? u.id : "");
     useAccount.setState({
-      plan: adPlan(true, u?.app_metadata?.plan),
+      plan: novaEnabled
+        ? u?.email && useAccount.getState().user?.id === u.id
+          ? useAccount.getState().plan
+          : "clipper"
+        : adPlan(true, u?.app_metadata?.plan),
       user: u?.email ? { id: u.id, email: u.email } : null,
       ready: true,
     });
+    novaSession(
+      u?.email
+        ? {
+            uid: u.id,
+            bearer: async () => {
+              const { data } = await account.auth.getSession();
+              if (data.session?.user.id !== u.id) throw Error();
+              return data.session.access_token;
+            },
+            apply: (active) =>
+              useAccount.setState({ plan: active ? "nova" : "clipper" }),
+          }
+        : undefined,
+    );
   });
   AppState.addEventListener("change", (state) => {
     if (state === "active") void account.auth.startAutoRefresh();
     else void account.auth.stopAutoRefresh();
+    if (state === "active") void novaRequest("restore", true);
   });
 }
 export function transferPort(uid: string): TransferPort {
