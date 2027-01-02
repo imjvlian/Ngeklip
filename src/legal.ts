@@ -6,7 +6,7 @@ export const legalTitles = {
 };
 export type LegalKind = keyof typeof legalTitles;
 
-export function registrationConsent(privacy: boolean, terms: boolean) {
+export function authConsent(privacy: boolean, terms: boolean) {
   if (!privacy || !terms) return null;
   return {
     privacy: legalVersion,

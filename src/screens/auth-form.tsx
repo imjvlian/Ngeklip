@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { LegalLinks } from "./legal-links";
-import { registrationConsent } from "../legal";
+import { authConsent } from "../legal";
 import { CreatorFields } from "./creator-fields";
 import { creatorSchema, emptyCreator, usernameTaken } from "../creator-profile";
 import { restoreKeys } from "../account-keys";
@@ -33,7 +33,7 @@ export function AuthForm({
   const [profile, setProfile] = useState(emptyCreator);
   const [privacy, setPrivacy] = useState(false);
   const [terms, setTerms] = useState(false);
-  const consent = registrationConsent(privacy, terms);
+  const consent = authConsent(privacy, terms);
   const [details, setDetails] = useState(false);
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState("");
@@ -61,9 +61,9 @@ export function AuthForm({
 
   async function submit() {
     if (pending.current || !account) return;
-    if (register && !consent) {
+    if (!consent) {
       setError(
-        "Setujui Kebijakan Privasi dan Syarat Penggunaan untuk membuat akun.",
+        "Setujui Kebijakan Privasi dan Syarat Penggunaan untuk melanjutkan.",
       );
       return;
     }
@@ -315,18 +315,25 @@ export function AuthForm({
               </Pressable>
             </View>
           </View>
-          {register && (
-            <LegalLinks
-              disabled={busy}
-              checks={{
-                privacy: {
-                  value: privacy,
-                  toggle: () => setPrivacy((v) => !v),
+          <LegalLinks
+            disabled={busy}
+            checks={{
+              privacy: {
+                value: privacy,
+                toggle: () => {
+                  setError("");
+                  setPrivacy((v) => !v);
                 },
-                terms: { value: terms, toggle: () => setTerms((v) => !v) },
-              }}
-            />
-          )}
+              },
+              terms: {
+                value: terms,
+                toggle: () => {
+                  setError("");
+                  setTerms((v) => !v);
+                },
+              },
+            }}
+          />
         </>
       )}
       {!!error && (
@@ -340,7 +347,7 @@ export function AuthForm({
       )}
       <Button
         active
-        disabled={busy || !account || (register && !consent)}
+        disabled={busy || !account || !consent}
         label={
           busy
             ? "Memproses…"
@@ -352,7 +359,7 @@ export function AuthForm({
         }
         onPress={() => void submit()}
       />
-      {(!register || details) && <LegalLinks disabled={busy} />}
+      {register && details && <LegalLinks disabled={busy} />}
     </View>
   );
 }

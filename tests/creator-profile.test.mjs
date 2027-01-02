@@ -8,7 +8,7 @@ import {
   usernameTaken,
 } from "../src/creator-profile.ts";
 import {
-  registrationConsent,
+  authConsent,
   legalVersion,
   legalContent,
   supportEmail,
@@ -46,13 +46,16 @@ test("reject invalid profile details and keep bio and category optional", () => 
     true,
   );
 });
-test("both consents required and versions agree with database trigger", () => {
+test("login and signup require both consents", () => {
   for (const flags of [
     [false, false],
     [true, false],
     [false, true],
   ])
-    assert.equal(registrationConsent(...flags), null);
+    assert.equal(authConsent(...flags), null);
+  assert.ok(authConsent(true, true));
+});
+test("signup consent versions match the database trigger", () => {
   const sql = readFileSync(
     new URL(
       "../supabase/migrations/20270102000300_require_email_consent.sql",
@@ -60,7 +63,7 @@ test("both consents required and versions agree with database trigger", () => {
     ),
     "utf8",
   );
-  const consent = registrationConsent(true, true);
+  const consent = authConsent(true, true);
   assert.equal(consent.privacy, legalVersion);
   assert.equal(sql.includes(JSON.stringify(consent)), true);
   assert.ok(
