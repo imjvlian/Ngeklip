@@ -15,14 +15,24 @@ Pertahankan proyek lokal, editor multitrack, ekspor 720p dan 1080p, Whisper loka
 
 ### Unity Ads untuk Android
 
-Jaringan iklan pilihan Ngeklip adalah **Unity Ads**. Rencana integrasi menggunakan Unity LevelPlay di modul Android Kotlin sesuai [panduan mediasi Unity](https://docs.unity.com/en-us/grow/ads/mediation/unity-ads-in-mediation). Mulai dengan Unity Ads saja. LevelPlay menangani inisialisasi jaringan. Hindari memanggil SDK Unity Ads langsung secara paralel.
+Ngeklip memakai Unity LevelPlay di modul Android Kotlin sesuai [panduan mediasi Unity](https://docs.unity.com/en-us/grow/ads/mediation/unity-ads-in-mediation). Pada tangkapan layar LevelPlay, Unity Ads dan ironSource keduanya aktif untuk Interstitial dan Rewarded. AdMob tidak digunakan. Tayangan di perangkat belum diverifikasi.
 
 - [ ] Sebelum mendaftar, cocokkan ID rilis Android `com.devbyjvlian.ngeklip` di konfigurasi Expo, APK/AAB hasil build dan Google Play. APK uji lama memakai ID berbeda. Pertahankan instalasi lama sampai pemindahan proyek lokal terverifikasi.
-- [ ] Daftarkan aplikasi Android `com.devbyjvlian.ngeklip` di LevelPlay, hubungkan [jaringan Unity Ads](https://docs.unity.com/en-us/grow/levelplay/sdk/android/networks/guides/unity-ads) dan buat satu unit [interstitial](https://docs.unity.com/en-us/grow/levelplay/sdk/android/interstitial-integration) untuk jeda setelah ekspor.
-- [ ] Siapkan App Key dan Interstitial Ad Unit ID LevelPlay untuk konfigurasi Android. Simpan kredensial administrasi di luar aplikasi dan repo. Jika konfigurasi kosong, ekspor tetap berjalan tanpa iklan.
+- [x] Daftarkan Ngeklip Android di LevelPlay sebagai aplikasi sementara, hubungkan [jaringan Unity Ads](https://docs.unity.com/en-us/grow/levelplay/sdk/android/networks/guides/unity-ads) dan buat dua unit iklan.
+- [x] Sediakan App Key LevelPlay untuk uji integrasi atas permintaan dari Pengaturan. Build biasa tidak menyertakan SDK atau adapter.
+- [ ] Cocokkan kedua Ad Unit ID LevelPlay dengan dashboard sebelum memasang [interstitial](https://docs.unity.com/en-us/grow/levelplay/sdk/android/interstitial-integration) dan rewarded di alur pengguna. Pisahkan dari Placement ID Unity Ads. Simpan kredensial administrasi di luar aplikasi dan repo.
 - [ ] Periksa status Nova dan persyaratan privasi sebelum inisialisasi. Lewati iklan bila status belum jelas. Periksa kembali kelayakan dan kesiapan iklan saat file berhasil disimpan. Jangan kirim isi proyek, judul, tautan sumber atau kunci AI ke SDK.
 - [ ] Verifikasi adapter dan iklan uji dengan [LevelPlay Integration Test Suite](https://docs.unity.com/en-us/grow/levelplay/sdk/android/integration-test-suite) pada APK tanpa Metro. Uji alur ekspor aplikasi secara terpisah di OPPO 4 GB dan Samsung. Ukur RAM serta waktu sampai file tersedia dengan dan tanpa SDK.
 - [ ] Sebelum produksi, periksa deklarasi data, konfigurasi jaringan, batas frekuensi dan penonaktifan mode uji. Pastikan tidak ada tayangan produksi selama pengembangan.
+
+### Uji internal Android tanpa Metro
+
+Dari folder `android` jalankan `.\gradlew.bat :app:assembleRelease -PngeklipAdsTest=true -PreactNativeArchitectures=arm64-v8a` dengan Node dalam mode produksi. Pisahkan APK ini dari berkas distribusi. Hilangkan properti tersebut untuk build biasa.
+
+1. Buka **Pengaturan → Tentang Ngeklip → Uji iklan LevelPlay**. Batalkan dulu untuk memastikan tidak ada pembukaan otomatis. Lanjutkan hanya pada perangkat uji yang diizinkan.
+2. Pilih **Test ads** saja. Jangan gunakan Live ads. Verifikasi masing-masing jaringan dan format secara terpisah. Periksa apakah adapter terdeteksi, iklan dapat dimuat, tampil dan ditutup. Catat kegagalan tanpa menyalin identitas perangkat.
+3. Pastikan pengguna dapat kembali ke aplikasi. Pengujian ini tidak membuka aset, tidak mengubah ekspor dan tidak memberikan pendapatan.
+4. Pada APK biasa, pastikan menu uji hilang. Periksa dependensi Android dan manifest akhir sebelum distribusi.
 
 ### Aturan iklan
 

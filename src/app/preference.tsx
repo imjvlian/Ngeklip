@@ -9,6 +9,8 @@ import { StorageSettings } from "../screens/storage-settings";
 import { AiSettings } from "../screens/ai-settings";
 import { Onboarding } from "../screens/onboarding";
 import { PromoSettings } from "../screens/promo-settings";
+import { AdsTestSettings } from "../screens/ads-test-settings";
+import { adsTestEnabled } from "../ads-test";
 import { usePreferences } from "../preferences-store";
 import { previewQualities } from "../preferences";
 import { deviceBuffer } from "../preview-player";
@@ -266,6 +268,7 @@ export default function Preference() {
                 label="Lihat panduan awal"
                 onPress={() => setGuide(true)}
               />
+              {adsTestEnabled && <AdsTestSettings />}
               {guide && <Onboarding close={() => setGuide(false)} />}
             </>
           )}
